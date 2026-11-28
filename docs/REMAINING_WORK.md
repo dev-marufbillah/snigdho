@@ -1,3 +1,9 @@
+# Remaining work — after the live deployment (28 Nov 2026)
+
+> **Update:** the site is now live at **https://snigdho-eight.vercel.app** (GitHub `dev-marufbillah/snigdho`, Vercel project `snigdho`).
+> Deployment evidence and the pre-launch verification are in `docs/LIVE_DEPLOYMENT.md`.
+> The items below are what is *still* open.
+
 # SNIGDHO FASHION — what is left
 
 _Written 28 Nov 2026. Everything below is stated honestly: ✅ means built and verified with a real
