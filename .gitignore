@@ -10,3 +10,6 @@ next-env.d.ts
 .DS_Store
 /public/uploads/*
 !/public/uploads/.gitkeep
+
+# local-only env files
+.env.production.local
