@@ -2,8 +2,14 @@
 
 `.bundle` ফাইলটা আসলে git-এর মেশিন-রিডেবল প্যাকেট — মানুষের পড়ার/ক্লিক করার জিনিস নয়, তাই Notepad-এ খুললে ওই আজব অক্ষর দেখায়। ওটা বাদ দিয়েছি; এখন **একটা ফোল্ডার** পাবেন, ভিতরে সব ফাইল + দুটো পুশ-স্ক্রিপ্ট।
 
+
+## ০. যদি `WSL (11 - Relay) ERROR: CreateProcessCommon: execvpe(/bin/bash) failed` আসে
+এই error-এর মানে: আপনার PC-তে **WSL (Linux subsystem) ইনস্টল নেই**, কিন্তু `PUSH.cmd`-এর পুরোনো ভার্সন bash খুঁজছিল — তাই `/bin/bash` পায়নি।
+**সমাধান: `SNIGDHO.zip`-টা আবার নামান** — নতুন `PUSH.cmd` এখন **শুধু Windows `cmd`** দিয়ে চলে, bash/WSL একেবারেই লাগে না। `wsl --install` করার দরকার নেই।
+(চাইলে Windows-এ Git ইনস্টল করার সময় দেওয়া **Git Bash** খুলেও `bash PUSH.sh` চালাতে পারেন — ওটা WSL নয়।)
+
 ## ১. ZIP নামান
-Arena-র ফাইল লিস্ট থেকে **`SNIGDHO.zip`** (1.9 MB, 432 ফাইল) নামান → Extract করুন → ভিতরে `SNIGDHO` ফোল্ডার।
+Arena-র ফাইল লিস্ট থেকে **`SNIGDHO.zip`** (1.9 MB, 436 ফাইল) নামান → Extract করুন → ভিতরে `SNIGDHO` ফোল্ডার।
 
 ## ২. একটাই ক্লিক
 | আপনার OS | কী করবেন |
@@ -42,7 +48,7 @@ github.com/dev-marufbillah/snigdho রিফ্রেশ করে ফাইল�
 | `non-fast-forward` | repo খালি নয় | `git push --force -u origin main` |
 | `src refspec main does not match any` | branch নাম আলাদা | `git branch -M main` |
 | `git is not installed` | Windows-এ Git নেই | git-scm.com/downloads → ইনস্টল → নতুন করে ডাবল ক্লিক |
-| স্ক্রিপ্ট বন্ধ হয়ে যায় | Windows-এ bash নেই | `PUSH.cmd` নিজেই git দিয়ে ধাপে ধাপে push করবে (fallback আছে) |
+| `WSL … execvpe(/bin/bash) failed` | পুরোনো `PUSH.cmd`, bash খুঁজছিল | নতুন zip-এর `PUSH.cmd` ব্যবহার করুন — WSL/bash লাগে না |
 
 ## ৬. নামানোর দরকার নেই, চাইলে টার্মিনালে
 Arena-র terminal-এ আমার কাছে repo আগেই commit করা আছে (`snigdho/` ফোল্ডারে, ২টি commit, 262 ফাইল)। কেউ টোকেন দিলে আমি এক কমান্ডে push করে দিতে পারি — bundle বা zip কিছুই লাগবে না।
