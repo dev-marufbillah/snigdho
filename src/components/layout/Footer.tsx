@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { Facebook, Instagram, Youtube } from "lucide-react";
+import { Logo } from "@/components/shared/Logo";
+import { NewsletterForm } from "@/components/homepage/NewsletterForm";
+import type { FooterData } from "@/types";
+
+const socialIcon: Record<string, typeof Facebook> = {
+  facebook: Facebook,
+  instagram: Instagram,
+  youtube: Youtube,
+  tiktok: Instagram,
+};
+
+export function Footer({ data }: { data: FooterData | null }) {
+  const columns = data?.columns?.length
+    ? data.columns
+    : [
+        { title: "Shop", links: [
+          { label: "All Products", url: "/shop" },
+          { label: "New Arrivals", url: "/new-arrivals" },
+          { label: "Best Sellers", url: "/best-sellers" },
+          { label: "Sale", url: "/sale" },
+        ] },
+        { title: "Help", links: [
+          { label: "Track Order", url: "/track-order" },
+          { label: "Shipping Policy", url: "/shipping-policy" },
+          { label: "Return & Refund", url: "/return-refund-policy" },
+          { label: "FAQ", url: "/faq" },
+        ] },
+        { title: "Company", links: [
+          { label: "About Us", url: "/about" },
+          { label: "Contact", url: "/contact" },
+          { label: "Privacy Policy", url: "/privacy-policy" },
+          { label: "Terms & Conditions", url: "/terms-conditions" },
+        ] },
+      ];
+
+  return (
+    <footer className="border-t border-line bg-ivory-deep">
+      {data?.showNewsletter !== false ? (
+        <div className="border-b border-line">
+          <div className="container-x py-14">
+            <NewsletterForm
+              heading="Join the Snigdho Circle"
+              description="Early access to new collections, private offers, and styling notes — delivered occasionally."
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <Logo />
+          <p className="mt-5 max-w-xs text-[13px] leading-relaxed text-muted">
+            {data?.description ||
+              "Premium winter wear crafted for the modern wardrobe. Elegance in every layer, comfort in every stitch."}
+          </p>
+          {data?.socials?.length ? (
+            <div className="mt-5 flex gap-3">
+              {data.socials.map((social) => {
+                const Icon = socialIcon[social.platform.toLowerCase()] ?? Facebook;
+                return (
+                  <a
+                    key={social.platform}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.platform}
+                    className="flex h-9 w-9 items-center justify-center border border-line text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                  >
+                    <Icon size={15} strokeWidth={1.5} />
+                  </a>
+                );
+              })}
+            </div>
+          ) : null}
+          <div className="mt-6 space-y-1 text-[13px] text-muted">
+            {data?.contact?.phone ? <p>{data.contact.phone}</p> : null}
+            {data?.contact?.email ? <p>{data.contact.email}</p> : null}
+            {data?.contact?.address ? <p className="max-w-xs">{data.contact.address}</p> : null}
+          </div>
+        </div>
+
+        {columns.map((column) => (
+          <div key={column.title}>
+            <h3 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink">
+              {column.title}
+            </h3>
+            <ul className="space-y-2.5">
+              {column.links.map((link) => (
+                <li key={`${column.title}-${link.url}-${link.label}`}>
+                  <Link href={link.url} className="text-[13px] text-muted transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div className="border-t border-line">
+        <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-[11.5px] text-muted md:flex-row">
+          <p>{data?.copyright || `© ${new Date().getFullYear()} SNIGDHO FASHION. All rights reserved.`}</p>
+          <p className="tracking-wide">
+            {data?.paymentNote || "Cash on Delivery · bKash · Visa / Mastercard (coming soon)"}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

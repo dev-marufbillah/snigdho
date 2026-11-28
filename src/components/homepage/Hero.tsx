@@ -1,0 +1,270 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState, useCallback } from "react";
+import { ArrowRight, Mouse } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { HeroSlideData } from "@/types";
+
+const FALLBACK: HeroSlideData = {
+  _id: "fallback",
+  eyebrow: "Winter Collection 2026",
+  heading: "Elegance\nin Every\nLayer",
+  description:
+    "Discover our curated selection of cozy sweaters, elegant coats,\nand timeless accessories. Perfect for the cooler seasons.",
+  buttonText: "Shop Collection",
+  buttonUrl: "/shop",
+  desktopImage: "/images/hero-1.jpg",
+  align: "right",
+};
+
+/**
+ * Homepage hero.
+ *
+ * Layout contract:
+ *  - Desktop (lg+): 50/50 split. Copy is confined to the left half and the photo to
+ *    the right half, so type can never sit on top of the model. Slide indicators live
+ *    at the far right edge, in the ivory gutter *outside* the photo.
+ *  - Mobile (< lg): stacked. Editing copy sits on clean ivory above the photo, and the
+ *    photo panel below uses a bottom gradient with the CTA over a soft ivory band —
+ *    the model's face is never covered.
+ *  - The site header is transparent over the hero (the home page renders its own
+ *    header), so the ivory field runs from the very top of the viewport.
+ */
+export function Hero({ slides }: { slides: HeroSlideData[] }) {
+  const data = slides.length ? slides : [FALLBACK];
+  const [index, setIndex] = useState(0);
+  const active = data[index] ?? data[0]!;
+
+  const next = useCallback(() => {
+    setIndex((i) => (i + 1) % data.length);
+  }, [data.length]);
+
+  useEffect(() => {
+    if (data.length < 2) return;
+    const timer = setInterval(next, 7500);
+    return () => clearInterval(timer);
+  }, [next, data.length]);
+
+  const lines = active.heading.split("\n");
+
+  const indicators = data.length > 1 ? (
+    <div
+      className="absolute right-0 top-1/2 z-20 hidden w-[3.25rem] -translate-y-1/2 flex-col items-center gap-4 md:flex xl:w-14"
+      aria-label="Slides"
+    >
+      {data.map((slide, i) => (
+        <button
+          key={slide._id}
+          type="button"
+          onClick={() => setIndex(i)}
+          aria-label={`Go to slide ${i + 1}`}
+          aria-current={i === index}
+          className="group flex flex-col items-center gap-1.5 py-1"
+        >
+          <span
+            className={cn(
+              "text-[11px] tabular-nums tracking-[0.1em] transition-colors",
+              i === index ? "text-ink" : "text-ink/35 group-hover:text-ink/70",
+            )}
+          >
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span
+            className={cn(
+              "w-px transition-all duration-500",
+              i === index ? "h-6 bg-ink" : "h-0 bg-transparent",
+            )}
+          />
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  return (
+    <section
+      aria-label="Featured collection"
+      className="relative w-full overflow-hidden bg-[#efe7da]"
+    >
+      {/* ───────────────────────── Desktop (lg+) ───────────────────────── */}
+      <div className="relative hidden lg:flex lg:min-h-[100svh]">
+        {/* Photo panel — right 50% */}
+        <div className="absolute inset-y-0 right-0 flex w-1/2 justify-end pr-[3.25rem] xl:pr-14">
+          <div className="relative h-full w-full">
+          {data.map((slide, i) => (
+            <div
+              key={slide._id}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-[1200ms] ease-out",
+                i === index ? "opacity-100" : "opacity-0",
+              )}
+              aria-hidden={i !== index}
+            >
+              <Image
+                src={slide.desktopImage}
+                alt={slide.heading.replace(/\n/g, " ")}
+                fill
+                priority={i === 0}
+                sizes="50vw"
+                className="object-cover object-[center_15%]"
+              />
+            </div>
+          ))}
+          {/* Soft seam so the photo melts into the ivory panel */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-[#efe7da] via-[#efe7da]/45 to-transparent" />
+          </div>
+        </div>
+
+        {/* Copy column — left half only, hugging the left gutter */}
+        {/* Left column: a reserved brand runway above, the slide copy below.
+            Everything is anchored to the top so the slide text can NEVER ride up
+            under the fixed header logo, whatever the headline height. */}
+        <div className="relative z-10 flex w-1/2 flex-col pr-8 pl-[max(3rem,calc((100vw-95rem)/2+5rem))] xl:pr-14">
+          <div className="flex shrink-0 items-end gap-3 pt-[148px]">
+            <span className="font-serif text-[15px] tracking-[0.2em] text-[#191512]">SNIGDHO</span>
+            <span className="mb-1 h-px w-8 bg-ink/30" aria-hidden />
+            <span className="mb-[5px] text-[8px] font-medium uppercase tracking-[0.3em] text-ink-soft/80">
+              Fashion
+            </span>
+          </div>
+
+          <div
+            key={active._id}
+            className="animate-fade-up flex max-w-[34rem] flex-1 flex-col justify-center pb-[max(4rem,10vh)] pt-7"
+          >
+            <div className="flex items-center gap-3">
+              <span className="h-px w-10 bg-ink/40" aria-hidden />
+              <span className="text-[10.5px] font-medium uppercase tracking-[0.32em] text-ink-soft">
+                {active.eyebrow}
+              </span>
+            </div>
+
+            <h1 className="mt-7 font-serif text-[clamp(3rem,6.5vw,6.4rem)] font-normal leading-[0.94] tracking-[-0.02em] text-[#191512]">
+              {lines.map((line, i) => (
+                <span key={`${active._id}-${i}`} className="block">
+                  {line}
+                </span>
+              ))}
+            </h1>
+
+            {active.description ? (
+              <p className="mt-7 max-w-[30rem] text-[14.5px] leading-[1.8] text-[#3f3a34]">
+                {active.description.replace(/\s*\n\s*/g, " ")}
+              </p>
+            ) : null}
+
+            <Link
+              href={active.buttonUrl}
+              className="group mt-10 inline-flex h-[54px] items-center justify-between gap-10 bg-[#3d2a1f] pl-8 pr-5 text-[11.5px] font-medium uppercase tracking-[0.18em] text-ivory transition-colors duration-300 hover:bg-[#241812]"
+            >
+              {active.buttonText}
+              <ArrowRight
+                size={16}
+                strokeWidth={1.6}
+                className="transition-transform duration-300 group-hover:translate-x-1"
+              />
+            </Link>
+
+            <div className="mt-14 flex items-center gap-4 text-[10.5px] uppercase tracking-[0.22em] text-ink-soft/75">
+              <span className="flex h-8 w-5 items-start justify-center rounded-full border border-ink/30 p-1">
+                <Mouse size={11} strokeWidth={1.5} className="animate-bounce" />
+              </span>
+              Scroll Down
+            </div>
+          </div>
+        </div>
+
+        {indicators}
+      </div>
+
+      {/* ───────────────────────── Mobile / tablet (< lg) ───────────────────────── */}
+      {/* Image first and full-width, then the copy on clean ivory beneath it. */}
+      <div className="lg:hidden">
+        <div className="relative h-[62svh] min-h-[380px] w-full">
+          {data.map((slide, i) => (
+            <div
+              key={`${slide._id}-m`}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-[1200ms] ease-out",
+                i === index ? "opacity-100" : "opacity-0",
+              )}
+              aria-hidden={i !== index}
+            >
+              <Image
+                src={slide.desktopImage}
+                alt={slide.heading.replace(/\n/g, " ")}
+                fill
+                priority={i === 0}
+                sizes="100vw"
+                className="object-cover object-[center_14%]"
+              />
+            </div>
+          ))}
+          {/* Soft seam into the ivory copy block below */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#efe7da] to-transparent" />
+
+          {data.length > 1 ? (
+            <div className="absolute bottom-4 right-5 flex items-center gap-2" aria-label="Slides">
+              {data.map((slide, i) => (
+                <button
+                  key={`${slide._id}-dot`}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`Go to slide ${i + 1}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "h-px transition-all duration-300",
+                    i === index ? "w-6 bg-ink" : "w-3 bg-ink/35",
+                  )}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="px-6 pb-10 pt-8 sm:px-8">
+          <div key={active._id} className="animate-fade-up">
+            <div className="flex items-center gap-2.5">
+              <span className="h-px w-6 bg-ink/40" aria-hidden />
+              <span className="text-[9.5px] font-medium uppercase tracking-[0.26em] text-ink-soft">
+                {active.eyebrow}
+              </span>
+              <span className="h-px w-6 bg-ink/40" aria-hidden />
+            </div>
+
+            <h1 className="mt-4 font-serif text-[clamp(2.4rem,10vw,3.5rem)] font-normal leading-[0.96] tracking-[-0.02em] text-[#191512]">
+              {lines.map((line, i) => (
+                <span key={`${active._id}-m-${i}`} className="block">
+                  {line}
+                </span>
+              ))}
+            </h1>
+
+            {active.description ? (
+              <p className="mt-4 max-w-[30rem] text-[13.5px] leading-[1.7] text-[#3f3a34]">
+                {active.description.replace(/\s*\n\s*/g, " ")}
+              </p>
+            ) : null}
+
+            <Link
+              href={active.buttonUrl}
+              className="group mt-6 inline-flex h-12 items-center justify-between gap-8 bg-[#3d2a1f] pl-6 pr-4 text-[11px] font-medium uppercase tracking-[0.18em] text-ivory active:bg-[#241812]"
+            >
+              {active.buttonText}
+              <ArrowRight size={15} strokeWidth={1.6} />
+            </Link>
+
+            <div className="mt-9 flex items-center gap-3 text-[9.5px] uppercase tracking-[0.22em] text-ink-soft/70">
+              <span className="flex h-7 w-[18px] items-start justify-center rounded-full border border-ink/30 p-1">
+                <Mouse size={9} strokeWidth={1.5} className="animate-bounce" />
+              </span>
+              Scroll Down
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  );
+}

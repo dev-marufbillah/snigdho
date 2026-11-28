@@ -1,0 +1,54 @@
+import { checkoutSchema } from "@/lib/validations";
+import { fail, getClientIp, ok, parseBody, rateLimit, guard } from "@/lib/api";
+import { createOrder, OrderError } from "@/services/orders";
+import { getCustomerSession } from "@/lib/auth/session";
+import { notifyOrderStatus } from "@/services/notifications";
+
+/** POST /api/orders — place an order (guest or signed-in). */
+export const POST = guard(async (request: Request) => {
+  const limit = rateLimit(`order:${getClientIp(request)}`, 10, 10 * 60 * 1000);
+  if (!limit.allowed) return fail("Too many attempts. Please wait a moment and retry.", 429);
+
+  const payload = await parseBody(request, checkoutSchema);
+  const session = await getCustomerSession();
+
+  try {
+    const order = await createOrder({
+      customer: payload.customer,
+      shippingAddress: payload.shippingAddress,
+      items: payload.items.map((item) => ({
+        productId: item.productId,
+        size: item.size ?? "",
+        color: item.color ?? "",
+        quantity: item.quantity,
+      })),
+      couponCode: payload.couponCode || undefined,
+      paymentMethod: payload.paymentMethod ?? "cod",
+      userId: session?.sub ?? null,
+    });
+
+    // The customer's inbox gets its first entry the moment the order exists.
+    await notifyOrderStatus({
+      _id: String(order._id),
+      user: order.user as unknown as string | null,
+      orderNumber: order.orderNumber,
+      status: order.status,
+    });
+
+    return ok(
+      {
+        orderId: String(order._id),
+        orderNumber: order.orderNumber,
+        trackingCode: order.trackingCode,
+        total: order.total,
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    if (error instanceof OrderError) return fail(error.message, error.status);
+    console.error("[create-order]", error);
+    return fail("We could not place your order. Please try again.", 500);
+  }
+});

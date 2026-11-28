@@ -1,0 +1,126 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connectDB } from "@/lib/db/connect";
+import { Category, Product } from "@/models";
+import { getCategories } from "@/services/content";
+import { listProducts } from "@/services/products";
+import { ProductFilters } from "@/components/products/ProductFilters";
+import { ProductGrid } from "@/components/products/ProductCard";
+import { Pagination } from "@/components/products/Pagination";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { EmptyState, Skeleton } from "@/components/ui";
+import { formatBDT } from "@/lib/utils";
+import type { ICategory } from "@/models";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function getCategory(slug: string) {
+  await connectDB();
+  return Category.findOne({ slug, isActive: true }).lean<ICategory>();
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await getCategory(slug);
+  if (!category) return { title: "Category not found" };
+  return {
+    title: category.metaTitle || category.name,
+    description:
+      category.metaDescription ||
+      category.description ||
+      `Shop ${category.name} from the SNIGDHO FASHION winter collection.`,
+    alternates: { canonical: `/categories/${category.slug}` },
+    openGraph: { images: category.image ? [category.image] : undefined },
+  };
+}
+
+function toArray(value: string | string[] | undefined): string[] {
+  if (!value) return [];
+  return Array.isArray(value) ? value.flatMap((v) => v.split(",")) : value.split(",").filter(Boolean);
+}
+
+export default async function CategoryPage({ params, searchParams }: Params) {
+  const { slug } = await params;
+  const query = await searchParams;
+  const category = await getCategory(slug);
+  if (!category) notFound();
+
+  const page = Math.max(1, Number(query.page ?? 1) || 1);
+
+  const [result, allCategories, facetsAgg] = await Promise.all([
+    listProducts({
+      category: slug,
+      sizes: toArray(query.sizes),
+      colors: toArray(query.colors),
+      minPrice: query.minPrice ? Number(query.minPrice) : undefined,
+      maxPrice: query.maxPrice ? Number(query.maxPrice) : undefined,
+      inStock: query.inStock === "1",
+      onSale: query.onSale === "1",
+      sort: (typeof query.sort === "string" ? query.sort : "latest") as
+        | "latest" | "price_asc" | "price_desc" | "popularity" | "best_selling",
+      page,
+      limit: 12,
+    }),
+    getCategories(),
+    (async () => {
+      await connectDB();
+      const filter = { status: "published" as const, category: category._id };
+      const [sizes, colors, prices] = await Promise.all([
+        Product.distinct("sizes", filter),
+        Product.distinct("colors", filter),
+        Product.aggregate<{ min: number; max: number }>([
+          { $match: filter },
+          { $group: { _id: null, min: { $min: "$price" }, max: { $max: "$price" } } },
+        ]),
+      ]);
+      return {
+        sizes: (sizes as string[]).sort(),
+        colors: (colors as { name: string; hex: string }[]).map((c) => ({ name: c.name, hex: c.hex })),
+        priceRange: { min: Math.floor(prices[0]?.min ?? 0), max: Math.ceil(prices[0]?.max ?? 5000) },
+      };
+    })(),
+  ]);
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Category"
+        title={category.name}
+        description={category.description || `Our complete ${category.name.toLowerCase()} selection.`}
+        breadcrumb={[{ label: "Shop", href: "/shop" }, { label: category.name }]}
+      />
+      <div className="container-x pb-24 pt-10">
+        <Suspense fallback={<Skeleton className="mb-8 h-10 w-full" />}>
+          <ProductFilters
+            facets={{
+              categories: allCategories.map((c) => ({ slug: c.slug, name: c.name })),
+              sizes: facetsAgg.sizes,
+              colors: facetsAgg.colors,
+              priceRange: facetsAgg.priceRange,
+            }}
+            total={result.total}
+          />
+        </Suspense>
+        <div className="lg:pl-72">
+          {result.products.length ? (
+            <>
+              <ProductGrid products={result.products} />
+              <Pagination page={result.page} totalPages={result.totalPages} basePath={`/categories/${slug}`} searchParams={query} />
+            </>
+          ) : (
+            <EmptyState
+              title="Nothing here yet"
+              description={`We are adding new ${category.name.toLowerCase()} soon. Explore the full collection in the meantime.`}
+            />
+          )}
+          <p className="mt-10 text-center text-[11px] uppercase tracking-[0.16em] text-muted">
+            Prices from {formatBDT(facetsAgg.priceRange.min)}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,124 @@
+import "server-only";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
+import { env } from "@/lib/env";
+import { connectDB } from "@/lib/db/connect";
+import { User, type AdminRole, type IUser } from "@/models";
+
+export const ADMIN_ROLES: AdminRole[] = [
+  "super_admin",
+  "admin",
+  "manager",
+  "editor",
+  "order_manager",
+];
+
+export const CUSTOMER_COOKIE = "snigdho_session";
+export const ADMIN_COOKIE = "snigdho_admin";
+
+const CUSTOMER_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+const ADMIN_MAX_AGE = 60 * 60 * 8; // 8 hours
+
+export interface SessionPayload {
+  sub: string;
+  email: string;
+  name: string;
+  role: AdminRole | "customer";
+  scope: "customer" | "admin";
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 12);
+}
+
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  return bcrypt.compare(password, hash);
+}
+
+export function signSession(payload: SessionPayload, maxAge: number): string {
+  return jwt.sign(payload, env.authSecret, { expiresIn: maxAge, algorithm: "HS256" });
+}
+
+export function verifySessionToken(token: string): SessionPayload | null {
+  try {
+    const decoded = jwt.verify(token, env.authSecret, { algorithms: ["HS256"] });
+    if (typeof decoded === "string") return null;
+    const p = decoded as unknown as SessionPayload;
+    if (!p?.sub || !p?.scope) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+const cookieBase = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: env.isProd,
+  path: "/",
+};
+
+export async function createSession(user: {
+  _id: string;
+  email: string;
+  name: string;
+  role: SessionPayload["role"];
+}): Promise<void> {
+  const isAdmin = user.role !== "customer";
+  const maxAge = isAdmin ? ADMIN_MAX_AGE : CUSTOMER_MAX_AGE;
+  const token = signSession(
+    {
+      sub: String(user._id),
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      scope: isAdmin ? "admin" : "customer",
+    },
+    maxAge,
+  );
+  const store = await cookies();
+  store.set(isAdmin ? ADMIN_COOKIE : CUSTOMER_COOKIE, token, { ...cookieBase, maxAge });
+}
+
+export async function destroySession(scope: "customer" | "admin"): Promise<void> {
+  const store = await cookies();
+  store.delete(scope === "admin" ? ADMIN_COOKIE : CUSTOMER_COOKIE);
+}
+
+async function readSession(scope: "customer" | "admin"): Promise<SessionPayload | null> {
+  const store = await cookies();
+  const token = store.get(scope === "admin" ? ADMIN_COOKIE : CUSTOMER_COOKIE)?.value;
+  if (!token) return null;
+  const payload = verifySessionToken(token);
+  if (!payload || payload.scope !== scope) return null;
+  return payload;
+}
+
+export async function getCustomerSession(): Promise<SessionPayload | null> {
+  return readSession("customer");
+}
+
+export async function getAdminSession(): Promise<SessionPayload | null> {
+  return readSession("admin");
+}
+
+/** Load the full user document for the current customer session. */
+export async function getCurrentUser(): Promise<IUser | null> {
+  const session = await getCustomerSession();
+  if (!session) return null;
+  await connectDB();
+  const user = await User.findById(session.sub).lean<IUser>();
+  if (!user || !user.isActive) return null;
+  return user;
+}
+
+/** Load the authenticated admin user; always hits the DB so deactivation is instant. */
+export async function getCurrentAdmin(): Promise<IUser | null> {
+  const session = await getAdminSession();
+  if (!session) return null;
+  await connectDB();
+  const user = await User.findById(session.sub).lean<IUser>();
+  if (!user || !user.isActive || user.role === "customer") return null;
+  return user;
+}

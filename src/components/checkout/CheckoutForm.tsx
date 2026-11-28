@@ -1,0 +1,422 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { Loader2, Tag, Truck } from "lucide-react";
+import { useCart } from "@/store/cart";
+import { formatBDT, cn } from "@/lib/utils";
+import { Field, inputClass, Button } from "@/components/ui";
+import { checkoutSchema } from "@/lib/validations";
+import { BD_DISTRICTS } from "@/lib/constants/bd";
+import type { z } from "zod";
+
+type FormValues = z.infer<typeof checkoutSchema>;
+
+export interface QuoteLine {
+  productId: string;
+  name: string;
+  image?: string;
+  size: string;
+  color: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+  issue?: string;
+}
+
+interface Quote {
+  lines: QuoteLine[];
+  subtotal: number;
+  shippingCharge: number;
+  freeShippingApplied: boolean;
+  freeShippingThreshold: number;
+  estimatedDelivery: string;
+  total: number;
+}
+
+export function CheckoutForm({
+  defaultValues,
+  codEnabled,
+  onlinePaymentEnabled = false,
+  paymentNotice,
+}: {
+  defaultValues?: Partial<FormValues["customer"]> & Partial<{ address: string; district: string; city: string }>;
+  codEnabled: boolean;
+  /** True when gateway credentials are configured — otherwise the option is shown as unavailable. */
+  onlinePaymentEnabled?: boolean;
+  /** Message shown after returning from a cancelled/failed payment. */
+  paymentNotice?: string;
+}) {
+  const router = useRouter();
+  const { items, clear } = useCart();
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [coupon, setCoupon] = useState("");
+  const [couponApplied, setCouponApplied] = useState<{ code: string; discount: number } | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      customer: {
+        name: defaultValues?.name ?? "",
+        phone: defaultValues?.phone ?? "",
+        email: defaultValues?.email ?? "",
+      },
+      shippingAddress: {
+        district: defaultValues?.district ?? "Dhaka",
+        city: defaultValues?.city ?? "",
+        area: "",
+        address: defaultValues?.address ?? "",
+        note: "",
+      },
+      items: [],
+      paymentMethod: "cod",
+    },
+  });
+
+  const district = watch("shippingAddress.district");
+
+  /* Server-computed totals — the browser never prices the cart itself. */
+  useEffect(() => {
+    if (!items.length) return;
+    let cancelled = false;
+    setQuoteLoading(true);
+    fetch("/api/checkout/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: items.map((i) => ({
+          productId: i.productId,
+          size: i.size,
+          color: i.color,
+          quantity: i.quantity,
+        })),
+        district,
+      }),
+    })
+      .then((res) => res.json())
+      .then((json: { ok: boolean; data?: Quote; error?: string }) => {
+        if (cancelled) return;
+        if (json.ok && json.data) setQuote(json.data);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Could not calculate totals. Please refresh.");
+      })
+      .finally(() => {
+        if (!cancelled) setQuoteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [items, district]);
+
+  async function applyCoupon() {
+    if (!coupon.trim()) return;
+    setCouponLoading(true);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: coupon,
+          items: items.map((i) => ({
+            productId: i.productId,
+            size: i.size,
+            color: i.color,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: { valid: boolean; discount: number; message: string };
+        error?: string;
+      };
+      if (!json.ok || !json.data) throw new Error(json.error ?? "Could not validate coupon.");
+      if (!json.data.valid) {
+        setCouponApplied(null);
+        toast.error(json.data.message);
+        return;
+      }
+      setCouponApplied({ code: coupon.trim().toUpperCase(), discount: json.data.discount });
+      toast.success(json.data.message);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not validate coupon.");
+    } finally {
+      setCouponLoading(false);
+    }
+  }
+
+  async function onSubmit(values: FormValues) {
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          items: items.map((i) => ({
+            productId: i.productId,
+            size: i.size,
+            color: i.color,
+            quantity: i.quantity,
+          })),
+          couponCode: couponApplied?.code ?? "",
+        }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: { orderNumber: string; trackingCode: string; orderId: string };
+        error?: string;
+        fieldErrors?: Record<string, string>;
+      };
+      if (!json.ok || !json.data) throw new Error(json.error ?? "Could not place your order.");
+
+      // Online payment: hand off to the gateway's hosted checkout page.
+      if (values.paymentMethod !== "cod") {
+        const payRes = await fetch("/api/payments/sslcommerz/initiate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: json.data.orderId }),
+        });
+        const payJson = (await payRes.json()) as { ok: boolean; data?: { gatewayUrl: string }; error?: string };
+        if (!payJson.ok || !payJson.data) {
+          throw new Error(payJson.error ?? "Could not start the online payment.");
+        }
+        clear();
+        window.location.href = payJson.data.gatewayUrl;
+        return;
+      }
+
+      clear();
+      router.push(`/order-confirmation?order=${encodeURIComponent(json.data.orderNumber)}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not place your order.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const discount = couponApplied?.discount ?? 0;
+  const subtotal = quote?.subtotal ?? 0;
+  const shipping = quote?.shippingCharge ?? 0;
+  const total = Math.max(0, subtotal - discount) + shipping;
+
+  if (!items.length) {
+    return (
+      <div className="border border-dashed border-line py-20 text-center">
+        <h2 className="font-serif text-2xl">Your bag is empty</h2>
+        <p className="mt-2 text-sm text-muted">Add something you love before checking out.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-10 lg:grid-cols-[1fr_400px]">
+      <div className="space-y-8">
+        {/* Contact */}
+        <section>
+          <h2 className="mb-4 font-serif text-xl">Contact details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" htmlFor="name" error={errors.customer?.name?.message}>
+              <input id="name" className={inputClass} autoComplete="name" {...register("customer.name")} />
+            </Field>
+            <Field label="Phone number" htmlFor="phone" error={errors.customer?.phone?.message} hint="We will call to confirm your order.">
+              <input id="phone" className={inputClass} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" {...register("customer.phone")} />
+            </Field>
+            <Field label="Email (optional)" htmlFor="email" error={errors.customer?.email?.message} className="sm:col-span-2">
+              <input id="email" type="email" className={inputClass} autoComplete="email" {...register("customer.email")} />
+            </Field>
+          </div>
+        </section>
+
+        {/* Address */}
+        <section>
+          <h2 className="mb-4 font-serif text-xl">Delivery address</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="District" htmlFor="district" error={errors.shippingAddress?.district?.message}>
+              <select id="district" className={inputClass} {...register("shippingAddress.district")}>
+                {BD_DISTRICTS.map((districtOption) => (
+                  <option key={districtOption} value={districtOption}>
+                    {districtOption}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="City / Area" htmlFor="city" error={errors.shippingAddress?.city?.message}>
+              <input id="city" className={inputClass} placeholder="e.g. Dhanmondi" {...register("shippingAddress.city")} />
+            </Field>
+            <Field label="Area / Thana (optional)" htmlFor="area" className="sm:col-span-2">
+              <input id="area" className={inputClass} placeholder="e.g. Road 12, Block C" {...register("shippingAddress.area")} />
+            </Field>
+            <Field label="Full address" htmlFor="address" error={errors.shippingAddress?.address?.message} className="sm:col-span-2">
+              <textarea id="address" rows={3} className={inputClass} placeholder="House / flat, road, landmark" {...register("shippingAddress.address")} />
+            </Field>
+            <Field label="Delivery notes (optional)" htmlFor="note" className="sm:col-span-2">
+              <input id="note" className={inputClass} placeholder="Call before delivery, gift wrap, etc." {...register("shippingAddress.note")} />
+            </Field>
+          </div>
+        </section>
+
+        {/* Payment */}
+        <section>
+          <h2 className="mb-4 font-serif text-xl">Payment method</h2>
+          <div className="space-y-2.5">
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                watch("paymentMethod") === "cod" ? "border-ink bg-white/60" : "border-line",
+                !codEnabled && "pointer-events-none opacity-50",
+              )}
+            >
+              <input type="radio" value="cod" {...register("paymentMethod")} className="mt-0.5 accent-[#5b4030]" />
+              <span>
+                <span className="block text-[13px] font-medium">Cash on Delivery</span>
+                <span className="block text-[11.5px] text-muted">Pay in cash when your order arrives.</span>
+              </span>
+            </label>
+            <label
+              className={cn(
+                "flex items-start gap-3 border p-4 transition-colors",
+                watch("paymentMethod") === "bkash" ? "border-ink bg-white/60" : "border-line",
+                !onlinePaymentEnabled && "pointer-events-none opacity-50",
+              )}
+            >
+              <input
+                type="radio"
+                value="bkash"
+                disabled={!onlinePaymentEnabled}
+                {...register("paymentMethod")}
+                className="mt-0.5 accent-[#5b4030]"
+              />
+              <span>
+                <span className="block text-[13px] font-medium">bKash · Card · Nagad</span>
+                <span className="block text-[11.5px] text-muted">
+                  {onlinePaymentEnabled
+                    ? "Pay securely on the gateway page. Your order is confirmed automatically once payment succeeds."
+                    : "Online payment is not configured for this store yet."}
+                </span>
+              </span>
+            </label>
+          </div>
+          {paymentNotice ? (
+            <p className="mt-3 border-l-2 border-brown bg-white/60 px-3 py-2 text-[11.5px] text-ink-soft">
+              {paymentNotice}
+            </p>
+          ) : null}
+          <input type="hidden" value="" {...register("items")} />
+        </section>
+      </div>
+
+      {/* Summary */}
+      <aside className="h-fit border border-line bg-white/60 p-6 lg:sticky lg:top-28">
+        <h2 className="font-serif text-xl">Order summary</h2>
+
+        <ul className="mt-5 max-h-72 space-y-3 overflow-y-auto pr-1">
+          {(quote?.lines ?? (items.map((i): QuoteLine => ({
+            productId: i.productId, name: i.name, image: i.image, size: i.size,
+            color: i.color, price: i.price, quantity: i.quantity, lineTotal: i.price * i.quantity,
+          }))) as QuoteLine[]).map((line, index) => (
+            <li key={`${line.productId}-${index}`} className="flex gap-3">
+              <div className="relative h-16 w-14 shrink-0 overflow-hidden bg-beige">
+                {line.image ? <Image src={line.image} alt="" fill sizes="56px" className="object-cover" /> : null}
+              </div>
+              <div className="flex-1 text-[12.5px]">
+                <p className="font-medium leading-snug">{line.name}</p>
+                <p className="text-[11px] text-muted">
+                  {[line.size, line.color].filter(Boolean).join(" · ")} × {line.quantity}
+                </p>
+                {line.issue ? <p className="text-[11px] text-red-700">{line.issue}</p> : null}
+              </div>
+              <span className="text-[12.5px]">{formatBDT(line.lineTotal)}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* Coupon */}
+        <div className="mt-5 border-t border-line pt-4">
+          <label htmlFor="coupon" className="mb-1.5 flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-muted">
+            <Tag size={12} /> Coupon code
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="coupon"
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+              placeholder="WINTER15"
+              className="w-full border border-line bg-white px-3 py-2 text-xs uppercase outline-none focus:border-brown"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={applyCoupon}
+              disabled={couponLoading}
+              className="shrink-0"
+            >
+              {couponLoading ? <Loader2 size={13} className="animate-spin" /> : "Apply"}
+            </Button>
+          </div>
+          {couponApplied ? (
+            <p className="mt-2 flex items-center justify-between text-[11.5px] text-emerald-700">
+              <span>{couponApplied.code} applied</span>
+              <button type="button" onClick={() => { setCouponApplied(null); setCoupon(""); }} className="text-muted underline">
+                remove
+              </button>
+            </p>
+          ) : null}
+        </div>
+
+        <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-[13px]">
+          <div className="flex justify-between">
+            <dt className="text-muted">Subtotal</dt>
+            <dd>{formatBDT(subtotal)}</dd>
+          </div>
+          {discount > 0 ? (
+            <div className="flex justify-between text-emerald-700">
+              <dt>Discount</dt>
+              <dd>−{formatBDT(discount)}</dd>
+            </div>
+          ) : null}
+          <div className="flex justify-between">
+            <dt className="text-muted">Delivery</dt>
+            <dd>{quoteLoading ? "…" : shipping === 0 ? "Free" : formatBDT(shipping)}</dd>
+          </div>
+          <div className="flex items-start gap-1.5 pt-1 text-[10.5px] text-muted">
+            <Truck size={12} className="mt-0.5 shrink-0" />
+            {quote?.estimatedDelivery ?? "Inside Dhaka 1–2 days · Outside Dhaka 3–5 days"}
+          </div>
+        </dl>
+
+        <div className="mt-4 flex items-baseline justify-between border-t border-ink/20 pt-4">
+          <span className="text-[11px] uppercase tracking-[0.16em]">Total</span>
+          <span className="text-xl font-medium">{formatBDT(total)}</span>
+        </div>
+
+        <Button type="submit" disabled={submitting || quoteLoading} className="mt-6 w-full">
+          {submitting ? (
+            <>
+              <Loader2 size={15} className="animate-spin" /> Placing order…
+            </>
+          ) : (
+            "Place Order — Cash on Delivery"
+          )}
+        </Button>
+        <p className="mt-3 text-center text-[10.5px] leading-relaxed text-muted">
+          By placing this order you agree to our Terms & Conditions and Return Policy.
+        </p>
+      </aside>
+    </form>
+  );
+}

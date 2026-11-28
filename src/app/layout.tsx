@@ -1,0 +1,62 @@
+import type { Metadata, Viewport } from "next";
+import { Playfair_Display, Inter } from "next/font/google";
+import { Toaster } from "sonner";
+import "./globals.css";
+
+const display = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const body = Inter({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "SNIGDHO FASHION — Elegance in Every Layer",
+    template: "%s · SNIGDHO FASHION",
+  },
+  description:
+    "Premium winter fashion from Bangladesh. Shop jackets, coats, sweaters, hoodies and accessories crafted for elegance and warmth.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  openGraph: {
+    type: "website",
+    siteName: "SNIGDHO FASHION",
+    title: "SNIGDHO FASHION — Elegance in Every Layer",
+    description: "Premium winter fashion from Bangladesh.",
+  },
+  robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f4efe7",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body className="min-h-screen bg-ivory text-ink antialiased">
+        {children}
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: "#1c1917",
+              color: "#f4efe7",
+              border: "1px solid #3f2c20",
+              borderRadius: "2px",
+              fontSize: "13px",
+            },
+          }}
+        />
+      </body>
+    </html>
+  );
+}
