@@ -11,6 +11,8 @@ import type { FooterData, NavLink } from "@/types";
 export const dynamic = "force-dynamic";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  // The session is a signed cookie, so it needs no database round trip, and the
+  // shell readers are all cached — this layout is now nearly free per request.
   const [settings, footer, nav, session, menu] = await Promise.all([
     getCachedSiteSettings(),
     getFooter(),
@@ -56,7 +58,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         collections={menu.collections}
         unreadNotifications={unread}
       />
-      <main className="min-h-screen">{children}</main>
+      <main key={String(session?.sub ?? "guest")} className="min-h-screen">{children}</main>
       <Footer data={footerData} />
       <CartDrawer />
     </Providers>

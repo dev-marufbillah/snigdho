@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import mongoose, { type FilterQuery } from "mongoose";
 import { connectDB } from "@/lib/db/connect";
 import { Category, Product, type IProduct } from "@/models";
@@ -167,7 +168,7 @@ export async function getProductsByIds(ids: string[], limit = 8): Promise<Produc
   return products.map((p) => toCard(p, typeof p.category === "object" ? p.category?.name : undefined));
 }
 
-export async function getProductBySlug(slug: string): Promise<ProductDetailData | null> {
+async function getProductBySlug_uncached(slug: string): Promise<ProductDetailData | null> {
   await connectDB();
   const product = await Product.findOne({ slug: slug.toLowerCase(), status: "published" })
     .populate("category", "name slug")
@@ -211,7 +212,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailData 
   };
 }
 
-export async function getRelatedProducts(
+async function getRelatedProducts_uncached(
   productId: string,
   categoryId: string | undefined,
   limit = 4,
@@ -248,3 +249,20 @@ export async function getSaleProducts(limit = 8): Promise<ProductCardData[]> {
     .lean<LeanProduct[]>();
   return products.map((p) => toCard(p, typeof p.category === "object" ? p.category?.name : undefined));
 }
+
+/**
+ * Product detail is the page a shopper opens most often, and its data only changes
+ * when an admin edits the product. Cached per slug for a minute; admin writes call
+ * revalidatePath, so an edit is visible immediately.
+ */
+export const getProductBySlug = unstable_cache(
+  async (slug: string) => getProductBySlug_uncached(slug),
+  ["product-detail"],
+  { revalidate: 60, tags: ["products"] },
+);
+
+export const getRelatedProducts = unstable_cache(
+  async (...args: Parameters<typeof getRelatedProducts_uncached>) => getRelatedProducts_uncached(...args),
+  ["product-related"],
+  { revalidate: 120, tags: ["products"] },
+);

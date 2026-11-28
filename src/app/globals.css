@@ -120,3 +120,126 @@
   from { background-position: 100% 50%; }
   to { background-position: 0 50%; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Loading & brand-animation layer
+   Geometric, monochrome, slow easing — the same language as the
+   storefront. Everything here is GPU-only (transform/opacity) and
+   disabled wholesale under prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────── */
+
+/* Intro curtain: mark draws itself, then the curtain lifts. */
+.snigdho-intro {
+  animation: snigdho-curtain 1.25s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+@keyframes snigdho-curtain {
+  0% { opacity: 1; transform: translateY(0); }
+  62% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-101%); visibility: hidden; }
+}
+
+/* Stroke-drawn brand mark. */
+.snigdho-mark-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: snigdho-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.snigdho-mark-line-2 { animation-delay: 0.22s; }
+.snigdho-mark-line-3 { animation-delay: 0.42s; }
+@keyframes snigdho-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Wordmark: letters settle into place. */
+.snigdho-lockup {
+  animation: snigdho-lockup 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes snigdho-lockup {
+  from { opacity: 0; letter-spacing: 0.42em; filter: blur(3px); }
+  to { opacity: 1; letter-spacing: 0.18em; filter: blur(0); }
+}
+
+/* Hairlines either side of the caption. */
+.snigdho-rule {
+  transform: scaleX(0);
+  transform-origin: center;
+  animation: snigdho-rule 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+}
+@keyframes snigdho-rule {
+  to { transform: scaleX(1); }
+}
+
+/* Indeterminate hairline progress under the mark. */
+.snigdho-sweep {
+  animation: snigdho-sweep 1.35s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes snigdho-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+/* Route progress bar: idle is collapsed, loading creeps forward, done fills + fades. */
+.snigdho-bar {
+  transform: scaleX(0);
+}
+.snigdho-bar-loading {
+  transform: scaleX(0.72);
+  transition: transform 2.4s cubic-bezier(0.1, 0.55, 0.25, 1);
+  opacity: 1;
+}
+.snigdho-bar-done {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: transform 0.24s ease-out, opacity 0.3s ease-out 0.06s;
+}
+
+/* Page content arrives deliberately, never with a jolt. */
+.snigdho-enter {
+  animation: snigdho-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes snigdho-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Brand skeleton: beige block with a slow sheen, no spinner. */
+.snigdho-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #ece4d8;
+}
+.snigdho-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: snigdho-sheen 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes snigdho-sheen {
+  100% { transform: translateX(100%); }
+}
+
+/* Scroll lock while the intro curtain is on screen. */
+html.snigdho-locked,
+html.snigdho-locked body {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snigdho-intro,
+  .snigdho-mark-line,
+  .snigdho-lockup,
+  .snigdho-rule,
+  .snigdho-sweep,
+  .snigdho-enter,
+  .snigdho-skeleton::after,
+  .snigdho-bar-loading,
+  .snigdho-bar-done {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .snigdho-intro { display: none; }
+}

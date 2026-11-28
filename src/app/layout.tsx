@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { BrandIntro, RouteProgress } from "@/components/shared/BrandLoader";
 import "./globals.css";
 
 const display = Playfair_Display({
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="min-h-screen bg-ivory text-ink antialiased">
+        <RouteProgress />
+        <BrandIntro />
         {children}
         <Toaster
           position="bottom-right"

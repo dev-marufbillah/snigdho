@@ -18,9 +18,18 @@ import {
   type IPage,
   type ITestimonial,
 } from "@/models";
+import { unstable_cache } from "next/cache";
 import type { HeroSlideData, NavDropdownCategory, NavDropdownCollection, NavLink } from "@/types";
 
-export async function getNavItems(): Promise<NavLink[]> {
+/**
+ * Shell data (navigation, mega-menu, hero, homepage sections, collections,
+ * testimonials, CMS pages) is read on every single page render. It changes only
+ * when an admin edits content, so it is cached for a minute and revalidated in
+ * the background — a click on a new page no longer waits on five Mongo queries.
+ */
+const SHELL_TTL = 60;
+
+async function getNavItems_uncached(): Promise<NavLink[]> {
   try {
     await connectDB();
     const items = await NavItem.find({ isVisible: true })
@@ -36,7 +45,7 @@ export async function getNavItems(): Promise<NavLink[]> {
   }
 }
 
-export async function getHeroSlides(): Promise<HeroSlideData[]> {
+async function getHeroSlides_uncached(): Promise<HeroSlideData[]> {
   try {
     await connectDB();
     const slides = await HeroSlide.find({ isActive: true }).sort({ order: 1 }).lean<IHeroSlide[]>();
@@ -56,7 +65,7 @@ export async function getHeroSlides(): Promise<HeroSlideData[]> {
   }
 }
 
-export async function getHomepageSections(): Promise<IHomepageSection[]> {
+async function getHomepageSections_uncached(): Promise<IHomepageSection[]> {
   try {
     await connectDB();
     return await HomepageSection.find({ isActive: true }).sort({ order: 1 }).lean<IHomepageSection[]>();
@@ -65,7 +74,7 @@ export async function getHomepageSections(): Promise<IHomepageSection[]> {
   }
 }
 
-export async function getCategories(onlyActive = true): Promise<ICategory[]> {
+async function getCategories_uncached(onlyActive = true): Promise<ICategory[]> {
   try {
     await connectDB();
     const query = onlyActive ? { isActive: true } : {};
@@ -95,7 +104,7 @@ export async function getBanners(placement?: IBanner["placement"]): Promise<IBan
   }
 }
 
-export async function getTestimonials(): Promise<ITestimonial[]> {
+async function getTestimonials_uncached(): Promise<ITestimonial[]> {
   try {
     await connectDB();
     return await Testimonial.find({ isActive: true }).sort({ order: 1 }).lean<ITestimonial[]>();
@@ -169,3 +178,26 @@ export async function getMenuData(): Promise<{
     return { categories: [], collections: [] };
   }
 }
+
+/** Cached readers — one Mongo round trip per minute per key, shared by every page. */
+export const getNavItems = unstable_cache(getNavItems_uncached, ["nav-items"], {
+  revalidate: SHELL_TTL,
+  tags: ["content:nav"],
+});
+export const getHeroSlides = unstable_cache(getHeroSlides_uncached, ["hero-slides"], {
+  revalidate: SHELL_TTL,
+  tags: ["content:hero"],
+});
+export const getHomepageSections = unstable_cache(getHomepageSections_uncached, ["homepage-sections"], {
+  revalidate: SHELL_TTL,
+  tags: ["content:sections"],
+});
+export const getTestimonials = unstable_cache(getTestimonials_uncached, ["testimonials"], {
+  revalidate: SHELL_TTL,
+  tags: ["content:testimonials"],
+});
+export const getCategories = unstable_cache(
+  async (onlyActive = true) => getCategories_uncached(onlyActive),
+  ["categories"],
+  { revalidate: SHELL_TTL, tags: ["content:categories"] },
+);
