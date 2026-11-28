@@ -21,6 +21,35 @@ Arena-র ফাইল লিস্ট থেকে **`SNIGDHO.zip`** (1.9 MB, 4
 
 > ⚠️ zip-এ ফাইল রাখার সময় executable bit হারায়, তাই macOS/Linux-এ `bash PUSH.sh` লিখে চালাবেন (`./PUSH.sh` নয়)।
 
+## ২.৫ Token কোথায় পাবেন — ছবিসহ পথ
+
+সরাসরি লিংক (লগইন করা অবস্থায় খুলবে):
+
+**Classic token (সবচেয়ে সহজ, এটাই recommend করছি):**
+```
+https://github.com/settings/tokens/new?scopes=repo&description=snigdho-push
+```
+লিংকটা খুললে টিকার সব আগেই দেওয়া থাকবে — শুধু নিচ পর্যন্ত scroll করে **Generate token** চাপুন।
+
+লিংক কাজ না করলে হাতে হাতে:
+1. github.com-এ লগইন (অবশ্যই **dev-marufbillah** অ্যাকাউন্ট দিয়ে)
+2. ডানদিকের প্রোফাইল ছবি → **Settings**
+3. বাঁ দিকের মেনু একদম নিচে → **Developer settings**
+4. **Personal access tokens** → **Tokens (classic)**
+5. **Generate new token** → **Generate new token (classic)**
+6. Note: `snigdho-push` · Expiration: **30 days**
+7. Scope তালিকায় শুধু **`repo`** ✅ (বাকি কিছু নয়)
+8. নিচে **Generate token**
+9. উপরে `ghp_…` দিয়ে শুরু হওয়া টোকেন দেখাবে → **কপি আইকনে ক্লিক করুন**
+
+> ⚠️ টোকেনটা **একবারই** দেখা যায়। পেজ ছেড়ে গেলে আর দেখা যাবে না — তখন নতুন বানাতে হবে। কপি করে সাথে সাথে `PUSH.cmd`-এ পেস্ট করুন।
+> ⚠️ কাউকে screenshot/চ্যাটে পাঠাবেন না; হয়ে গেলে Settings → Tokens → **Delete/Revoke**।
+
+**Fine-grained token** (চাইলে, আরও সীমিত权限):
+`https://github.com/settings/personal-access-tokens/new` → Repository access: *Only select repositories* → **snigdho** → Permissions → Repository permissions → **Contents: Read and write** → Generate।
+
+**Token ছাড়া উপায় চাইলে:** repo → Settings → **Deploy keys** → Add deploy key → আমার দেওয়া public key paste → *Allow write access* ✅। বলুন, আমি key বানিয়ে দিচ্ছি।
+
 ## ৩. Token লাগবে কেন
 GitHub ২০২১ থেকে password দিয়ে push বন্ধ করেছে, তাই **Personal Access Token** দরকার — মনে রাখার মতো কিছু নেই, ৪০ সেকেন্ডের কাজ:
 
