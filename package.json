@@ -28,7 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.454.0",
     "mongoose": "^8.24.11",
-    "next": "15.5.4",
+    "next": "^15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-hook-form": "^7.92.0",
@@ -48,7 +48,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^16.6.1",
     "eslint": "^9",
-    "eslint-config-next": "15.5.4",
+    "eslint-config-next": "^15.5.29",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
