@@ -86,11 +86,11 @@ export function Header({
   }, [searchOpen, setSearchOpen]);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    document.body.style.overflow = mobileOpen || searchOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, searchOpen]);
 
   const closeProfile = () => setProfileOpen(false);
 
@@ -161,7 +161,10 @@ export function Header({
                 type="button"
                 aria-label="Open menu"
                 className="text-ink lg:hidden"
-                onClick={() => setMobileOpen(true)}
+                onClick={() => {
+                  setSearchOpen(false);
+                  setMobileOpen(true);
+                }}
               >
                 <Menu size={22} strokeWidth={1.4} />
               </button>
@@ -231,7 +234,13 @@ export function Header({
               <button
                 type="button"
                 aria-label="Search products"
-                onClick={() => setSearchOpen((v) => !v)}
+                aria-expanded={searchOpen}
+                aria-controls="header-search"
+                onClick={() => {
+                  // One surface only: never leave the mobile drawer open behind the sheet.
+                  setMobileOpen(false);
+                  setSearchOpen((v) => !v);
+                }}
                 className="p-2 text-ink transition-colors hover:text-brown"
               >
                 <Search size={19} strokeWidth={1.5} />
@@ -316,15 +325,16 @@ export function Header({
           </div>
         </div>
 
-        {/* Centred search palette — opens from the header search icon */}
+        {/* Search surface — a centred palette on desktop, a full-width sheet on mobile */}
         <div
+          id="header-search"
           className={cn(
-            "absolute inset-x-0 top-full z-40 hidden transition-all duration-300 lg:block",
+            "absolute inset-x-0 top-full z-40 transition-all duration-300",
             searchOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
           )}
         >
           <div className="absolute inset-0 h-screen bg-ink/25 backdrop-blur-[2px]" onClick={() => setSearchOpen(false)} />
-          <div className="container-x relative pb-8 pt-4">
+          <div className="container-x relative pb-4 pt-3 sm:pb-8 sm:pt-4">
             <div className="mx-auto max-w-2xl">
               {searchOpen ? (
                 <SearchPalette
@@ -344,7 +354,7 @@ export function Header({
       {/* Mobile drawer */}
       <div
         className={cn(
-          "fixed inset-0 z-[60] lg:hidden",
+          "fixed inset-0 z-[45] lg:hidden",
           mobileOpen ? "pointer-events-auto" : "pointer-events-none",
         )}
         aria-hidden={!mobileOpen}

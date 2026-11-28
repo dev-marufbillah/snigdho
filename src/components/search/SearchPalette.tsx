@@ -193,7 +193,7 @@ export function SearchPalette({
       <form
         onSubmit={submit}
         className={cn(
-          "flex items-center gap-3 border border-line bg-ivory px-4 transition-colors focus-within:border-ink/40",
+          "flex items-center gap-2.5 border border-line bg-ivory px-3.5 transition-colors focus-within:border-ink/40 sm:gap-3 sm:px-4",
           variant === "inline" ? "h-14" : "h-14 shadow-[0_20px_50px_-30px_rgba(28,25,23,0.55)]",
         )}
         role="search"
@@ -204,10 +204,11 @@ export function SearchPalette({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search coats, sweaters, scarves…"
+          placeholder="Search coats, sweaters…"
           aria-label="Search"
           autoComplete="off"
-          className="w-full bg-transparent text-[14px] outline-none placeholder:text-[12.5px] placeholder:text-muted/80 sm:placeholder:text-[13.5px]"
+          enterKeyHint="search"
+          className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[12.5px] placeholder:text-muted/80 sm:text-[14px] sm:placeholder:text-[13.5px]"
         />
         {query ? (
           <button
@@ -222,15 +223,17 @@ export function SearchPalette({
         {loading ? <Loader2 size={15} className="shrink-0 animate-spin text-muted" /> : null}
         <button
           type="submit"
+          aria-label="Search"
           className="shrink-0 text-[10.5px] font-medium uppercase tracking-[0.18em] text-brown transition-colors hover:text-ink"
         >
-          Search
+          <ArrowRight size={15} strokeWidth={1.6} className="sm:hidden" />
+          <span className="hidden sm:inline">Search</span>
         </button>
       </form>
 
       {/* Results / discovery */}
       {!showPanel ? null : query.trim() ? (
-        <div className="mt-1 max-h-[62vh] overflow-y-auto border border-line bg-ivory">
+        <div className="mt-1 max-h-[64vh] overflow-y-auto overscroll-contain border border-line bg-ivory">
           {textSuggestions.length ? (
             <ul className="p-1.5">
               {textSuggestions.map((suggestion, i) => (
@@ -311,7 +314,7 @@ export function SearchPalette({
           </button>
         </div>
       ) : (
-        <div className="mt-1 border border-line bg-ivory p-4">
+        <div className="mt-1 max-h-[64vh] overflow-y-auto overscroll-contain border border-line bg-ivory p-3 sm:p-4">
           {recent.length ? (
             <div className="mb-4">
               <p className="flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.2em] text-muted">
@@ -353,7 +356,7 @@ export function SearchPalette({
               <p className="mt-4 flex items-center gap-1.5 text-[9.5px] uppercase tracking-[0.2em] text-muted">
                 <Sparkles size={11} strokeWidth={1.6} /> Browse categories
               </p>
-              <div className="mt-2 grid grid-cols-4 gap-2">
+              <div className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-2">
                 {categories.slice(0, 4).map((category) => (
                   <Link key={category._id} href={`/categories/${category.slug}`} onClick={() => onClose?.()} className="group block">
                     <span className="relative block aspect-[4/5] overflow-hidden bg-beige">
