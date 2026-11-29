@@ -3,6 +3,9 @@ import { fail, getClientIp, ok, parseBody, rateLimit, guard } from "@/lib/api";
 import { createOrder, OrderError } from "@/services/orders";
 import { getCustomerSession } from "@/lib/auth/session";
 import { notifyOrderStatus } from "@/services/notifications";
+import { emailConfigured, orderConfirmationEmail, sendEmail } from "@/lib/email";
+import { formatBDT } from "@/lib/utils";
+import { env } from "@/lib/env";
 
 /** POST /api/orders — place an order (guest or signed-in). */
 export const POST = guard(async (request: Request) => {
@@ -34,6 +37,19 @@ export const POST = guard(async (request: Request) => {
       orderNumber: order.orderNumber,
       status: order.status,
     });
+
+    /* Confirmation email. Fire-and-forget: a mail outage must never fail checkout,
+     * and the order is already committed by this point. */
+    if (emailConfigured() && payload.customer.email) {
+      const mail = orderConfirmationEmail({
+        orderNumber: order.orderNumber,
+        total: formatBDT(order.total),
+        href: `${env.appUrl}/account/orders`,
+      });
+      void sendEmail({ to: payload.customer.email, subject: mail.subject, html: mail.html }).then((result) => {
+        if (!result.sent) console.error("[order-email]", result.provider, result.error);
+      });
+    }
 
     return ok(
       {

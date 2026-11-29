@@ -101,6 +101,15 @@ export const env = {
       );
     },
   },
+  email: {
+    get enabled() {
+      return Boolean(optional("RESEND_API_KEY") || optional("SMTP_HOST"));
+    },
+    /** Where operational mail (low stock, new order) goes. */
+    get adminTo() {
+      return optional("ADMIN_ALERT_EMAIL") || optional("INITIAL_ADMIN_EMAIL", "admin@snigdho.com").toLowerCase();
+    },
+  },
   payments: {
     get sslcommerzEnabled() {
       return Boolean(optional("SSLCOMMERZ_STORE_ID") && optional("SSLCOMMERZ_STORE_PASSWORD"));

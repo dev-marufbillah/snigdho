@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import { BrandIntro, RouteProgress } from "@/components/shared/BrandLoader";
+import { Analytics } from "@/components/shared/Analytics";
 import "./globals.css";
 
 const display = Playfair_Display({
@@ -44,6 +45,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="min-h-screen bg-ivory text-ink antialiased">
+        <Analytics
+          ga4={process.env.NEXT_PUBLIC_GA4_ID}
+          metaPixel={process.env.NEXT_PUBLIC_META_PIXEL_ID}
+        />
         <RouteProgress />
         <BrandIntro />
         {children}

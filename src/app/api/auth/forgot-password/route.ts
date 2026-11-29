@@ -4,6 +4,7 @@ import { User } from "@/models";
 import { forgotPasswordSchema } from "@/lib/validations";
 import { fail, getClientIp, ok, parseBody, rateLimit, guard } from "@/lib/api";
 import { env } from "@/lib/env";
+import { emailConfigured, passwordResetEmail, sendEmail } from "@/lib/email";
 
 export const POST = guard(async (request: Request) => {
   const limit = rateLimit(`forgot:${getClientIp(request)}`, 5, 15 * 60 * 1000);
@@ -26,12 +27,19 @@ export const POST = guard(async (request: Request) => {
   const resetUrl = `${env.appUrl}/reset-password?token=${token}`;
 
   /* ── Email delivery ──
-   * No transactional email provider is configured in this environment, so the
-   * link is logged for the operator instead of sent. To enable real delivery,
-   * add RESEND_API_KEY or SMTP_* variables and send `resetUrl` from here —
-   * the rest of the flow already works.
+   * Real delivery when RESEND_API_KEY or SMTP_* is configured. Without a provider
+   * the link is logged for the operator rather than pretending an email was sent.
    */
-  console.log(`[password-reset] ${email} -> ${resetUrl}`);
+  if (emailConfigured()) {
+    const template = passwordResetEmail(resetUrl);
+    const result = await sendEmail({ to: email, subject: template.subject, html: template.html });
+    if (!result.sent) {
+      console.error(`[password-reset] delivery failed via ${result.provider}: ${result.error ?? "unknown"}`);
+      console.log(`[password-reset] ${email} -> ${resetUrl}`);
+    }
+  } else {
+    console.log(`[password-reset] ${email} -> ${resetUrl}`);
+  }
 
   return ok({
     sent: true,
