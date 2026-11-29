@@ -18,13 +18,14 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 | **Transactional email** | Resend/SMTP layer, 4 templates, wired to reset + order + status; proven against a local SMTP catcher |
 | **Low-stock automation** | `/api/cron/low-stock` + `vercel.json` daily cron, optional `CRON_SECRET` |
 | **Integration probe** | `/api/config/public` reports storage/payments/email/analytics state |
+| **Cloudinary storage** | keys live on Vercel; upload test wrote `snigdho/qa/…` and it served 200 from the CDN |
 | **Analytics** | GA4 + Meta Pixel, mounted but loading nothing until ids are set |
 
 ## ⏳ Waiting on you (nothing is blocked in code)
 
 | # | Item | What I need | Time once given |
 | --- | --- | --- | --- |
-| 1 | **Cloudinary** (you said: keys now) | Cloud name, API key, API secret from cloudinary.com → Dashboard | 5 min: env vars + redeploy + upload test |
+| 1 | ~~**Cloudinary**~~ ✅ **DONE 28 Nov** | cloud name `s6gf4zkf`, keys set as Vercel env vars, redeployed | verified: `/api/config/public` → `storage: cloudinary`, real upload → `res.cloudinary.com/...` 200, next/image optimizer 200 |
 | 2 | **Email provider** (you said: later) | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
 | 3 | **Real catalogue** (you said: admin yourself) | nothing — add products at `/admin/products` | your pace |
 | 4 | **Domain** (later) | a domain name | 10 min: `add_project_domain` + DNS |
