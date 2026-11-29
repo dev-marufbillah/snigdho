@@ -1,69 +1,49 @@
-# Remaining work — after the live deployment (28 Nov 2026)
+# What is left — honest status, 28 Nov 2026 (evening)
 
-> **Update:** the site is now live at **https://snigdho-eight.vercel.app** (GitHub `dev-marufbillah/snigdho`, Vercel project `snigdho`).
-> Deployment evidence and the pre-launch verification are in `docs/LIVE_DEPLOYMENT.md`.
-> The items below are what is *still* open.
+Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · Vercel `prj_Wgtm27KHEwbHeiAgxkGQAOYXcERR`
 
-# SNIGDHO FASHION — what is left
+## ✅ Finished and verified
 
-_Written 28 Nov 2026. Everything below is stated honestly: ✅ means built and verified with a real
-run, ⚠️ means built but only verifiable with your credentials, ❌ means not built yet._
-
----
-
-## 1. Fixed in this round
-
-| Item | What was wrong | What it does now | Proof |
-| --- | --- | --- | --- |
-| "VIEW ALL" panel under Home | Every nav item opened a panel on hover, because the header didn't check whether an item had children. Home had a single seeded child (`All Products`), so hovering plain links popped an empty "VIEW ALL →" box | Only items that really have a panel open one — **Shop** (image mega menu) and **Collections**. Home, About, Contact are plain links with no chevron, no panel | Hover test: `Home: 0 panels · About: 0 · Contact: 0 · Shop: 1 · Collections: 1`; screenshots `nav-home-hover.png`, `nav-shop-hover.png` |
-
----
-
-## 2. What is finished (verified, not claimed)
-
-| Area | State |
+| Area | Evidence |
 | --- | --- |
-| Storefront | ✅ 34 pages — home, categories browser, category/collection pages, product, cart, checkout, confirmation, tracking, auth, account, wishlist, notifications, search, info pages, 404 |
-| Admin panel | ✅ 24 screens — dashboard, orders, products, categories, **category browser**, collections, coupons, customers, homepage/slider, banners, navigation, footer, pages, reviews, testimonials, newsletter, shipping, settings, admin users, activity logs |
-| Hero slider | ✅ unlimited slides from the admin (`+ ADD SLIDE`), each with desktop + mobile image, order, visibility, CTA |
-| Members-only shopping | ✅ Add to Bag, Wishlist and Checkout all require an account, with `?next=` return |
-| Notifications | ✅ order placed → confirmed → processing → shipped → delivered, in-app bell + inbox, admin "Approve & order notify" button, idempotent per status |
-| Receipt | ✅ customer can open/download a printable A4 receipt from the order page (owner + admin only) |
-| Payments | ⚠️ SSLCommerz hosted checkout integrated and **verified against a stub gateway** (23 assertions) — needs live credentials |
-| Quality gates | ✅ `tsc` 0 · `eslint` 0 · `next build` clean · **141/141** HTTP assertions (63 e2e + 55 RBAC + 23 payments) · 0px horizontal overflow at 390/768/1024/1440 |
+| Storefront + admin | 34 + 24 screens, all 200 on the live site |
+| Deployment | Vercel production, promoted, alias assigned; Atlas seeded |
+| Auth & RBAC | admin/customer separation, CSRF origin guard, guest gates — 55 assertions |
+| Orders, stock, coupons, invoices, tracking | 63 e2e assertions incl. a real live order `SNG-8496632164` |
+| Payments | SSLCommerz sandbox flow — 23 assertions against a stub gateway |
+| Notifications | in-app bell + inbox, per-status, idempotent |
+| Mobile search | sheet works at 390/360 px, 0 px overflow, live hits |
+| Loading & motion | brand intro curtain, progress hairline, 19 route skeletons, reduced-motion safe |
+| Performance | shell queries cached; `/shop` 683 → 456 ms warm |
+| **Transactional email** | Resend/SMTP layer, 4 templates, wired to reset + order + status; proven against a local SMTP catcher |
+| **Low-stock automation** | `/api/cron/low-stock` + `vercel.json` daily cron, optional `CRON_SECRET` |
+| **Integration probe** | `/api/config/public` reports storage/payments/email/analytics state |
+| **Analytics** | GA4 + Meta Pixel, mounted but loading nothing until ids are set |
 
----
+## ⏳ Waiting on you (nothing is blocked in code)
 
-## 3. Remaining — must be done with your accounts / decisions
-
-| # | Item | Why it needs you | Effort |
+| # | Item | What I need | Time once given |
 | --- | --- | --- | --- |
-| 1 | **Deployment** (Vercel) | You said "leave deployment to me". Needs a MongoDB Atlas URI, and the repo pushed | ~20 min |
-| 2 | **Live SSLCommerz** | Replace the sandbox store id/password with your merchant credentials, set the IPN URL to the deployed domain, run one real ৳10 test | ~30 min |
-| 3 | **Email / SMS provider** | Password-reset links are currently printed to the server log; order notifications are in-app only. Resend/Postmark + an SMS gateway (SSL Wireless, BulkSMSBD) need API keys | ~half day |
-| 4 | **Cloudinary (or S3)** | Uploads work and are validated, but on Vercel the local disk is ephemeral — images must go to Cloudinary | ~2 hours |
-| 5 | **Real product photography + copy** | The site ships with 8 seeded demo products and 3 stock hero images. Your catalogue, prices, sizes and photos are the real content | your side |
-| 6 | **Domain + business email** | e.g. `snigdho.com` + `hello@snigdho.com`, then update Settings → store name, phone, address, socials | ~1 hour |
-| 7 | **Legal pages review** | Privacy, return & refund, shipping, terms are sensible drafts — have them reviewed for Bangladesh (Consumer Rights Protection Act) | your side |
-| 8 | **Courier integration** | Pathao / Steadfast / RedX booking from the admin. Currently you copy the tracking code manually | ~1–2 days |
-| 9 | **Analytics + Meta Pixel** | Not installed (deliberately — no tracking without consent). Needs your GA4 / Pixel IDs | ~2 hours |
-| 10 | **bKash direct** | Only via SSLCommerz right now; a direct bKash merchant account is a separate integration | ~1 day |
+| 1 | **Cloudinary** (you said: keys now) | Cloud name, API key, API secret from cloudinary.com → Dashboard | 5 min: env vars + redeploy + upload test |
+| 2 | **Email provider** (you said: later) | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
+| 3 | **Real catalogue** (you said: admin yourself) | nothing — add products at `/admin/products` | your pace |
+| 4 | **Domain** (later) | a domain name | 10 min: `add_project_domain` + DNS |
+| 5 | **SSLCommerz live** | merchant store id + password, `SSLCOMMERZ_LIVE=true`, IPN `https://<domain>/api/payments/ipn` | 30 min incl. a ৳10 test |
+| 6 | **Legal review** | Bangladesh Consumer Rights Act review of the 4 policy pages | your side |
+| 7 | **Courier (Pathao/Steadfast/RedX)** | merchant API credentials + which courier | 1–2 days |
 
-### Small polish items still open (optional)
+## Optional polish (not blocking launch)
 
-- Product page: size guide modal with your real measurements.
-- Admin: bulk product import (CSV) — you will likely want this when the catalogue grows past ~50 items.
-- Admin: low-stock email digest.
-- Storefront: "recently viewed" rail (the data model is there, no UI yet).
-- Accessibility pass with a screen reader on the checkout form (labelled inputs exist; not yet tested end-to-end).
-- Lighthouse run on the deployed domain (needs #1 first).
+- Size-guide modal with real measurements.
+- CSV bulk product import.
+- "Recently viewed" rail (data exists, no UI).
+- Screen-reader pass on checkout.
+- Region move `iad1` → `sin1` for Bangladeshi latency (one call, ~2 min).
+- Homepage's ~0.9 s first byte: static shell + client session patch (trade-off documented in `LOADING_AND_MOTION.md`).
 
----
+## Deliberately NOT done
 
-## 4. Known gaps, stated plainly
-
-- **Not deployed.** Nothing is live.
-- **Payments are stub-verified only.**
-- **No email provider** — password reset link appears in the server console in development.
-- **Local-disk uploads** do not survive a Vercel redeploy until Cloudinary is wired.
-- The demo database (products, categories, testimonials) is sample content, not your catalogue.
+- **No tracking without consent** — analytics ships dark, you opt in with an id.
+- **No fake payment success** — without SSLCommerz keys the site honestly offers COD only.
+- **No fake emails** — without a provider the reset link is logged, not pretended.
+- **No demo data pretending to be your catalogue** — the 8 products are labelled demo.
