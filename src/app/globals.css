@@ -12,8 +12,8 @@
   --color-brown-dark: #3f2c20;
   --color-brown-light: #8a6a51;
   --color-line: #ddd3c4;
-  --font-serif: var(--font-display), "Playfair Display", Georgia, serif;
-  --font-sans: var(--font-body), "Inter", system-ui, sans-serif;
+  --font-serif: var(--font-display), "Playfair Display", var(--font-bengali), Georgia, serif;
+  --font-sans: var(--font-body), "Inter", var(--font-bengali), system-ui, sans-serif;
 }
 
 @layer base {

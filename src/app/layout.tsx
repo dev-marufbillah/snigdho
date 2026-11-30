@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import { Playfair_Display, Inter, Noto_Sans_Bengali } from "next/font/google";
 import { Toaster } from "sonner";
 import { BrandIntro, RouteProgress } from "@/components/shared/BrandLoader";
 import { Analytics } from "@/components/shared/Analytics";
@@ -16,6 +16,19 @@ const body = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
+});
+
+/**
+ * Playfair and Inter ship Latin-only subsets, so the Taka sign (৳, U+09F3) and any
+ * Bangla text have no glyph and render as a tofu box. This font is declared last in
+ * the family chain in globals.css, so the browser only reaches for it per-glyph —
+ * Latin text still uses the brand fonts.
+ */
+const bengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-bengali",
+  display: "swap",
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -43,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${bengali.variable}`}>
       <body className="min-h-screen bg-ivory text-ink antialiased">
         <Analytics
           ga4={process.env.NEXT_PUBLIC_GA4_ID}

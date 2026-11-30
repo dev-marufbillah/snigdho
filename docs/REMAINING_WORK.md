@@ -30,7 +30,7 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 | 2 | **Email provider** (you said: later) | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
 | 3 | **Real catalogue** (you: admin yourself — tooling now ready) | nothing — add by hand at `/admin/products`, or bulk-load with **Admin → Products → Import CSV** (`/admin/products/import`). Template: workspace `snigdho-product-template.csv`, 3-row example: `snigdho-product-example.csv`, guide: `docs/CSV_IMPORT.md` | your pace |
 | 4 | **Domain** (later) | a domain name | 10 min: `add_project_domain` + DNS |
-| 5 | **SSLCommerz live** | merchant store id + password, `SSLCOMMERZ_LIVE=true`, IPN `https://<domain>/api/payments/ipn` | 30 min incl. a ৳10 test |
+| 5 | **SSLCommerz LIVE** — test mode is already working (see `docs/PAYMENTS.md`) | your merchant store id + password, then `SSLCOMMERZ_LIVE=true` | 30 min incl. a real ৳10 test |
 | 6 | **Legal review** | Bangladesh Consumer Rights Act review of the 4 policy pages | your side |
 | 7 | **Courier (Pathao/Steadfast/RedX)** | merchant API credentials + which courier | 1–2 days |
 
@@ -63,3 +63,24 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 > Vercel's edge cache in front of the alias still answers from the region nearest the *tester* (this sandbox is
 > in the US), so the win only appears for shoppers in Bangladesh. The setting is confirmed live
 > (`originCacheRegion: sin1`); a Bangladesh-side measurement is the only way to show the real gain.
+
+## Payments — turned on in test mode (30 Nov 2026)
+
+`/api/config/public` now reports `"payments": "test"` on the live site. Checkout shows the
+bKash · Card · Nagad option with an amber **“Test mode — no real money moves”** badge.
+
+**A real payment ran all the way through the deployed site**: order `SNG-5749059951` (৳2,020)
+→ SSLCommerz sandbox → test card `4111…` → the gateway landed on
+`/order-confirmation?order=SNG-5749059951&payment=paid`, and the database shows
+`paymentStatus: paid`, `status: confirmed`, note `Paid via gateway · transaction 261130225243ozw8kUafFXy5CjV`.
+
+Two genuine bugs were found and fixed on the way (details in `docs/PAYMENTS.md`):
+the callback signature algorithm was invented rather than the documented one — every real
+callback was being rejected as forged — and an empty `SSLCOMMERZ_API_BASE` produced a
+relative URL so initiate always failed.
+
+Also fixed: **the Taka sign rendered as a tofu box** (fonts were Latin-only subsets), so
+every price showed `▯1,950`. Noto Sans Bengali is now a per-glyph fallback.
+
+To take real money: add `SSLCOMMERZ_STORE_ID` + `SSLCOMMERZ_STORE_PASSWORD` and set
+`SSLCOMMERZ_LIVE=true` in Vercel → nothing in the code changes.
