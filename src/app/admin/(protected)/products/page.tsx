@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/guards";
 import { connectDB } from "@/lib/db/connect";
 import { Category, Collection } from "@/models";
@@ -24,12 +24,20 @@ export default async function AdminProductsPage() {
         title="Products"
         description="Create, publish and manage every product in the catalogue."
         action={
-          <Link
-            href="/admin/products/new"
-            className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-ivory hover:bg-brown-dark"
-          >
-            <Plus size={13} /> Add product
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/products/import"
+              className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-ink hover:bg-sand"
+            >
+              <Upload size={13} /> Import CSV
+            </Link>
+            <Link
+              href="/admin/products/new"
+              className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-ivory hover:bg-brown-dark"
+            >
+              <Plus size={13} /> Add product
+            </Link>
+          </div>
         }
       />
       <ProductTable
