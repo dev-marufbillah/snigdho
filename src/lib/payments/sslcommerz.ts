@@ -35,18 +35,58 @@ export interface InitiatePaymentResult {
   gatewayUrl: string;
 }
 
+/**
+ * The public test credentials SSLCommerz documents for integration testing.
+ * They move real sandbox money — never a real card — and cannot take live
+ * payments, so they are safe as an explicit, opt-in default.
+ */
+const SANDBOX_PUBLIC = { storeId: "testbox", storePassword: "qwerty" };
+
+export type PaymentMode = "off" | "test" | "live";
+
+/**
+ * off  — no credentials, checkout offers cash on delivery only.
+ * test — SSLCommerz sandbox (their public testbox account, or your own sandbox store).
+ * live — real money; requires SSLCOMMERZ_LIVE=true *and* your own store id/password.
+ */
+export function paymentMode(): PaymentMode {
+  const storeId = optionalEnv("SSLCOMMERZ_STORE_ID");
+  const storePassword = optionalEnv("SSLCOMMERZ_STORE_PASSWORD");
+  const wantsLive = optionalEnv("SSLCOMMERZ_LIVE") === "true";
+
+  if (wantsLive && storeId && storePassword) return "live";
+  if ((storeId && storePassword) || optionalEnv("SSLCOMMERZ_SANDBOX") === "true") return "test";
+  return "off";
+}
+
 export function isPaymentConfigured(): boolean {
-  return Boolean(optionalEnv("SSLCOMMERZ_STORE_ID") && optionalEnv("SSLCOMMERZ_STORE_PASSWORD"));
+  return paymentMode() !== "off";
+}
+
+/** Human label for admin screens and the public config probe. */
+export function paymentModeLabel(): string {
+  const mode = paymentMode();
+  if (mode === "live") return "live";
+  if (mode === "test") {
+    const ownStore = Boolean(optionalEnv("SSLCOMMERZ_STORE_ID"));
+    return ownStore ? "test (your sandbox store)" : "test (SSLCommerz testbox)";
+  }
+  return "cod-only";
 }
 
 export function paymentCredentials(): PaymentCredentials {
-  const sandbox = optionalEnv("SSLCOMMERZ_LIVE") !== "true";
+  const mode = paymentMode();
+  const hasOwnStore = Boolean(optionalEnv("SSLCOMMERZ_STORE_ID") && optionalEnv("SSLCOMMERZ_STORE_PASSWORD"));
+  const sandbox = mode !== "live";
   return {
-    storeId: requiredEnv("SSLCOMMERZ_STORE_ID", "Payment gateway store ID"),
-    storePassword: requiredEnv("SSLCOMMERZ_STORE_PASSWORD", "Payment gateway store password"),
+    storeId: hasOwnStore ? requiredEnv("SSLCOMMERZ_STORE_ID", "Payment gateway store ID") : SANDBOX_PUBLIC.storeId,
+    storePassword: hasOwnStore
+      ? requiredEnv("SSLCOMMERZ_STORE_PASSWORD", "Payment gateway store password")
+      : SANDBOX_PUBLIC.storePassword,
     sandbox,
+    // `||`, not `??` — an unset optional env reads as "" and must fall through.
     baseUrl:
-      optionalEnv("SSLCOMMERZ_API_BASE") ??
+      optionalEnv("SSLCOMMERZ_API_BASE") ||
       (sandbox ? "https://sandbox.sslcommerz.com" : "https://securepay.sslcommerz.com"),
   };
 }
@@ -114,34 +154,71 @@ export async function initiatePayment(
 }
 
 /**
+ * Recompute the callback signature exactly as SSLCommerz documents it
+ * (developer.sslcommerz.com → "Validate Payment with IPN"):
+ *
+ *   1. read `verify_key` — a comma-separated list of the field names that are signed
+ *   2. take those fields from the payload, add store_passwd = md5(store password)
+ *   3. sort all keys ascending
+ *   4. build "k1=v1&k2=v2&..." (dropping missing values) and md5 it
+ *
+ * Returns null when the callback carries no verify_key/verify_sign, so the caller
+ * decides whether an unsigned callback is acceptable (it never is for a payment).
+ */
+export function expectedVerifySign(
+  payload: Record<string, string>,
+  credentials: PaymentCredentials = paymentCredentials(),
+): string | null {
+  const verifyKey = payload.verify_key;
+  if (!verifyKey) return null;
+
+  const fields: Record<string, string> = {};
+  for (const key of verifyKey.split(",")) {
+    const name = key.trim();
+    if (name && payload[name] !== undefined) fields[name] = payload[name];
+  }
+  fields.store_passwd = crypto.createHash("md5").update(credentials.storePassword).digest("hex");
+
+  const canonical = Object.keys(fields)
+    .sort()
+    .map((key) => `${key}=${fields[key]}`)
+    .join("&");
+
+  return crypto.createHash("md5").update(canonical).digest("hex");
+}
+
+/**
  * Verify a payment before treating it as successful.
  *
  * Two independent checks, because neither alone is sufficient:
- *  1. Signature check — SSLCommerz sends `verify_sign` = md5(storePasswd + amount
- *     + currency + tran_id) and `verify_key`. Without this, anyone could POST a
- *     fake success.
+ *  1. Signature check — recompute `verify_sign` over the fields named in
+ *     `verify_key` (see expectedVerifySign above). Catches a tampered amount.
  *  2. Server-side validation call — ask the gateway what it actually recorded for
  *     this transaction (`val_id`). This is the authoritative confirmation and is
  *     what protects against replayed or partial callbacks.
+ *
+ * An unsigned callback (no verify_key/verify_sign) is rejected: the reference
+ * implementation treats a missing signature as forged, and so do we.
  */
 export async function verifyPayment(
   payload: Record<string, string>,
   credentials: PaymentCredentials = paymentCredentials(),
 ): Promise<{ verified: boolean; reason?: string; amount?: number; transactionId?: string }> {
-  const { val_id: valId, tran_id: tranId, amount, currency, verify_sign: verifySign, verify_key: verifyKey } = payload;
+  const { val_id: valId, tran_id: tranId, amount, verify_sign: verifySign, verify_key: verifyKey } = payload;
 
   if (!valId || !tranId || !amount) {
     return { verified: false, reason: "Callback is missing val_id, tran_id or amount." };
   }
 
-  if (verifySign && verifyKey) {
-    const expected = crypto
-      .createHash("md5")
-      .update(`${credentials.storePassword}${amount}${currency ?? "BDT"}${tranId}`)
-      .digest("hex");
-    if (expected !== verifySign) {
-      return { verified: false, reason: "Callback signature mismatch." };
-    }
+  if (!verifySign || !verifyKey) {
+    return { verified: false, reason: "Callback carries no verify_sign/verify_key." };
+  }
+  const expected = expectedVerifySign(payload, credentials);
+  if (!expected || expected !== verifySign) {
+    return { verified: false, reason: "Callback signature mismatch." };
+  }
+  if (payload.status && payload.status !== "VALID" && payload.status !== "VALIDATED") {
+    return { verified: false, reason: `Callback status was ${payload.status}.` };
   }
 
   const url =

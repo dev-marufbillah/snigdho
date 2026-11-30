@@ -13,7 +13,7 @@ export const GET = guard(async () => {
   return ok({
     storage: env.cloudinary.enabled ? "cloudinary" : "local",
     uploadsWillPersist: env.cloudinary.enabled,
-    payments: env.payments.sslcommerzEnabled ? (env.payments.sandbox ? "sandbox" : "live") : "cod-only",
+    payments: env.payments.sslcommerzEnabled ? (env.payments.sandbox ? "test" : "live") : "cod-only",
     email: env.email.enabled ? "configured" : "none",
     analytics: {
       ga4: Boolean(process.env.NEXT_PUBLIC_GA4_ID),

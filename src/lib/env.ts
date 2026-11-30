@@ -111,8 +111,15 @@ export const env = {
     },
   },
   payments: {
+    /**
+     * Mirrors src/lib/payments/sslcommerz.ts paymentMode() without importing it,
+     * so env can be read from anywhere (including scripts) without the server-only
+     * payment module.
+     */
     get sslcommerzEnabled() {
-      return Boolean(optional("SSLCOMMERZ_STORE_ID") && optional("SSLCOMMERZ_STORE_PASSWORD"));
+      const wantsLive = optional("SSLCOMMERZ_LIVE") === "true";
+      const hasOwnStore = Boolean(optional("SSLCOMMERZ_STORE_ID") && optional("SSLCOMMERZ_STORE_PASSWORD"));
+      return (wantsLive && hasOwnStore) || hasOwnStore || optional("SSLCOMMERZ_SANDBOX") === "true";
     },
     get sandbox() {
       return optional("SSLCOMMERZ_LIVE") !== "true";

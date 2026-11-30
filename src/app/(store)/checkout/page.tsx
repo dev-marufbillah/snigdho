@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db/connect";
 import { Address } from "@/models";
-import { isPaymentConfigured } from "@/lib/payments/sslcommerz";
+import { isPaymentConfigured, paymentMode } from "@/lib/payments/sslcommerz";
 
 const PAYMENT_NOTICES: Record<string, string> = {
   failed: "Your payment did not go through. No money was taken — you can try again or pay cash on delivery.",
@@ -54,6 +54,7 @@ export default async function CheckoutPage({
       <CheckoutForm
         codEnabled={settings.store.codEnabled}
         onlinePaymentEnabled={isPaymentConfigured()}
+        onlinePaymentTestMode={paymentMode() === "test"}
         paymentNotice={paymentNotice}
         defaultValues={{
           name: user?.name,

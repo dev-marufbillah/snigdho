@@ -42,12 +42,15 @@ export function CheckoutForm({
   defaultValues,
   codEnabled,
   onlinePaymentEnabled = false,
+  onlinePaymentTestMode = false,
   paymentNotice,
 }: {
   defaultValues?: Partial<FormValues["customer"]> & Partial<{ address: string; district: string; city: string }>;
   codEnabled: boolean;
   /** True when gateway credentials are configured — otherwise the option is shown as unavailable. */
   onlinePaymentEnabled?: boolean;
+  /** True while the gateway is a sandbox — the shopper must be told this. */
+  onlinePaymentTestMode?: boolean;
   /** Message shown after returning from a cancelled/failed payment. */
   paymentNotice?: string;
 }) {
@@ -307,6 +310,11 @@ export function CheckoutForm({
                     ? "Pay securely on the gateway page. Your order is confirmed automatically once payment succeeds."
                     : "Online payment is not configured for this store yet."}
                 </span>
+                {onlinePaymentEnabled && onlinePaymentTestMode ? (
+                  <span className="mt-1.5 inline-block border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-800">
+                    Test mode — no real money moves
+                  </span>
+                ) : null}
               </span>
             </label>
           </div>

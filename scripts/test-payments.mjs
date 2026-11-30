@@ -78,17 +78,42 @@ async function placeOrder(paymentMethod) {
   return res.body?.data;
 }
 
+/**
+ * Signs a callback exactly the way SSLCommerz documents it
+ * (developer.sslcommerz.com → Validate Payment with IPN):
+ * take the fields named in verify_key, add store_passwd = md5(password),
+ * sort the keys, join as k=v&... and md5 the result.
+ *
+ * This is a transcription of the published PHP reference, deliberately written
+ * here rather than imported, so the app and the test cannot drift together.
+ */
+const SIGNED_FIELDS = ["amount", "bank_tran_id", "currency", "tran_id", "val_id"];
+
+function signPayload(payload) {
+  const fields = {};
+  for (const key of payload.verify_key.split(",")) {
+    if (payload[key] !== undefined) fields[key.trim()] = payload[key];
+  }
+  fields.store_passwd = crypto.createHash("md5").update(STORE_PASSWORD).digest("hex");
+  const canonical = Object.keys(fields)
+    .sort()
+    .map((key) => `${key}=${fields[key]}`)
+    .join("&");
+  return crypto.createHash("md5").update(canonical).digest("hex");
+}
+
 function signedPayload(tranId, amount, { tamperSignature = false, currency = "BDT" } = {}) {
-  const sign = crypto.createHash("md5").update(`${STORE_PASSWORD}${amount}${currency}${tranId}`).digest("hex");
-  return {
+  const payload = {
     status: "VALID",
     tran_id: tranId,
     val_id: `val-${tranId}`,
     amount: String(amount),
     currency,
-    verify_sign: tamperSignature ? "0".repeat(32) : sign,
-    verify_key: "amount,bank_tran_id,currency,tran_id,val_id",
+    bank_tran_id: `BANK${String(tranId).slice(-6)}`,
+    verify_key: SIGNED_FIELDS.join(","),
   };
+  payload.verify_sign = tamperSignature ? "0".repeat(32) : signPayload(payload);
+  return payload;
 }
 
 /** Post a form-encoded body exactly like the gateway does. */
