@@ -126,8 +126,10 @@ export default async function HomePage() {
   return (
     <>
       {/* Home renders its own header so it can stay transparent over the hero
-          instead of stacking a solid bar on top of it. */}
-      <div className="absolute inset-x-0 top-0 z-50">
+          instead of stacking a solid bar on top of it.
+          The wrapper is `absolute` (not `fixed`) so the bar is positioned by the
+          page, not the viewport, and cannot end up stacked twice by a cached shell. */}
+      <div data-home-header className="absolute inset-x-0 top-0 z-50">
         <HeaderWithSearch
           nav={navLinks}
           transparent

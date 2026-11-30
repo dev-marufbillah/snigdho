@@ -1,40 +1,34 @@
-import { StoreHeader } from "@/components/navigation/StoreHeader";
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
-import { getCachedSiteSettings, getFooter } from "@/services/settings";
-import { getNavItems, getMenuData } from "@/services/content";
+import { getFooter } from "@/services/settings";
 import { SessionSync } from "@/components/account/SessionSync";
-import type { FooterData, NavLink } from "@/types";
+import type { FooterData } from "@/types";
 
 /**
- * The shell is deliberately STATIC.
+ * The storefront shell is deliberately STATIC.
  *
  * It used to read the customer session here, which made every storefront route
  * dynamic (≈0.9 s TTFB on the home page even with the data cached). The session now
  * arrives after paint via <SessionSync /> → GET /api/auth/session, which costs one
  * small request and lets the CDN serve the shell immediately. Account-only pages
  * still check the session on the server before rendering anything private.
+ *
+ * The header is NOT rendered here any more. `/` needs a transparent bar floating
+ * over the hero while every other route needs the solid bar, and the layout is
+ * route-agnostic. Picking between the two inside the layout required a client
+ * `usePathname()` branch, and because this layout is prerendered the choice was
+ * baked into the static payload — on the home page both bars could paint (a
+ * duplicated `SNIGDHO / FASHION` stack over the hero). The decision now belongs to
+ * route groups, where it is made once, on the server, at build time:
+ *
+ *   (store)/(home)/page.tsx          → mounts its own transparent HeaderWithSearch
+ *   (store)/(with-header)/layout.tsx → mounts the solid HeaderWithSearch for everything else
  */
 export const revalidate = 60;
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [settings, footer, nav, menu] = await Promise.all([
-    getCachedSiteSettings(),
-    getFooter(),
-    getNavItems(),
-    getMenuData(),
-  ]);
-
-  const navLinks: NavLink[] = nav.length
-    ? nav
-    : [
-        { label: "Home", url: "/" },
-        { label: "Shop", url: "/shop" },
-        { label: "Collections", url: "/collections" },
-        { label: "About", url: "/about" },
-        { label: "Contact", url: "/contact" },
-      ];
+  const footer = await getFooter();
 
   const footerData: FooterData | null = footer
     ? {
@@ -53,12 +47,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <Providers>
-      <StoreHeader
-        nav={navLinks}
-        announcement={settings.store.announcementEnabled ? settings.store.announcement : undefined}
-        categories={menu.categories}
-        collections={menu.collections}
-      />
       <main className="min-h-screen">{children}</main>
       <Footer data={footerData} />
       <CartDrawer />
