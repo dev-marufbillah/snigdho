@@ -19,6 +19,7 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 | **Low-stock automation** | `/api/cron/low-stock` + `vercel.json` daily cron, optional `CRON_SECRET` |
 | **Integration probe** | `/api/config/public` reports storage/payments/email/analytics state |
 | **Cloudinary storage** | keys live on Vercel; upload test wrote `snigdho/qa/…` and it served 200 from the CDN |
+| **CSV bulk import** | `/admin/products/import` + template download; live dry run of a 3-row file → 3 valid, 0 failed |
 | **Analytics** | GA4 + Meta Pixel, mounted but loading nothing until ids are set |
 
 ## ⏳ Waiting on you (nothing is blocked in code)
@@ -27,7 +28,7 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 | --- | --- | --- | --- |
 | 1 | ~~**Cloudinary**~~ ✅ **DONE 28 Nov** | cloud name `s6gf4zkf`, keys set as Vercel env vars, redeployed | verified: `/api/config/public` → `storage: cloudinary`, real upload → `res.cloudinary.com/...` 200, next/image optimizer 200 |
 | 2 | **Email provider** (you said: later) | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
-| 3 | **Real catalogue** (you said: admin yourself) | nothing — add products at `/admin/products` | your pace |
+| 3 | **Real catalogue** (you: admin yourself — tooling now ready) | nothing — add by hand at `/admin/products`, or bulk-load with **Admin → Products → Import CSV** (`/admin/products/import`). Template: workspace `snigdho-product-template.csv`, 3-row example: `snigdho-product-example.csv`, guide: `docs/CSV_IMPORT.md` | your pace |
 | 4 | **Domain** (later) | a domain name | 10 min: `add_project_domain` + DNS |
 | 5 | **SSLCommerz live** | merchant store id + password, `SSLCOMMERZ_LIVE=true`, IPN `https://<domain>/api/payments/ipn` | 30 min incl. a ৳10 test |
 | 6 | **Legal review** | Bangladesh Consumer Rights Act review of the 4 policy pages | your side |
@@ -36,7 +37,6 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 ## Optional polish (not blocking launch)
 
 - Size-guide modal with real measurements.
-- CSV bulk product import.
 - "Recently viewed" rail (data exists, no UI).
 - Screen-reader pass on checkout.
 - Region move `iad1` → `sin1` for Bangladeshi latency (one call, ~2 min).
