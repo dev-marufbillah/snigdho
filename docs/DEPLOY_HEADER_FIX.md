@@ -1,40 +1,38 @@
-# Deploy the header fix — one step, 30 seconds
+# Deploy the header fix — ✅ DONE, live
 
-The duplicated `SNIGDHO / FASHION` header is **fixed and tested** in the repo, but it is
-not on https://snigdho-eight.vercel.app yet. Why, honestly: the last time I pushed, the
-GitHub token was removed from the git remote right afterwards (as agreed), and this
-sandbox has no Vercel token either — so I cannot push or deploy this commit myself.
+**Shipped 30 Nov 2026, commit `341e30f`, deployment `dpl_CKH45SQUeiEdrjZzL3DPEKaTtXeh`**
+(READY · PROMOTED · region `sin1` · alias `snigdho-eight.vercel.app`), triggered by a
+`git push origin main` and Vercel's automatic production build (87 s).
 
-Commits waiting to ship:
+## Verified on the live site at 390 px
 
-| Commit | What |
-| --- | --- |
-| `47309df` | the fix — header ownership moved into route groups, `StoreHeader.tsx` deleted, new `scripts/check-shell.mjs` guard |
-| `0682b9f` | docs update in `docs/REMAINING_WORK.md` |
+| Route | Site headers | Announcement bars | Horizontal overflow |
+| --- | --- | --- | --- |
+| `/` | **1** (transparent, over the hero) | 0 | 0 px |
+| `/about` | 1 (solid) | 1 | 0 px |
+| `/shop` | 1 (solid) | 1 | 0 px |
+| `/categories` | 1 (solid) | 1 | 0 px |
+| `/cart` | 1 (solid) | 1 | 0 px |
 
-## Push and deploy
+Signed in as `customer@snigdho.com`: `/api/auth/session` → `{"signedIn":true,"name":"Ayesha
+Rahman","unread":0}`, the bell appears next to the search icon, and the home page still
+renders exactly one header (screenshot `shots/header-signed-in-live-fixed.png` vs the bug
+`shots/header-signed-in-live.png`).
 
-```bash
-# after adding the commits to your clone / or apply the two patches below
-git push origin main
-```
+Every public route returns 200; warm timings: `/` 176 ms · `/about` 124 ms ·
+`/categories` 180 ms · `/collections` 123 ms · `/shop` 780 ms · `/product/*` 586 ms.
+`/api/config/public` → `payments: "test"`, `storage: "cloudinary"`, `email: "none"`.
 
-Vercel builds `main` automatically. Nothing else to do — no env vars, no settings.
+## The guard that keeps it fixed
 
-## If you'd rather I do it
+`scripts/check-shell.mjs` reads the prerendered HTML during `npm test` and fails if any
+storefront page carries more than one site header, if `/` ships an announcement bar, or if
+`(store)/layout.tsx` ever mounts a header again. `curl -s <site>/ | grep -c '<header'`
+prints `1` — the manual equivalent.
 
-Paste a fine-grained GitHub token for `dev-marufbillah/snigdho` with **Contents: Read and
-write** (GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
-tokens). I push, then delete it from the remote config again and you revoke it. Takes one
-message.
+## Original note (kept for the record)
 
-## What to check afterwards (390 px, logged in)
-
-1. Home page shows **one** header only: logo + hamburger + search + bag over the hero,
-   no second bar underneath.
-2. `/about`, `/shop`, `/categories`, `/cart` each show the solid bar with the
-   `FREE DELIVERY OVER ৳3,000` strip — one strip, not two.
-3. `curl -s https://snigdho-eight.vercel.app/ | grep -c '<header'` → `1`.
-
-That last command is exactly what the new build-time guard enforces, so if it prints `1`
-the regression cannot return silently.
+The fix was finished and tested locally before it could be pushed; the sandbox had no
+GitHub or Vercel credential until the token was supplied, so there was a short window where
+the commit existed but was not live. Root cause and the route-group split are documented in
+`docs/REMAINING_WORK.md`.
