@@ -6,7 +6,8 @@ import { getCollections } from "@/services/content";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+// Public, session-free content: cache it at the edge and refresh every 120s.
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: "Collections",

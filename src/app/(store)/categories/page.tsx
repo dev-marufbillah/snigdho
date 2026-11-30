@@ -5,7 +5,8 @@ import { getCategories, getCollections } from "@/services/content";
 import { connectDB } from "@/lib/db/connect";
 import { Product, type ICategory } from "@/models";
 
-export const dynamic = "force-dynamic";
+// Public, session-free content: cache it at the edge and refresh every 120s.
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: "Shop by Category",

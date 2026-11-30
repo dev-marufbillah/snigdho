@@ -4,24 +4,27 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
 import { getCachedSiteSettings, getFooter } from "@/services/settings";
 import { getNavItems, getMenuData } from "@/services/content";
-import { getCustomerSession } from "@/lib/auth/session";
-import { unreadNotificationCount } from "@/services/notifications";
+import { SessionSync } from "@/components/account/SessionSync";
 import type { FooterData, NavLink } from "@/types";
 
-export const dynamic = "force-dynamic";
+/**
+ * The shell is deliberately STATIC.
+ *
+ * It used to read the customer session here, which made every storefront route
+ * dynamic (≈0.9 s TTFB on the home page even with the data cached). The session now
+ * arrives after paint via <SessionSync /> → GET /api/auth/session, which costs one
+ * small request and lets the CDN serve the shell immediately. Account-only pages
+ * still check the session on the server before rendering anything private.
+ */
+export const revalidate = 60;
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  // The session is a signed cookie, so it needs no database round trip, and the
-  // shell readers are all cached — this layout is now nearly free per request.
-  const [settings, footer, nav, session, menu] = await Promise.all([
+  const [settings, footer, nav, menu] = await Promise.all([
     getCachedSiteSettings(),
     getFooter(),
     getNavItems(),
-    getCustomerSession(),
     getMenuData(),
   ]);
-
-  const unread = session ? await unreadNotificationCount(session.sub) : 0;
 
   const navLinks: NavLink[] = nav.length
     ? nav
@@ -53,14 +56,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <StoreHeader
         nav={navLinks}
         announcement={settings.store.announcementEnabled ? settings.store.announcement : undefined}
-        isLoggedIn={Boolean(session)}
         categories={menu.categories}
         collections={menu.collections}
-        unreadNotifications={unread}
       />
-      <main key={String(session?.sub ?? "guest")} className="min-h-screen">{children}</main>
+      <main className="min-h-screen">{children}</main>
       <Footer data={footerData} />
       <CartDrawer />
+      <SessionSync />
     </Providers>
   );
 }

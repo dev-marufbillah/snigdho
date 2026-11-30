@@ -5,13 +5,16 @@ import { getHeroSlides, getHomepageSections, getBanners, getCategories, getColle
 import { listProducts, getProductsByIds, getSaleProducts } from "@/services/products";
 import { getCachedSiteSettings } from "@/services/settings";
 import { getNavItems, getMenuData } from "@/services/content";
-import { getCustomerSession } from "@/lib/auth/session";
-import { unreadNotificationCount } from "@/services/notifications";
 import { HeaderWithSearch } from "@/components/navigation/HeaderData";
 import type { NavLink } from "@/types";
 import type { CategoryCardData, CollectionCardData } from "@/types";
 
-export const dynamic = "force-dynamic";
+/**
+ * Cached, like the rest of the public shell. The page used to read the customer
+ * session only to colour the header, which cost ~0.9 s of TTFB on the most-visited
+ * route. The header now personalises itself client-side via <SessionSync />.
+ */
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getCachedSiteSettings();
@@ -41,8 +44,7 @@ const DEFAULT_SECTIONS = [
 ] as const;
 
 export default async function HomePage() {
-  const [nav, session, menu] = await Promise.all([getNavItems(), getCustomerSession(), getMenuData()]);
-  const unread = session ? await unreadNotificationCount(session.sub) : 0;
+  const [nav, menu] = await Promise.all([getNavItems(), getMenuData()]);
 
   const navLinks: NavLink[] = nav.length
     ? nav
@@ -129,10 +131,8 @@ export default async function HomePage() {
         <HeaderWithSearch
           nav={navLinks}
           transparent
-          isLoggedIn={Boolean(session)}
           categories={menu.categories}
           collections={menu.collections}
-          unreadNotifications={unread}
         />
       </div>
       <Hero slides={slides} />

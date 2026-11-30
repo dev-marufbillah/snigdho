@@ -48,3 +48,36 @@ If speed matters more than the personalised header later, the change is small an
 `tsc` 0 · `eslint src --max-warnings=0` 0 · `next build` clean · **e2e 63/63 · RBAC 55/55 · payments 23/23**, and on the live site: intro curtain shows then disappears, progress hairline paints on navigation, 26 skeleton blocks render mid-navigation, then `/shop` completes.
 
 One experiment was **reverted**: caching the unread-notification count for 15 s broke "unread count is zero after marking read" (e2e caught it), so the count is back to a live query — a correct bell beats saving one round trip.
+
+## 1 Dec 2026 — the storefront shell is now static
+
+**What was wrong:** `(store)/layout.tsx` called `getCustomerSession()` and
+`unreadNotificationCount()`, so *every* storefront route was dynamic. The homepage cost
+**~0.99 s** of server time per request even with all data cached — the page could never be
+served from cache because the shell was personal.
+
+**What changed:** the shell no longer reads the session. Personalisation moved to the
+client: `<SessionSync />` fetches `GET /api/auth/session` once per page load (small JSON:
+`{signedIn, name, unread}`) and the header re-renders. Account, checkout, wishlist and
+notification pages still verify the session on the server before rendering anything private.
+
+Public, session-free pages are now cached with an explicit TTL instead of
+`force-dynamic`.
+
+**Measured locally (`next start`, warm, three requests each):**
+
+| Route | Before | After | |
+| --- | --- | --- | --- |
+| `/` | 0.99 s | **0.007 s** | static, 60 s revalidate |
+| `/categories` | 17 ms | **5 ms** | static |
+| `/about`, `/collections`, `/p/*` | 9–11 ms | **4 ms** | static |
+| `/shop` | 0.63 s | 0.34 s | still dynamic (search filters live in the URL) |
+| `/product/[slug]` | 0.25 s | 0.25 s | still dynamic (per-user wishlist state) |
+
+**Signed-in state still verified end to end** at 390 px: a guest sees
+"Sign in / Create account", and after logging in the same cached pages show
+"My profile / My orders / … / Sign out" plus the notification bell with the real
+unread count (`{"signedIn":true,"name":"Ayesha Rahman","unread":0}`).
+
+Remaining honest limits: `/shop` and `/product/*` stay dynamic because filters and
+wishlist state are per-request; that is the next optimisation, not a bug.

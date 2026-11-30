@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { buildPageMetadata, PolicyPage } from "@/components/shared/PolicyPage";
 
-export const dynamic = "force-dynamic";
+// Public, session-free content: cache it at the edge and refresh every 300s.
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata("about", "About Us");

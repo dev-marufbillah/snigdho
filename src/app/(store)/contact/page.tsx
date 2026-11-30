@@ -6,7 +6,8 @@ import { getSiteSettings } from "@/services/settings";
 import { buildPageMetadata, PolicyPage } from "@/components/shared/PolicyPage";
 import { getPageBySlug } from "@/services/content";
 
-export const dynamic = "force-dynamic";
+// Public, session-free content: cache it at the edge and refresh every 300s.
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata("contact", "Contact Us");

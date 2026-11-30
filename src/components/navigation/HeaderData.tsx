@@ -12,14 +12,15 @@ export function HeaderWithSearch({
   nav,
   announcement,
   transparent = false,
-  isLoggedIn = false,
+  isLoggedIn,
   categories,
   collections,
-  unreadNotifications = 0,
+  unreadNotifications,
 }: {
   nav: NavLink[];
   announcement?: string;
   transparent?: boolean;
+  /** Leave undefined so the header personalises itself on the client. */
   isLoggedIn?: boolean;
   categories: NavDropdownCategory[];
   collections: NavDropdownCollection[];

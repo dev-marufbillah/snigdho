@@ -10,6 +10,7 @@ import {
 import { Logo } from "@/components/shared/Logo";
 import { NavMegaMenu } from "@/components/navigation/NavMegaMenu";
 import { NotificationBell } from "@/components/account/NotificationBell";
+import { useIsSignedIn } from "@/components/account/SessionSync";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { useCartCount, useCart } from "@/store/cart";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ export function Header({
   nav,
   announcement,
   transparent = false,
-  isLoggedIn = false,
+  isLoggedIn: isLoggedInProp,
   menuCategories = [],
   menuCollections = [],
   unreadNotifications = 0,
@@ -29,6 +30,7 @@ export function Header({
   nav: NavLink[];
   announcement?: string;
   transparent?: boolean;
+  /** Optional server override; by default the client session hook is used. */
   isLoggedIn?: boolean;
   /** Real categories with imagery, used by the Shop mega menu. */
   menuCategories?: NavDropdownCategory[];
@@ -40,6 +42,8 @@ export function Header({
   searchOpen?: boolean;
   onSearchOpenChange?: (open: boolean) => void;
 }) {
+  const signedIn = useIsSignedIn();
+  const isLoggedIn = isLoggedInProp ?? signedIn;
   const pathname = usePathname();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);

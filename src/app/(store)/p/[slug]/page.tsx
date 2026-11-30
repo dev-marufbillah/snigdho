@@ -4,7 +4,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { getPageBySlug } from "@/services/content";
 import { formatDate } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+// Public, session-free content: cache it at the edge and refresh every 300s.
+export const revalidate = 300;
 
 type Params = { params: Promise<{ slug: string }> };
 
