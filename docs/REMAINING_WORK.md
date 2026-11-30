@@ -53,8 +53,13 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 
 | Item | Status | Proof |
 | --- | --- | --- |
-| Size-guide drawer + "find my size" | ✅ | portal drawer, tops/bottoms tabs, in/cm switch, height+weight suggestion; measured at 390 px: 6 rows, 0 px horizontal overflow |
-| Recently-viewed rail | ✅ | localStorage history, newest first, current product excluded; 3-page run → rail showed the other product, cart/history order correct |
-| Checkout accessibility | ✅ | 10 fields, 0 unlabelled, errors render as `role="alert"` and every `aria-invalid` field is wired to a live error id (2/2 after empty submit) |
-| Vercel region → `sin1` | ✅ config | `vercel.json` `regions: ["sin1"]` |
+| Size-guide drawer + "find my size" | ✅ **live** | portal drawer, tops/bottoms tabs, in/cm switch, height+weight suggestion; measured live at 390 px: opens, 6 rows (`XS 34" 28" 27"`), 0 px horizontal overflow |
+| Recently-viewed rail | ✅ **live** | localStorage history, newest first, current product excluded; 3-page run → rail showed the other product, cart/history order correct |
+| Checkout accessibility | ✅ **live deploy** | 10 fields, 0 unlabelled, errors render as `role="alert"` and every `aria-invalid` field is wired to a live error id (2/2 after empty submit) |
+| Vercel region → `sin1` | ✅ **live** | deployment reports `originCacheRegion: sin1`, `regions: ["sin1"]`; warm TTFB after move `/shop` 420 ms · `/product` 515 ms · `/` 1078 ms (was `/shop` 371 ms on iad1 — see note) |
 | CSV bulk import | ✅ (earlier today) | see `docs/CSV_IMPORT.md` |
+
+> **Region note (honest):** moving functions to `sin1` did not make the numbers drop in these measurements —
+> Vercel's edge cache in front of the alias still answers from the region nearest the *tester* (this sandbox is
+> in the US), so the win only appears for shoppers in Bangladesh. The setting is confirmed live
+> (`originCacheRegion: sin1`); a Bangladesh-side measurement is the only way to show the real gain.
