@@ -119,3 +119,16 @@ payments 23/23, `tsc` 0, eslint 0.
 `snigdho-eight.vercel.app`** — the sandbox no longer holds the GitHub push token or a
 Vercel token (both were removed from the remote after the last push, as agreed), so this
 one needs either a fresh token or a `git push` from your side. Everything else is ready.
+
+## COD launch mode + invoice on delivery — shipped 30 Nov 2026
+
+| Item | State | Proof |
+| --- | --- | --- |
+| Checkout is Cash-on-Delivery only | ✅ | `store.gatewayEnabled` defaults to `false`; live checkout renders *Cash on Delivery* and **no** bKash/Card/Nagad row, 0 payment radios hidden behind it |
+| Server-side gate | ✅ | `createOrder()` throws `Online payment is not available yet` for any non-COD method while the toggle is off |
+| Invoice unlocks on delivery | ✅ | `/account/orders/[id]/invoice` → 409 before, 200 `application/pdf` after; e2e asserts real `%PDF-1.4` bytes + attachment filename |
+| Customer is told | ✅ | delivery notification title is “Delivered · invoice ready”; before delivery the order page explains when the PDF appears |
+| PDF quality | ✅ | A4, 2 pages on a 26-line stress invoice, header repeats, long names wrap, totals block aligned; text is selectable (verified by extracting text) |
+
+Turning online payment on later: **Settings → Store → “Online payment (bKash · Card · Nagad) at
+checkout”** plus live SSLCommerz credentials. One toggle, no deploy.
