@@ -84,3 +84,38 @@ every price showed `▯1,950`. Noto Sans Bengali is now a per-glyph fallback.
 
 To take real money: add `SSLCOMMERZ_STORE_ID` + `SSLCOMMERZ_STORE_PASSWORD` and set
 `SSLCOMMERZ_LIVE=true` in Vercel → nothing in the code changes.
+
+## Fixed — the duplicated header (header ownership moved into route groups)
+
+A visual regression shipped with the static-shell change: the live home page rendered
+**`SNIGDHO / FASHION` twice**, the second bar overlapping the hero (390 px, after login,
+screenshot `shots/header-signed-in-live.png`).
+
+**Cause.** `(store)/layout.tsx` is prerendered (`revalidate = 60`) and chose between the
+transparent home bar and the solid bar with a client `usePathname() === "/"` guard in
+`StoreHeader.tsx`. That decision is invisible at build time, so the static payload could
+carry both headers — and once the layout stopped being dynamic it did. Local `next start`
+and `next dev` both looked correct, which is why it only showed up on production.
+
+**Fix.** The header choice is now made once, by the server, at build time:
+
+| File | Renders |
+| --- | --- |
+| `(store)/layout.tsx` | footer, cart drawer, `SessionSync` — **no header** |
+| `(store)/(home)/page.tsx` | the transparent header over the hero (no announcement bar) |
+| `(store)/(with-header)/layout.tsx` | the solid header + announcement bar for every other route |
+
+`StoreHeader.tsx` is deleted so the path-conditional pattern cannot come back, and
+`scripts/check-shell.mjs` (new, wired into `npm test`) reads the prerendered HTML and fails
+the build if any storefront page carries more than one site header or if `/` ships an
+announcement bar.
+
+**Verified locally** (`next build` + `next start`, 390 px): exactly one site header on
+`/`, `/about`, `/shop`, `/categories`, `/cart`; `/` transparent with 0 announcement bars;
+130 routes unchanged; `/` still static. Suites: shell check, e2e 63/63, RBAC 55/55,
+payments 23/23, `tsc` 0, eslint 0.
+
+**Deploy status, honestly:** the fix is committed as `47309df` but **not yet on
+`snigdho-eight.vercel.app`** — the sandbox no longer holds the GitHub push token or a
+Vercel token (both were removed from the remote after the last push, as agreed), so this
+one needs either a fresh token or a `git push` from your side. Everything else is ready.
