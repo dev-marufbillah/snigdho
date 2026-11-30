@@ -48,3 +48,13 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 - **No fake payment success** — without SSLCommerz keys the site honestly offers COD only.
 - **No fake emails** — without a provider the reset link is logged, not pretended.
 - **No demo data pretending to be your catalogue** — the 8 products are labelled demo.
+
+## Polish batch — shipped 30 Nov 2026
+
+| Item | Status | Proof |
+| --- | --- | --- |
+| Size-guide drawer + "find my size" | ✅ | portal drawer, tops/bottoms tabs, in/cm switch, height+weight suggestion; measured at 390 px: 6 rows, 0 px horizontal overflow |
+| Recently-viewed rail | ✅ | localStorage history, newest first, current product excluded; 3-page run → rail showed the other product, cart/history order correct |
+| Checkout accessibility | ✅ | 10 fields, 0 unlabelled, errors render as `role="alert"` and every `aria-invalid` field is wired to a live error id (2/2 after empty submit) |
+| Vercel region → `sin1` | ✅ config | `vercel.json` `regions: ["sin1"]` |
+| CSV bulk import | ✅ (earlier today) | see `docs/CSV_IMPORT.md` |

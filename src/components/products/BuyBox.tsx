@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useCart } from "@/store/cart";
 import { isSignedIn, loginHref } from "@/lib/authGate";
 import { cn, formatBDT, discountPercent } from "@/lib/utils";
+import { SizeGuide } from "./SizeGuide";
 import type { ProductDetailData } from "@/types";
 
 export function BuyBox({
@@ -154,9 +155,9 @@ export function BuyBox({
       {/* Size */}
       {sizes.length ? (
         <div className="mt-7">
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between gap-3">
             <span className="text-[11px] font-medium uppercase tracking-[0.18em]">Size</span>
-            <span className="text-[11px] text-muted">Size guide</span>
+            <SizeGuide availableSizes={sizes} />
           </div>
           <div className="flex flex-wrap gap-2">
             {sizes.map((option) => {

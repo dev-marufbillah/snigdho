@@ -9,6 +9,8 @@ import { ProductGallery } from "@/components/products/ProductGallery";
 import { BuyBox } from "@/components/products/BuyBox";
 import { ProductGrid } from "@/components/products/ProductCard";
 import { ReviewSection, type ReviewItem } from "@/components/products/ReviewSection";
+import { RecordRecentlyViewed } from "@/components/products/RecentlyViewed";
+import { RecentlyViewedRail } from "@/components/products/RecentlyViewedRail";
 import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 
@@ -100,6 +102,16 @@ export default async function ProductPage({ params }: Params) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
 
+      <RecordRecentlyViewed
+        product={{
+          id: product._id,
+          slug: product.slug,
+          name: product.name,
+          price: product.price,
+          image: product.images[0] ?? "",
+        }}
+      />
+
       <div className="container-x pt-28 md:pt-32">
         <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
           <Link href="/" className="hover:text-ink">Home</Link>
@@ -173,6 +185,8 @@ export default async function ProductPage({ params }: Params) {
           count={product.ratingCount ?? 0}
           canReview={Boolean(session)}
         />
+
+        <RecentlyViewedRail />
 
         <section className="py-14">
           <h2 className="mb-8 font-serif text-2xl">You may also like</h2>

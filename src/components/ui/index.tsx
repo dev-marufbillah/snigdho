@@ -70,8 +70,16 @@ export function Field({
         {label}
       </label>
       {children}
-      {hint && !error ? <p className="mt-1 text-[11px] text-muted">{hint}</p> : null}
-      {error ? <p className="mt-1 text-[11px] text-red-700">{error}</p> : null}
+      {hint && !error ? (
+        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className="mt-1 text-[11px] text-muted">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="mt-1 text-[11px] text-red-700">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

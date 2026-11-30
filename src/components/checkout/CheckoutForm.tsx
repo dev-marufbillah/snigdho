@@ -230,13 +230,13 @@ export function CheckoutForm({
           <h2 className="mb-4 font-serif text-xl">Contact details</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name" htmlFor="name" error={errors.customer?.name?.message}>
-              <input id="name" className={inputClass} autoComplete="name" {...register("customer.name")} />
+              <input id="name" className={inputClass} autoComplete="name" {...register("customer.name")} aria-describedby={errors.customer?.name ? "name-error" : undefined} aria-invalid={errors.customer?.name ? "true" : undefined} />
             </Field>
             <Field label="Phone number" htmlFor="phone" error={errors.customer?.phone?.message} hint="We will call to confirm your order.">
-              <input id="phone" className={inputClass} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" {...register("customer.phone")} />
+              <input id="phone" className={inputClass} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" {...register("customer.phone")} aria-describedby={errors.customer?.phone ? "phone-error" : undefined} aria-invalid={errors.customer?.phone ? "true" : undefined} />
             </Field>
             <Field label="Email (optional)" htmlFor="email" error={errors.customer?.email?.message} className="sm:col-span-2">
-              <input id="email" type="email" className={inputClass} autoComplete="email" {...register("customer.email")} />
+              <input id="email" type="email" className={inputClass} autoComplete="email" {...register("customer.email")} aria-describedby={errors.customer?.email ? "email-error" : undefined} aria-invalid={errors.customer?.email ? "true" : undefined} />
             </Field>
           </div>
         </section>
@@ -246,7 +246,7 @@ export function CheckoutForm({
           <h2 className="mb-4 font-serif text-xl">Delivery address</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="District" htmlFor="district" error={errors.shippingAddress?.district?.message}>
-              <select id="district" className={inputClass} {...register("shippingAddress.district")}>
+              <select id="district" className={inputClass} {...register("shippingAddress.district")} aria-describedby={errors.shippingAddress?.district ? "district-error" : undefined} aria-invalid={errors.shippingAddress?.district ? "true" : undefined}>
                 {BD_DISTRICTS.map((districtOption) => (
                   <option key={districtOption} value={districtOption}>
                     {districtOption}
@@ -255,13 +255,13 @@ export function CheckoutForm({
               </select>
             </Field>
             <Field label="City / Area" htmlFor="city" error={errors.shippingAddress?.city?.message}>
-              <input id="city" className={inputClass} placeholder="e.g. Dhanmondi" {...register("shippingAddress.city")} />
+              <input id="city" className={inputClass} placeholder="e.g. Dhanmondi" {...register("shippingAddress.city")} aria-describedby={errors.shippingAddress?.city ? "city-error" : undefined} aria-invalid={errors.shippingAddress?.city ? "true" : undefined} />
             </Field>
             <Field label="Area / Thana (optional)" htmlFor="area" className="sm:col-span-2">
               <input id="area" className={inputClass} placeholder="e.g. Road 12, Block C" {...register("shippingAddress.area")} />
             </Field>
             <Field label="Full address" htmlFor="address" error={errors.shippingAddress?.address?.message} className="sm:col-span-2">
-              <textarea id="address" rows={3} className={inputClass} placeholder="House / flat, road, landmark" {...register("shippingAddress.address")} />
+              <textarea id="address" rows={3} className={inputClass} placeholder="House / flat, road, landmark" {...register("shippingAddress.address")} aria-describedby={errors.shippingAddress?.address ? "address-error" : undefined} aria-invalid={errors.shippingAddress?.address ? "true" : undefined} />
             </Field>
             <Field label="Delivery notes (optional)" htmlFor="note" className="sm:col-span-2">
               <input id="note" className={inputClass} placeholder="Call before delivery, gift wrap, etc." {...register("shippingAddress.note")} />
