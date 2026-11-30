@@ -41,6 +41,11 @@ export async function createOrder(input: CreateOrderInput): Promise<IOrder> {
   if (input.paymentMethod === "cod" && !settings.store.codEnabled) {
     throw new OrderError("Cash on Delivery is currently unavailable.", 400);
   }
+  // Server-side mirror of the checkout UI: while the shop is COD-only, no order may
+  // arrive with an online method even if a stale tab still offers the radio button.
+  if (input.paymentMethod !== "cod" && !settings.store.gatewayEnabled) {
+    throw new OrderError("Online payment is not available yet — please choose Cash on Delivery.", 400);
+  }
 
   const { lines, subtotal } = await priceCart(input.items);
   if (!lines.length) throw new OrderError("Your cart is empty or the products are unavailable.", 400);

@@ -311,6 +311,7 @@ export const siteSettingsSchema = z.object({
   }),
   store: z.object({
     codEnabled: z.boolean(),
+    gatewayEnabled: z.boolean().default(false),
     lowStockThreshold: z.coerce.number().int().min(0),
     allowGuestCheckout: z.boolean(),
     orderPrefix: z.string().trim().min(1).max(8),

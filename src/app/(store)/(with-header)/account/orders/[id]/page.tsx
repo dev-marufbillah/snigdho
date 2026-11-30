@@ -114,13 +114,19 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               ))}
             </ul>
           </div>
-          {/* Receipt: view in a tab, or download / print as a PDF. */}
+          {/* Invoice unlocks on delivery; before that the printable receipt is offered. */}
           <div>
-            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em]">Receipt</h3>
-            <ReceiptActions orderId={String(order._id)} orderNumber={order.orderNumber} />
-            <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
-              Opens a printable receipt — use “Save as PDF” in the print dialog to keep a copy.
-            </p>
+            <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em]">
+              {order.status === "delivered" ? "Invoice" : "Receipt"}
+            </h3>
+            <ReceiptActions
+              orderId={String(order._id)}
+              orderNumber={order.orderNumber}
+              itemCount={order.items.reduce((sum, item) => sum + item.quantity, 0)}
+              totalLabel={formatBDT(order.total)}
+              invoiceAvailable={order.status === "delivered"}
+              orderStatus={order.status}
+            />
           </div>
 
           {order.status === "pending" ? (

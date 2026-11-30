@@ -22,8 +22,11 @@ export const STATUS_COPY: Record<OrderStatus, { title: string; message: (orderNu
     message: (n) => `Order ${n} has left our studio and is on its way to you.`,
   },
   delivered: {
-    title: "Delivered",
-    message: (n) => `Order ${n} has been delivered. We hope you love it.`,
+    title: "Delivered · invoice ready",
+    // The invoice only exists once an order is delivered, so this is the moment to
+    // hand the customer the PDF — the notification is the delivery mechanism.
+    message: (n) =>
+      `Order ${n} has been delivered and your invoice is ready. Download the PDF from your order page.`,
   },
   cancelled: {
     title: "Order cancelled",

@@ -10,7 +10,6 @@
  * Run: node scripts/stub-gateway.mjs [port]
  */
 import { createServer } from "node:http";
-import crypto from "node:crypto";
 
 const PORT = Number(process.argv[2] ?? 4999);
 const STORE_PASSWORD = process.env.SSLCOMMERZ_STORE_PASSWORD ?? "stub-pass";

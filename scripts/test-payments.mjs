@@ -58,10 +58,50 @@ function client(name) {
 const admin = client("admin");
 await admin("/api/auth/admin-login", { method: "POST", body: JSON.stringify(ADMIN) });
 const productRes = await admin("/api/admin/products?limit=48");
+
+/**
+ * Pick a product that can actually be ordered *and* re-ordered: repeated runs of this
+ * suite take stock, so the choice is made from real variant stock rather than the
+ * product-level total (which stays > 0 even when every variant is sold out).
+ */
+function bestStocked(products) {
+  return products
+    .map((p) => {
+      const variants = (p.variants ?? []).slice().sort((a, b) => Number(b.stock) - Number(a.stock));
+      const top = variants[0];
+      return { product: p, available: top ? Number(top.stock) : Number(p.stock) };
+    })
+    .filter((entry) => entry.available >= 6)
+    .sort((a, b) => b.available - a.available)[0]?.product;
+}
+
+const productList = productRes.body.data.items;
 const product =
-  productRes.body.data.items
-    .filter((p) => Number(p.price) * 2 >= 2000 && Number(p.stock) >= 20)
-    .sort((a, b) => Number(b.stock) - Number(a.stock))[0] ?? productRes.body.data.items[0];
+  bestStocked(productList.filter((p) => Number(p.price) * 2 >= 2000)) ?? bestStocked(productList);
+if (!product) {
+  console.error("No product with enough stock left to run the payment suite — re-seed the database.");
+  process.exit(1);
+}
+
+/**
+ * The shop launches as Cash-on-Delivery only (Settings → store.gatewayEnabled is off by
+ * default), so an online order would be rejected by design. The payment suite is about
+ * the gateway plumbing, not the storefront policy, so it switches the gate on first and
+ * puts it back afterwards — leaving the seeded database exactly as it found it.
+ */
+async function setGateway(enabled) {
+  const settings = await admin("/api/admin/settings");
+  const current = settings.body?.data;
+  if (!current) throw new Error("could not read settings: " + JSON.stringify(settings.body).slice(0, 160));
+  const res = await admin("/api/admin/settings", {
+    method: "PUT",
+    body: JSON.stringify({ ...current, store: { ...current.store, gatewayEnabled: enabled } }),
+  });
+  if (!res.body?.ok) throw new Error("could not set gatewayEnabled: " + JSON.stringify(res.body).slice(0, 200));
+}
+
+const gatewayWas = (await admin("/api/admin/settings")).body?.data?.store?.gatewayEnabled ?? false;
+await setGateway(true);
 
 async function placeOrder(paymentMethod) {
   const shop = client("shop" + Math.random().toString(36).slice(2, 6));
@@ -224,3 +264,7 @@ console.log("\n7. Cancelled checkout leaves the order intact");
 
 console.log(`\n${"=".repeat(48)}\nPASS ${pass} · FAIL ${fails.length}`);
 if (fails.length) { fails.forEach((f) => console.log(" - " + f)); process.exit(1); }
+
+// Leave the shopfront the way we found it.
+await setGateway(gatewayWas);
+console.log(`\n(gatewayEnabled restored to ${gatewayWas})`);

@@ -53,7 +53,7 @@ export default async function CheckoutPage({
       </header>
       <CheckoutForm
         codEnabled={settings.store.codEnabled}
-        onlinePaymentEnabled={isPaymentConfigured()}
+        onlinePaymentEnabled={isPaymentConfigured() && settings.store.gatewayEnabled}
         onlinePaymentTestMode={paymentMode() === "test"}
         paymentNotice={paymentNotice}
         defaultValues={{

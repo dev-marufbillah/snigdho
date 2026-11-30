@@ -300,6 +300,33 @@ const receiptHtml = await receiptOk.text();
 check("owner can open the receipt", receiptOk.status === 200 && receiptHtml.includes(custOrderData.orderNumber), `${receiptOk.status}`);
 check("receipt contains the total and the ordered item", receiptHtml.includes("Total") && receiptHtml.includes("Order receipt") && /₹|৳/.test(receiptHtml), "");
 
+/* ---------------- Invoice: unlocks on delivery ---------------- */
+const invoiceUrl = `${B}/account/orders/${custOrderData.orderId}/invoice`;
+
+const guestInvoice = await fetch(invoiceUrl, { headers: { cookie: jar("anon").header() } });
+check("invoice is blocked for guests", guestInvoice.status === 403 || guestInvoice.status === 404, `${guestInvoice.status}`);
+
+// The order is at `shipped` here, so the invoice must not exist yet.
+const earlyInvoice = await fetch(invoiceUrl, { headers: { cookie: jar("customer").header() } });
+check("invoice is withheld before delivery", earlyInvoice.status === 409, `${earlyInvoice.status}`);
+
+await call("admin", `/api/admin/orders/${custOrderData.orderId}`, { method: "PATCH", body: JSON.stringify({ status: "delivered" }) });
+
+r = await call("customer", "/api/notifications");
+const deliveredNote = (r.body?.data?.items ?? []).find((n) => /delivered/i.test(n.title));
+check("delivery notification announces the invoice", Boolean(deliveredNote) && /invoice/i.test(deliveredNote.title + " " + deliveredNote.message), JSON.stringify(deliveredNote).slice(0, 160));
+
+const pdf = await fetch(invoiceUrl, { headers: { cookie: jar("customer").header() } });
+const pdfBytes = new Uint8Array(await pdf.arrayBuffer());
+const pdfHead = String.fromCharCode(...pdfBytes.slice(0, 8));
+check("owner downloads the invoice PDF", pdf.status === 200, `${pdf.status}`);
+check("invoice is served as application/pdf", (pdf.headers.get("content-type") ?? "").includes("application/pdf"), pdf.headers.get("content-type") ?? "");
+check("invoice is an attachment with a sensible filename", /attachment; filename="SNIGDHO-SNG-\d+-invoice\.pdf"/.test(pdf.headers.get("content-disposition") ?? ""), pdf.headers.get("content-disposition") ?? "");
+check("invoice is a real PDF file", pdfHead.startsWith("%PDF-1.4") && pdfBytes.byteLength > 1500, `${pdfHead} · ${pdfBytes.byteLength} bytes`);
+const pdfText = Buffer.from(pdfBytes).toString("latin1");
+check("invoice contains the order number", pdfText.includes(custOrderData.orderNumber), "");
+check("invoice contains the total and the delivery charge", pdfText.includes("Total") && pdfText.includes("Delivery"), "");
+
 /* ---------------- Summary ---------------- */
 console.log(`\n${"=".repeat(48)}\nPASS ${pass} · FAIL ${fails.length}`);
 if (fails.length) { console.log("Failed:"); fails.forEach((f) => console.log(" - " + f)); process.exit(1); }

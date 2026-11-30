@@ -755,6 +755,12 @@ export interface ISiteSettings {
   socials: { facebook: string; instagram: string; youtube: string; tiktok: string };
   store: {
     codEnabled: boolean;
+    /**
+     * Switches the gateway (bKash · Card · Nagad) on for shoppers. Off by default:
+     * the shop launches as Cash-on-Delivery only, and online payment stays invisible
+     * until the merchant has live SSLCommerz credentials.
+     */
+    gatewayEnabled: boolean;
     lowStockThreshold: number;
     allowGuestCheckout: boolean;
     orderPrefix: string;
@@ -800,6 +806,7 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
     },
     store: {
       codEnabled: { type: Boolean, default: true },
+      gatewayEnabled: { type: Boolean, default: false },
       lowStockThreshold: { type: Number, default: 5 },
       allowGuestCheckout: { type: Boolean, default: true },
       orderPrefix: { type: String, default: "SNG" },

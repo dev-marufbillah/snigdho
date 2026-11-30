@@ -23,6 +23,7 @@ export const FALLBACK_SITE = {
   socials: { facebook: "", instagram: "", youtube: "", tiktok: "" },
   store: {
     codEnabled: true,
+    gatewayEnabled: false,
     lowStockThreshold: 5,
     allowGuestCheckout: true,
     orderPrefix: "SNG",

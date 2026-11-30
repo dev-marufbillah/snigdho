@@ -20,6 +20,7 @@ export interface SettingsValues {
   socials: { facebook: string; instagram: string; youtube: string; tiktok: string };
   store: {
     codEnabled: boolean;
+    gatewayEnabled: boolean;
     lowStockThreshold: number;
     allowGuestCheckout: boolean;
     orderPrefix: string;
@@ -189,6 +190,16 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
               </AdminField>
               <div className="border border-line bg-white px-2 py-1">
                 <AdminToggle checked={form.store.codEnabled} onChange={(value) => setForm({ ...form, store: { ...form.store, codEnabled: value } })} label="Cash on Delivery enabled" />
+                <AdminToggle
+                  checked={form.store.gatewayEnabled}
+                  onChange={(value) => setForm({ ...form, store: { ...form.store, gatewayEnabled: value } })}
+                  label="Online payment (bKash · Card · Nagad) at checkout"
+                />
+                <p className="-mt-1 text-[11px] leading-relaxed text-muted">
+                  Leave this <strong className="font-medium text-ink-soft">off</strong> while the shop runs on
+                  Cash on Delivery only. Turning it on shows the gateway option — it also needs live
+                  SSLCommerz credentials on the server, otherwise shoppers see it as unavailable.
+                </p>
               </div>
               <div className="border border-line bg-white px-2 py-1">
                 <AdminToggle checked={form.store.announcementEnabled} onChange={(value) => setForm({ ...form, store: { ...form.store, announcementEnabled: value } })} label="Show announcement bar" />
