@@ -36,12 +36,14 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
 
         {order ? (
           <div className="mt-8 border border-line bg-white/60 p-6 text-left">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
-              <div>
+            {/* Stacks on mobile: the order number is longer than the space a
+                side-by-side date label leaves at 360-390 px, so they used to overlap. */}
+            <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0">
                 <p className="text-[10.5px] uppercase tracking-[0.18em] text-muted">Order number</p>
-                <p className="mt-1 font-serif text-xl">{order.orderNumber}</p>
+                <p className="mt-1 break-words font-serif text-xl leading-tight">{order.orderNumber}</p>
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <p className="text-[10.5px] uppercase tracking-[0.18em] text-muted">Placed</p>
                 <p className="mt-1 text-[13px]">{formatDate(order.createdAt)}</p>
               </div>

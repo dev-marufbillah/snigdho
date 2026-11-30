@@ -161,3 +161,11 @@ directly, which is why this slipped through: **the API was tested, the form neve
 add to bag → checkout → fill → Place Order → `POST /api/orders` → `/order-confirmation?order=SNG-6649910077`,
 “Your order is confirmed”, total ৳1,920, tracking ref issued. e2e **76/76** (4 new),
 tsc 0, eslint 0.
+
+### Mobile fix — confirmation header overlapped (same session)
+
+The order-confirmation card put the order number and the "Placed" date on one flex row.
+At 360-390 px `SNG-6685363123` is wider than its half, so the date printed straight over
+the digit tail (visible on the live screenshot). The card header now stacks on mobile and
+only splits into two columns from `sm:` up; verified with a geometric check at 360 and
+390 px — `overlap: false`, `overflow: 0`, plus a screenshot of each width.
