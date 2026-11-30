@@ -128,14 +128,59 @@
    disabled wholesale under prefers-reduced-motion.
    ───────────────────────────────────────────────────────────── */
 
-/* Intro curtain: mark draws itself, then the curtain lifts. */
+/*
+ * Intro curtain.
+ *
+ * VISIBLE BY DEFAULT, on purpose. The curtain is part of the server-rendered markup,
+ * so the logo paints in the very first frame — before the hero behind it. It used to
+ * be mounted after hydration and animated immediately, which meant the shopper saw the
+ * site first and then watched a logo sweep over it.
+ *
+ * The pre-paint script in <head> adds `snigdho-intro-seen` for repeat visits in the same
+ * session and `snigdho-intro-off` when the visitor asks for reduced motion; either one
+ * removes the curtain before anything is painted, so no flash is possible.
+ */
 .snigdho-intro {
-  animation: snigdho-curtain 1.25s cubic-bezier(0.76, 0, 0.24, 1) both;
+  transform: translateY(0);
+}
+html:not(.snigdho-intro-off) .snigdho-intro {
+  animation: snigdho-curtain 1.35s cubic-bezier(0.76, 0, 0.24, 1) 0.4s both;
+}
+html.snigdho-intro-off .snigdho-intro,
+html.snigdho-intro-seen .snigdho-intro {
+  display: none;
 }
 @keyframes snigdho-curtain {
   0% { opacity: 1; transform: translateY(0); }
-  62% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(-101%); visibility: hidden; }
+}
+
+/* The lockup drifts up a touch as the curtain lifts, so it reads as one movement. */
+.snigdho-intro-inner {
+  animation: snigdho-intro-inner 1.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes snigdho-intro-inner {
+  0% { opacity: 0; transform: translateY(14px); }
+  18% { opacity: 1; transform: translateY(0); }
+  78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-18px); }
+}
+
+/* A single soft sheen crossing the curtain as it leaves. */
+.snigdho-intro-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: snigdho-intro-sheen 1.35s cubic-bezier(0.4, 0, 0.2, 1) 0.4s both;
+}
+@keyframes snigdho-intro-sheen {
+  0% { transform: translateX(-120%); opacity: 0; }
+  20% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translateX(120%); opacity: 0; }
 }
 
 /* Stroke-drawn brand mark. */
@@ -222,7 +267,9 @@
 
 /* Scroll lock while the intro curtain is on screen. */
 html.snigdho-locked,
-html.snigdho-locked body {
+html.snigdho-locked body,
+html.snigdho-intro-locked,
+html.snigdho-intro-locked body {
   overflow: hidden;
 }
 
@@ -241,5 +288,7 @@ html.snigdho-locked body {
     transform: none !important;
     stroke-dashoffset: 0 !important;
   }
-  .snigdho-intro { display: none; }
+  .snigdho-intro,
+  .snigdho-intro-inner,
+  .snigdho-intro-sheen { display: none; }
 }

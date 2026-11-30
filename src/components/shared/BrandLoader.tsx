@@ -105,22 +105,31 @@ export function PageLoader({ label = "Preparing your page" }: { label?: string }
 }
 
 /**
- * One-time intro curtain for the first visit of a session.
+ * First-visit brand intro.
  *
- * It covers the painted shell (header, hero text) with the brand mark, then lifts.
- * Session-scoped so it does not repeat on every client-side navigation, and it is
- * skipped entirely for visitors who ask for reduced motion.
+ * The mark is rendered **from the very first frame** — the copy exists in the server
+ * payload, so the browser paints the logo before the hero, not after it. It used to be
+ * mounted only after hydration, which is why the site appeared first and the logo then
+ * swept in over it; that is exactly the order this component exists to prevent.
+ *
+ * Sequence: mark + wordmark + rules draw themselves in, hold for a beat, the curtain
+ * lifts off the top — then the page is interactive. Once per session, home page only,
+ * and skipped entirely for `prefers-reduced-motion`.
  */
 export function BrandIntro() {
   const pathname = usePathname();
-  const [state, setState] = useState<"idle" | "playing" | "done">("idle");
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    // Only the landing page, only once per browser session.
+    // Not the landing page: nothing to play.
     if (pathname !== "/") {
-      setState("done");
+      setHidden(true);
+      document.documentElement.classList.remove("snigdho-intro-locked");
       return;
     }
+
+    // Repeat visit in the same session, or reduced motion: drop the curtain that the
+    // server already painted (the CSS keeps it invisible in the reduced-motion case).
     let seen = false;
     try {
       seen = window.sessionStorage.getItem("snigdho:intro") === "1";
@@ -128,46 +137,66 @@ export function BrandIntro() {
       seen = false;
     }
     if (seen) {
-      setState("done");
+      setHidden(true);
+      document.documentElement.classList.remove("snigdho-intro-locked");
       return;
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      try {
-        window.sessionStorage.setItem("snigdho:intro", "1");
-      } catch {
-        /* ignore */
+
+    let timer: number | undefined;
+    const play = () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try {
+          window.sessionStorage.setItem("snigdho:intro", "1");
+        } catch {
+          /* ignore */
+        }
+        setHidden(true);
+        document.documentElement.classList.remove("snigdho-intro-locked");
+        return;
       }
-      setState("done");
-      return;
+      // Runs alongside the CSS curtain animation; the timeout only decides when the
+      // component unmounts so it cannot intercept clicks afterwards.
+      timer = window.setTimeout(() => {
+        try {
+          window.sessionStorage.setItem("snigdho:intro", "1");
+        } catch {
+          /* ignore */
+        }
+        document.documentElement.classList.remove("snigdho-intro-locked");
+        setHidden(true);
+      }, INTRO_MS);
+    };
+
+    // If the fonts are still swapping in, start once they are ready so the wordmark
+    // does not animate in a fallback face and then visibly jump.
+    const fontsReady = document.fonts?.ready;
+    if (fontsReady) {
+      void fontsReady.then(play);
+    } else {
+      play();
     }
-    setState("playing");
-    document.documentElement.classList.add("snigdho-locked");
-    const timer = window.setTimeout(() => {
-      try {
-        window.sessionStorage.setItem("snigdho:intro", "1");
-      } catch {
-        /* ignore */
-      }
-      document.documentElement.classList.remove("snigdho-locked");
-      setState("done");
-    }, 1250);
+
     return () => {
-      window.clearTimeout(timer);
-      document.documentElement.classList.remove("snigdho-locked");
+      if (timer) window.clearTimeout(timer);
+      document.documentElement.classList.remove("snigdho-intro-locked");
     };
   }, [pathname]);
 
-  if (state !== "playing") return null;
+  if (hidden) return null;
 
   return (
-    <div
-      className="snigdho-intro fixed inset-0 z-[100] flex items-center justify-center bg-ivory"
-      aria-hidden
-    >
-      <BrandLockup size={24} caption="Fashion" />
+    <div className="snigdho-intro fixed inset-0 z-[100] flex items-center justify-center bg-ivory" aria-hidden>
+      <div className="snigdho-intro-inner">
+        <BrandLockup size={24} caption="Fashion" />
+      </div>
+      {/* A light sweep across the mark as the curtain lifts. */}
+      <span className="snigdho-intro-sheen" aria-hidden />
     </div>
   );
 }
+
+/** Curtain lifetime in ms — keep in sync with `.snigdho-intro` in globals.css. */
+const INTRO_MS = 1750;
 
 /**
  * Top progress bar for client-side navigations.

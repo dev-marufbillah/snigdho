@@ -54,9 +54,27 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/**
+ * Pre-paint brand-intro guard.
+ *
+ * The intro curtain is server-rendered so the logo is the first thing painted. This
+ * runs in <head>, before the body exists, and decides whether this visit should see it
+ * at all: repeat visits in the same session and reduced-motion visitors get the class
+ * that removes it before the first frame, so there is never a flash of a curtain they
+ * did not ask for. Inline and tiny on purpose — a network request here would defeat
+ * the point.
+ */
+const INTRO_GUARD = `(function(){try{var d=document.documentElement;
+if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("snigdho-intro-off");return;}
+if(sessionStorage.getItem("snigdho:intro")==="1"){d.classList.add("snigdho-intro-seen");return;}
+d.classList.add("snigdho-intro-locked");}catch(e){d.classList.add("snigdho-intro-off");}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${bengali.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_GUARD }} />
+      </head>
       <body className="min-h-screen bg-ivory text-ink antialiased">
         <Analytics
           ga4={process.env.NEXT_PUBLIC_GA4_ID}

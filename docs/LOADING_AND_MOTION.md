@@ -81,3 +81,26 @@ unread count (`{"signedIn":true,"name":"Ayesha Rahman","unread":0}`).
 
 Remaining honest limits: `/shop` and `/product/*` stay dynamic because filters and
 wishlist state are per-request; that is the next optimisation, not a bug.
+
+## Brand intro now paints FIRST (30 Nov 2026)
+
+**Reported:** the site appeared, and only then did the logo sweep in over it — the
+opposite of a splash. **Cause:** `<BrandIntro />` rendered `null` until an effect decided
+to play, so the curtain could not exist in the server payload; the browser painted the
+hero at ~80 ms and the logo arrived after hydration at ~250 ms, *covering the site the
+shopper was already reading*.
+
+**Fix — the curtain is now part of the static payload:**
+
+| Piece | Role |
+| --- | --- |
+| `BrandIntro` renders the curtain by default (no `null` on first render) | the logo is in the very first frame, before anything behind it |
+| inline `INTRO_GUARD` script in `<head>` | adds `snigdho-intro-seen` (repeat visit in the same session) or `snigdho-intro-off` (reduced motion) *before paint*, so those visitors never flash it |
+| CSS: `html:not(.snigdho-intro-off) .snigdho-intro { animation: … }` | the curtain is visible by default and only retreats by animating |
+| `.snigdho-intro-inner` + `.snigdho-intro-sheen` | lockup lifts 18 px as the curtain rises, plus a single soft sheen across it |
+
+**Timeline (390 px, local `next start`):** curtain at opacity 1 from the 60 ms paint,
+mark draws itself 0.4–1.5 s, curtain lifts 1.75 s, gone by 2.1 s; scroll lock released
+and the page is clickable immediately after. Return visit in the same session: curtain
+`display: none` from the first frame. `prefers-reduced-motion: reduce`: never rendered.
+Verified: `e2e 76/76`, `check-shell` pass, scroll + navigation work post-intro.
