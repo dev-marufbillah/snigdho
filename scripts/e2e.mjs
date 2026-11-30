@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /* End-to-end smoke test against a running server. Usage: node scripts/e2e.mjs */
+import { chromium } from "playwright";
+
 const B = process.env.BASE ?? "http://127.0.0.1:3000";
 const ADMIN = { email: "admin@snigdho.com", password: "Snigdho@Admin2026" };
 const CUSTOMER = { email: "customer@snigdho.com", password: "Customer@2026" };
@@ -299,6 +301,75 @@ const receiptOk = await fetch(`${B}/account/orders/${custOrderData.orderId}/rece
 const receiptHtml = await receiptOk.text();
 check("owner can open the receipt", receiptOk.status === 200 && receiptHtml.includes(custOrderData.orderNumber), `${receiptOk.status}`);
 check("receipt contains the total and the ordered item", receiptHtml.includes("Total") && receiptHtml.includes("Order receipt") && /₹|৳/.test(receiptHtml), "");
+
+/* ---------------- Checkout form actually submits (regression) ---------------- */
+/**
+ * The checkout form validates `items`, but the cart lives in a Zustand store, not in
+ * react-hook-form. The hidden `items` field used to stay empty, so zod rejected every
+ * submit with "Your cart is empty" and — because that message belongs to no rendered
+ * field — the Place Order button did nothing at all, silently. This drives the real
+ * form in a real browser and asserts a request is made and the shopper moves on.
+ */
+{
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH ?? "/home/user/.cache/ms-playwright/chromium-1194/chrome-linux/chrome",
+    args: ["--no-sandbox"],
+  });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });
+  const page = await ctx.newPage();
+  const orderCalls = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/orders") && req.method() === "POST") orderCalls.push(req.url());
+  });
+
+  await page.goto(`${B}/login`, { waitUntil: "load" });
+  await page.fill('input[type="email"]', "customer@snigdho.com");
+  await page.fill('input[type="password"]', "Customer@2026");
+  await page.click('button[type="submit"]');
+  await page.waitForTimeout(3000);
+
+  await page.goto(`${B}/product/cashmere-blend-scarf`, { waitUntil: "load" });
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: /add to bag/i }).first().click();
+  await page.waitForTimeout(1500);
+
+  await page.goto(`${B}/checkout`, { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+
+  const field = (name) => page.locator(`[name="${name}"]`).first();
+  await field("customer.name").fill("Checkout Form Test");
+  await field("customer.phone").fill("01712345678");
+  await field("shippingAddress.city").fill("Gulshan");
+  await field("shippingAddress.address").fill("House 33, Road 9, Gulshan 1");
+  await page.waitForTimeout(400);
+
+  // In COD-only mode the bKash radio is disabled: it must never be the submitted value.
+  const payment = await page.evaluate(() =>
+    [...document.querySelectorAll('[name="paymentMethod"]')]
+      .filter((r) => r.checked)
+      .map((r) => r.value),
+  );
+  check("checkout preselects Cash on Delivery", payment.length === 1 && payment[0] === "cod", JSON.stringify(payment));
+
+  const gatewayRow = await page.evaluate(() => {
+    const label = [...document.querySelectorAll("label")].find((l) => /bKash|Card|Nagad/i.test(l.textContent ?? ""));
+    if (!label) return "absent";
+    const radio = label.querySelector('input[type="radio"]');
+    return radio?.disabled ? "disabled" : "selectable";
+  });
+  check("online payment is not selectable in COD mode", gatewayRow !== "selectable", gatewayRow);
+
+  await page.locator('button:has-text("Place Order")').first().click();
+  await page.waitForTimeout(6000);
+
+  check("checkout form posts the order", orderCalls.length === 1, `${orderCalls.length} POST /api/orders`);
+  check(
+    "shopper lands on the order confirmation",
+    /\/order-confirmation\?order=SNG-\d+/.test(page.url()),
+    page.url().replace(B, ""),
+  );
+  await browser.close();
+}
 
 /* ---------------- Invoice: unlocks on delivery ---------------- */
 const invoiceUrl = `${B}/account/orders/${custOrderData.orderId}/invoice`;

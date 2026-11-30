@@ -67,6 +67,7 @@ export function CheckoutForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -89,6 +90,25 @@ export function CheckoutForm({
   });
 
   const district = watch("shippingAddress.district");
+
+  /**
+   * The schema validates `items` (the cart lives in a store, not in the form), so the
+   * form's copy has to be kept current. Without this the hidden field stayed `""`,
+   * zod rejected the submit with "Your cart is empty", and because that message is not
+   * attached to any rendered field the button appeared to do nothing at all.
+   */
+  useEffect(() => {
+    setValue(
+      "items",
+      items.map((i) => ({
+        productId: i.productId,
+        size: i.size,
+        color: i.color,
+        quantity: i.quantity,
+      })),
+      { shouldValidate: false },
+    );
+  }, [items, setValue]);
 
   /* Server-computed totals — the browser never prices the cart itself. */
   useEffect(() => {
@@ -216,6 +236,13 @@ export function CheckoutForm({
   const shipping = quote?.shippingCharge ?? 0;
   const total = Math.max(0, subtotal - discount) + shipping;
 
+  /**
+   * A submit can fail on a key that renders no inline message (the cart array today,
+   * anything added to the schema later). Rather than leaving the shopper staring at a
+   * dead button, the form says out loud that something is wrong.
+   */
+  const formHasUnshownError = Object.keys(errors).length > 0 && Object.keys(errors).every((key) => key === "items");
+
   if (!items.length) {
     return (
       <div className="border border-dashed border-line py-20 text-center">
@@ -323,7 +350,12 @@ export function CheckoutForm({
               {paymentNotice}
             </p>
           ) : null}
-          <input type="hidden" value="" {...register("items")} />
+          <input type="hidden" {...register("items")} />
+          {errors.items ? (
+            <p role="alert" className="mt-2 text-[11px] text-red-700">
+              {errors.items.message ?? "Your bag is empty — add a piece before checking out."}
+            </p>
+          ) : null}
         </section>
       </div>
 
@@ -412,6 +444,14 @@ export function CheckoutForm({
           <span className="text-xl font-medium">{formatBDT(total)}</span>
         </div>
 
+        {formHasUnshownError ? (
+          <p role="alert" className="mt-4 border-l-2 border-red-700 bg-red-50 px-3 py-2 text-[11.5px] text-red-800">
+            Please check your details — {Object.keys(errors).filter((key) => key !== "items").length
+              ? "some fields need attention"
+              : "your bag could not be validated"}
+            .
+          </p>
+        ) : null}
         <Button type="submit" disabled={submitting || quoteLoading} className="mt-6 w-full">
           {submitting ? (
             <>

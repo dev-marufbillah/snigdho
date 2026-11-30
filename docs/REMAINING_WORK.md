@@ -132,3 +132,32 @@ one needs either a fresh token or a `git push` from your side. Everything else i
 
 Turning online payment on later: **Settings → Store → “Online payment (bKash · Card · Nagad) at
 checkout”** plus live SSLCommerz credentials. One toggle, no deploy.
+
+## Critical fix — checkout submitted nothing (30 Nov 2026)
+
+Found while verifying the COD-only launch, and it was **live on production**:
+
+> Adding a piece to the bag and pressing **Place Order — Cash on Delivery** did nothing.
+> No request was sent, no error appeared, the button just sat there.
+
+**Cause.** `CheckoutForm` puts the cart in a Zustand store but validates the submit with
+`checkoutSchema`, whose `items` array came from a hidden form field that was never filled
+(`<input type="hidden" value="" {...register("items")} />`). zod therefore rejected every
+submit with *“Your cart is empty”* — a message attached to no rendered field, so the UI
+showed nothing at all. The earlier “COD works” checks only exercised `POST /api/orders`
+directly, which is why this slipped through: **the API was tested, the form never was.**
+
+**Fix.**
+- the form mirrors the cart into `items` with `setValue` whenever it changes;
+- the cart-level error now renders as a `role="alert"` line under the payment section;
+- a catch-all message appears if any future schema key fails without an inline field, so a
+  dead button can never happen silently again;
+- `scripts/e2e.mjs` now drives the real form in a real browser (Playwright): places an order
+  through the UI and asserts exactly one `POST /api/orders` plus the redirect to
+  `/order-confirmation?order=SNG-…`. It also asserts COD is preselected and that the
+  bKash/Card/Nagad row is disabled in COD-only mode.
+
+**Verified locally after the fix** at 390 px, signed in as a customer:
+add to bag → checkout → fill → Place Order → `POST /api/orders` → `/order-confirmation?order=SNG-6649910077`,
+“Your order is confirmed”, total ৳1,920, tracking ref issued. e2e **76/76** (4 new),
+tsc 0, eslint 0.
