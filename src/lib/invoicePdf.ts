@@ -80,14 +80,16 @@ export function buildOrderInvoicePdf(order: IOrder, settings?: InvoiceSettings):
   }
   totals.push({ label: "Delivery", value: order.shippingCharge > 0 ? formatBDT(order.shippingCharge) : "Free" });
   totals.push({ label: "Total", value: formatBDT(order.total), strong: true });
+  // Always print what changed hands / is owed — never a bare 0 for an unpaid order.
   totals.push({
     label: paid ? "Paid" : "Due on delivery",
-    value: formatBDT(paid ? order.total : 0),
+    value: formatBDT(order.total),
   });
 
   const footer = [
     `Thank you for shopping with ${storeName}.`,
-    [settings?.phone ? `Call ${settings.phone}` : "", settings?.email ?? ""].filter(Boolean).join("  ·  "),
+    // The PDF font is Latin-1, so use a plain hyphen separator rather than "·".
+    [settings?.phone ? `Call ${settings.phone}` : "", settings?.email ?? ""].filter(Boolean).join("  |  "),
     "This invoice is generated from your order on snigdho and is valid without a signature.",
   ].filter(Boolean);
 
