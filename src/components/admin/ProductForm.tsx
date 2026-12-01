@@ -47,12 +47,26 @@ export const EMPTY_PRODUCT: ProductFormValues = {
 };
 
 /** Presets are only a shortcut — any size the shop needs can be typed in. */
-const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "One Size"];
-const SIZE_GROUPS: { label: string; sizes: string[] }[] = [
-  { label: "Letter", sizes: ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] },
-  { label: "Numeric", sizes: ["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"] },
-  { label: "Kids / age", sizes: ["0-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"] },
-  { label: "Free", sizes: ["Free Size", "One Size"] },
+/**
+ * Every size the shop sells, grouped by the kind of product. Nothing here is a hard
+ * limit — the box underneath adds anything else (UK 6.5, 44, custom lengths…).
+ */
+const SIZE_GROUPS: { label: string; hint: string; sizes: string[] }[] = [
+  { label: "Letter", hint: "tops, knitwear", sizes: ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] },
+  { label: "Waist", hint: "trousers, jeans", sizes: ["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"] },
+  { label: "Shoe — women", hint: "UK size", sizes: ["36", "37", "38", "39", "40", "41"] },
+  { label: "Shoe — men", hint: "EU size", sizes: ["39", "40", "41", "42", "43", "44", "45", "46"] },
+  { label: "Kids", hint: "age", sizes: ["0-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"] },
+  { label: "Free", hint: "", sizes: ["Free Size", "One Size"] },
+];
+/** Flattened presets — used to decide whether a size is "custom". */
+const SIZE_PRESETS = [...new Set(SIZE_GROUPS.flatMap((group) => group.sizes))];
+/** Shortcuts that drop a whole set into the product in one tap. */
+const SIZE_QUICK_SETS: { label: string; sizes: string[] }[] = [
+  { label: "Garment XS–XL", sizes: ["XS", "S", "M", "L", "XL"] },
+  { label: "Shoe UK 36–41", sizes: ["36", "37", "38", "39", "40", "41"] },
+  { label: "Shoe EU 39–45", sizes: ["39", "40", "41", "42", "43", "44", "45"] },
+  { label: "Free size", sizes: ["One Size"] },
 ];
 
 export function ProductForm({
@@ -89,6 +103,24 @@ export function ProductForm({
     set("sizes", next);
     // Keep the variant grid in step so stock is never lost for a removed size.
     if (active) set("variants", form.variants.filter((variant) => variant.size !== size));
+  }
+
+  function applyQuickSet(sizes: string[]) {
+    set("sizes", sizes);
+    // Variant rows are regenerated from the new size list, stock reset to 0.
+    set(
+      "variants",
+      sizes.flatMap((size) =>
+        form.colors.map((color) => ({
+          sku: `${form.sku || "SKU"}-${size}-${color.name.slice(0, 3).toUpperCase()}`.replace(/\s+/g, ""),
+          size,
+          color: color.name,
+          colorHex: color.hex,
+          stock: 0,
+        })),
+      ),
+    );
+    toast.success(`${sizes.length} sizes applied.`);
   }
 
   function addCustomSize() {
@@ -394,8 +426,9 @@ export function ProductForm({
               <div className="space-y-2">
                 {SIZE_GROUPS.map((group) => (
                   <div key={group.label} className="flex flex-wrap items-center gap-1.5">
-                    <span className="w-16 shrink-0 text-[9.5px] uppercase tracking-[0.12em] text-muted/80">
+                    <span className="w-24 shrink-0 text-[9.5px] uppercase leading-tight tracking-[0.12em] text-muted/80">
                       {group.label}
+                      {group.hint ? <em className="block not-italic text-[8.5px] text-muted/60">{group.hint}</em> : null}
                     </span>
                     {[...new Set([...group.sizes, ...form.sizes.filter((size) => group.sizes.includes(size))])].map(
                       (size) => {
@@ -415,6 +448,20 @@ export function ProductForm({
                       },
                     )}
                   </div>
+                ))}
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="w-24 shrink-0 text-[9.5px] uppercase tracking-[0.12em] text-muted/80">Quick set</span>
+                {SIZE_QUICK_SETS.map((set) => (
+                  <button
+                    key={set.label}
+                    type="button"
+                    onClick={() => applyQuickSet(set.sizes)}
+                    className="border border-dashed border-line px-2.5 py-1 text-[11px] text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                  >
+                    {set.label}
+                  </button>
                 ))}
               </div>
 
@@ -441,16 +488,11 @@ export function ProductForm({
                 </button>
               </div>
 
-              {form.sizes.filter((size) => !SIZE_PRESETS.includes(size) && !["28","30","32","34","36","38","40","42","44","46"].includes(size)).length ? (
+              {form.sizes.filter((size) => !SIZE_PRESETS.includes(size)).length ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <span className="text-[9.5px] uppercase tracking-[0.12em] text-muted/80">Custom</span>
                   {form.sizes
-                    .filter(
-                      (size) =>
-                        !SIZE_PRESETS.includes(size) &&
-                        !["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"].includes(size) &&
-                        !["0-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"].includes(size),
-                    )
+                    .filter((size) => !SIZE_PRESETS.includes(size))
                     .map((size) => (
                       <span key={size} className="flex items-center gap-1 bg-ink px-2 py-1 text-[11.5px] text-ivory">
                         {size}

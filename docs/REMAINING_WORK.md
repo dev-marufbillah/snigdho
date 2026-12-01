@@ -203,3 +203,10 @@ printable receipt ran off the right edge.
 Seeded catalogue additions (2026-11-27): categories `trousers`, `shirts`; products *Tailored Wool Trousers* (numeric sizes 28–40, ৳4,200) and *Brushed Oxford Shirt* (XS–XXL, ৳2,650), both published with variants and stock. Images live in `public/images/products/`.
 
 Verified: e2e **76/0**, tsc 0, eslint 0, build 0; category create → edit → delete round-trip through the admin UI (`201`/`200`/`200`); homepage strip 0 px overflow at 390/1440; PDP size buttons 28–40 render.
+
+## Shoes + shoe sizes (2026-11-27)
+
+- Categories `womens-shoes` (Women's Shoes) and `mens-shoes` (Men's Shoes) with images, wired into the homepage strip and `/categories`.
+- Products: *Leather Chelsea Boots* (৳5,500, UK 36–41, Cream/Black) and *Leather Derby Shoes* (৳6,200, EU 39–45, Brown/Black) — published, 5 units per variant.
+- Product form Variants tab now groups sizes by kind — Letter · Waist · **Shoe — women (UK)** · **Shoe — men (EU)** · Kids · Free — and adds **Quick set** buttons (Garment XS–XL, Shoe UK 36–41, Shoe EU 39–45, Free size) that fill sizes *and* regenerate the variant grid in one click. The free-text box still accepts anything else (`44`, `UK 6.5`).
+- Test data wiped again after the e2e run: orders `0`, stock reset to 5/variant, `soldCount` 0, QA buyers removed.

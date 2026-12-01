@@ -43,7 +43,8 @@
 
 **Variants** — এখানেই **সাইজ** আর **কালার**:
 
-- সাইজ গ্রুপ অনুযায়ী বাটন: Letter (XS–XXXL) · Numeric (28–46) · Kids (0-6M–9-10Y) · Free Size
+- সাইজ গ্রুপ: **Letter** (পোশাক) · **Waist** (কোমর) · **Shoe — women (UK)** · **Shoe — men (EU)** · **Kids** · **Free Size**
+- **Quick set** বাটন: *Garment XS–XL*, *Shoe UK 36–41*, *Shoe EU 39–45*, *Free size* — এক ট্যাপে পুরো সেট + ভ্যারিয়েন্ট তৈরি
 - **নিজের মাপ লেখার বক্স** — `40, 42, 3XL` একসাথে কমা দিয়ে লিখে **Add size**; নতুন মাপ "Custom" চিপে দেখাবে (× দিয়ে বাদ)
 - **Clear all** — সব সাইজ মুছে ফেলবে
 - কালার যোগ করে **Generate variants** চাপলে প্রতিটা size × colour এর জন্য আলাদা SKU + স্টক লাইন তৈরি হবে — শুধু স্টক সংখ্যা বসিয়ে দিবেন
@@ -59,6 +60,8 @@ Variants ট্যাবে প্রতিটা লাইনের Stock ঘ�
 | ক্যাটাগরি | প্রোডাক্ট |
 | --- | --- |
 | Jackets, Coats, Sweaters, Hoodies, Sweatshirts, Cardigans | ১টি করে |
+| **Women's Shoes** *(নতুন)* | Leather Chelsea Boots — ৳5,500, UK 36–41 |
+| **Men's Shoes** *(নতুন)* | Leather Derby Shoes — ৳6,200, EU 39–45 |
 | Trousers *(নতুন)* | Tailored Wool Trousers — ৳4,200 (আগে ৳5,200), সাইজ 28–40 |
 | Shirts *(নতুন)* | Brushed Oxford Shirt — ৳2,650 (আগে ৳3,200), সাইজ XS–XXL |
 | Accessories | Cashmere Blend Scarf, Ribbed Wool Beanie |
