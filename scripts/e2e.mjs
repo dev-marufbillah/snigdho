@@ -312,7 +312,7 @@ check("receipt contains the total and the ordered item", receiptHtml.includes("T
  */
 {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH ?? "/home/user/.cache/ms-playwright/chromium-1194/chrome-linux/chrome",
+    executablePath: process.env.CHROME_PATH ?? "/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
     args: ["--no-sandbox"],
   });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 } });

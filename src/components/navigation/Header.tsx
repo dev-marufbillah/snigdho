@@ -96,6 +96,28 @@ export function Header({
     };
   }, [mobileOpen, searchOpen]);
 
+  /**
+   * Only one overlay may be open at a time. Opening the drawer used to leave the
+   * search palette and the account menu behind it, which is what made the mobile
+   * header look doubled (two logos, two sets of icons at once).
+   */
+  const openDrawer = () => {
+    setSearchOpen(false);
+    closeProfile();
+    setOpenDropdown(null);
+    setMobileOpen(true);
+  };
+
+  /* Escape closes the drawer too — it only knew about search and the account menu. */
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   const closeProfile = () => setProfileOpen(false);
 
   async function handleLogout() {
@@ -146,18 +168,26 @@ export function Header({
       <header
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-all duration-500",
+          // While the drawer is open it owns the screen: the bar behind it must not
+          // show a second logo or a second set of icons.
+          mobileOpen && "pointer-events-none",
           solid
             ? "border-b border-line/80 bg-ivory/95 backdrop-blur-md"
             : "border-b border-transparent bg-transparent",
         )}
       >
         {announcement && !scrolled ? (
-          <div className="bg-brown-dark py-2.5 text-center text-[10.5px] uppercase tracking-[0.22em] text-ivory">
+          <div
+            className={cn(
+              "bg-brown-dark py-2.5 text-center text-[10.5px] uppercase tracking-[0.22em] text-ivory transition-opacity duration-300",
+              mobileOpen && "opacity-0",
+            )}
+          >
             {announcement}
           </div>
         ) : null}
 
-        <div className="container-x">
+        <div className={cn("container-x transition-opacity duration-300", mobileOpen && "opacity-0")}>
           <div className="flex h-[68px] items-center justify-between gap-4 md:h-[76px]">
             {/* Left: mobile menu + logo */}
             <div className="flex flex-1 items-center gap-3">
@@ -165,10 +195,7 @@ export function Header({
                 type="button"
                 aria-label="Open menu"
                 className="text-ink lg:hidden"
-                onClick={() => {
-                  setSearchOpen(false);
-                  setMobileOpen(true);
-                }}
+                onClick={openDrawer}
               >
                 <Menu size={22} strokeWidth={1.4} />
               </button>

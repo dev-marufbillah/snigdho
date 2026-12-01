@@ -169,3 +169,22 @@ At 360-390 px `SNG-6685363123` is wider than its half, so the date printed strai
 the digit tail (visible on the live screenshot). The card header now stacks on mobile and
 only splits into two columns from `sm:` up; verified with a geometric check at 360 and
 390 px — `overlap: false`, `overflow: 0`, plus a screenshot of each width.
+
+## Mobile polish pass — drawer + receipt (1 Dec 2026)
+
+Reported from a phone: the header looked doubled when the menu was open, and the
+printable receipt ran off the right edge.
+
+| Bug | Cause | Fix |
+| --- | --- | --- |
+| Two logos / two icon rows at once | Opening the drawer left the search sheet and account menu behind it; the header itself stayed fully visible under the drawer, so the drawer's logo and the header's logo were both on screen | The header bar fades out (`opacity-0`) and stops taking taps while the drawer is open; `openDrawer()` closes search + account menu + mega menu first; Escape now closes the drawer too |
+| Receipt cut off on mobile | The receipt sheet is a fixed A4 layout (760 px max, 40 px gutters, two-column address block) with no small-screen rules | Added a `max-width: 640px` block: single-column address/order block, smaller gutters and type, full-width totals; `overflow-wrap: anywhere` so long emails/addresses can never push the layout sideways |
+
+**Verified** at 360 / 390 / 430 px:
+- header: exactly 1 visible logo and 1 icon set when closed; with the drawer open the
+  header bar reads `opacity: 0`, the drawer sits at x=0, body scroll is locked, menu
+  links work and navigate (`/shop`), and the X restores the header (`opacity: 1`).
+- receipt: `scrollWidth === innerWidth`, `overflow: 0`, sheet 340 px wide at 360 px.
+- a sweep of 17 storefront routes at all three widths: **0 overflowing routes**.
+- mobile search from the header opens the sheet, closes the drawer, returns 1 hit for
+  "scarf", 0 px overflow.

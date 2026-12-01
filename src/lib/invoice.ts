@@ -67,6 +67,27 @@ export function renderInvoiceHtml(order: IOrder, settings?: { storeName?: string
     color: #7a6a58; line-height: 1.8; text-align: center; }
   .pill { display: inline-block; border: 1px solid #d8cbb8; padding: 2px 8px; font-size: 9.5px;
     letter-spacing: .12em; text-transform: uppercase; }
+  /* Phones: a fixed 760px sheet with 40px gutters is wider than the screen, and the
+     "order details" column ran off the right edge. Stack it, shrink the gutters and let
+     long order numbers/addresses wrap. */
+  @media (max-width: 640px) {
+    body { padding: 14px 10px; }
+    .sheet { padding: 20px 16px; }
+    header { flex-direction: column; gap: 14px; }
+    .brand { font-size: 21px; letter-spacing: .14em; }
+    .title { text-align: left; }
+    .title h1 { font-size: 17px; }
+    .grid { grid-template-columns: 1fr; gap: 16px; margin: 18px 0; }
+    .totals { width: 100%; margin-left: 0; }
+    table { font-size: 11.5px; }
+    th { font-size: 8px; letter-spacing: .12em; padding: 6px 3px; }
+    td { padding: 9px 3px; }
+    .num { width: 22px; }
+    .meta { font-size: 10px; }
+    footer { margin-top: 20px; }
+  }
+  /* Long values must never push the layout sideways. */
+  .sheet, td, .grid > div { overflow-wrap: anywhere; word-break: break-word; }
   @media print {
     body { background: #fff; padding: 0; }
     .sheet { border: 0; padding: 24px; max-width: none; }
