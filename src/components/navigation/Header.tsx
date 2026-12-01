@@ -151,9 +151,39 @@ export function Header({
     return menuKind(item) !== "simple" || Boolean(item.children?.length);
   };
 
-  /** Which mega-menu a nav item earns: image tiles where we have imagery. */
+  /**
+   * Women shows women's + shared categories, Men shows men's + shared, Shop shows all.
+   * Category links are matched by slug so an admin-renamed label still works.
+   */
+  const categoriesFor = (item: NavLink) => {
+    const side = item.url === "/women" ? "women" : item.url === "/men" ? "men" : null;
+    const allowed = new Set(
+      (item.children ?? [])
+        .filter((child) => child.url.startsWith("/categories/"))
+        .map((child) => child.url.replace("/categories/", "")),
+    );
+    return menuCategories.filter((category) => {
+      if (side && !(category.section === side || category.section === "both" || !category.section)) return false;
+      if (!allowed.size) return true;
+      if (allowed.has(category.slug)) return true;
+      return (category.children ?? []).some((child) => allowed.has(child.slug));
+    });
+  };
+
+  /**
+   * Which mega-menu a nav item earns. Admin → Navigation can force a shape with
+   * `layout`; on "auto" we show image tiles wherever we have imagery.
+   */
   const menuKind = (item: NavLink): "shop" | "collections" | "simple" => {
+    const forced = item.layout && item.layout !== "auto" ? item.layout : null;
+    if (forced === "plain") return "simple";
+    if (forced === "mega") {
+      if (item.url.includes("collection") && menuCollections.length) return "collections";
+      return menuCategories.length ? "shop" : "simple";
+    }
+    if (forced === "list") return "simple";
     if (item.url === "/shop" && menuCategories.length) return "shop";
+    if (item.url === "/women" || item.url === "/men") return menuCategories.length ? "shop" : "simple";
     if (item.url.includes("collection") && menuCollections.length) return "collections";
     return "simple";
   };
@@ -248,7 +278,7 @@ export function Header({
                     >
                       <NavMegaMenu
                         kind={menuKind(item)}
-                        categories={menuCategories}
+                        categories={categoriesFor(item)}
                         collections={menuCollections}
                         links={item.children ?? []}
                         browseHref={browseHref(item)}

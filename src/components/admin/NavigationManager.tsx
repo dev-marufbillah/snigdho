@@ -11,12 +11,33 @@ export interface NavRow {
   _id: string;
   label: string;
   url: string;
+  layout: "auto" | "mega" | "list" | "plain";
   children: { label: string; url: string }[];
   order: number;
   isVisible: boolean;
 }
 
-export function NavigationManager({ items }: { items: NavRow[] }) {
+export interface NavCategoryOption {
+  _id: string;
+  name: string;
+  slug: string;
+  section: string;
+}
+
+const LAYOUTS: { value: NavRow["layout"]; title: string; copy: string }[] = [
+  { value: "auto", title: "Automatic", copy: "Wide image menu when the item has categories, list otherwise" },
+  { value: "mega", title: "Mega menu", copy: "Wide panel with category photos — best for Women, Men, Shop" },
+  { value: "list", title: "Simple list", copy: "Clean two-column list of links — good for About, Help" },
+  { value: "plain", title: "No dropdown", copy: "Just the link" },
+];
+
+export function NavigationManager({
+  items,
+  categoryOptions = [],
+}: {
+  items: NavRow[];
+  categoryOptions?: NavCategoryOption[];
+}) {
   const router = useRouter();
   const [form, setForm] = useState<Partial<NavRow> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,6 +55,7 @@ export function NavigationManager({ items }: { items: NavRow[] }) {
         body: JSON.stringify({
           label: form.label ?? "",
           url: form.url ?? "/",
+          layout: form.layout ?? "auto",
           children: form.children ?? [],
           order: Number(form.order ?? sorted.length + 1),
           isVisible: form.isVisible ?? true,
@@ -113,8 +135,8 @@ export function NavigationManager({ items }: { items: NavRow[] }) {
               <div className="min-w-0 flex-1">
                 <p className="text-[12.5px] font-medium">{item.label}</p>
                 <p className="text-[10.5px] text-muted">
-                  {item.url}
-                  {item.children.length ? ` · ${item.children.length} dropdown link(s)` : ""}
+                  {item.url} · {LAYOUTS.find((l) => l.value === (item.layout ?? "auto"))?.title}
+                  {item.children.length ? ` · ${item.children.length} link(s)` : ""}
                 </p>
               </div>
               <button
@@ -154,7 +176,68 @@ export function NavigationManager({ items }: { items: NavRow[] }) {
             </div>
 
             <div>
-              <p className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Dropdown links</p>
+              <p className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Dropdown style</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {LAYOUTS.map((option) => {
+                  const active = (form.layout ?? "auto") === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setForm({ ...form, layout: option.value })}
+                      className={cn(
+                        "border px-3 py-2 text-left transition-colors",
+                        active ? "border-ink bg-ink text-ivory" : "border-line bg-white hover:border-ink",
+                      )}
+                    >
+                      <span className="block text-[12px] font-medium">{option.title}</span>
+                      <span className={cn("block text-[10.5px] leading-snug", active ? "text-ivory/70" : "text-muted")}>
+                        {option.copy}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-[10.5px] text-muted">
+                Tip: Women and Men look best as a <strong>Mega menu</strong> — the panel shows category photos plus a full
+                list, so nothing squeezes into a narrow column.
+              </p>
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Dropdown links</p>
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] text-muted">Quick add:</span>
+                  {(["men", "women", "both"] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      onClick={() => {
+                        const picks = categoryOptions
+                          .filter((option) => option.section === side || (side === "both" && option.section === "both"))
+                          .map((option) => ({ label: option.name, url: `/categories/${option.slug}` }));
+                        const existing = form.children ?? [];
+                        const merged = [...existing];
+                        for (const pick of picks) {
+                          if (!merged.some((child) => child.url === pick.url)) merged.push(pick);
+                        }
+                        setForm({ ...form, children: merged });
+                      }}
+                      className="border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] hover:border-ink"
+                    >
+                      {side === "men" ? "men's" : side === "women" ? "women's" : "shared"}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, children: [] })}
+                    className="border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-muted hover:border-ink"
+                  >
+                    clear
+                  </button>
+                </div>
+              </div>
               <div className="space-y-2">
                 {(form.children ?? []).map((child, index) => (
                   <div key={index} className="flex gap-2">

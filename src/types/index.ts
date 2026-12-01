@@ -4,6 +4,8 @@ export interface NavLink {
   label: string;
   url: string;
   children?: { label: string; url: string }[];
+  /** Chosen in Admin → Navigation. "auto" lets the menu pick by content. */
+  layout?: "auto" | "mega" | "list" | "plain";
 }
 
 /** A category rendered inside the Shop mega menu (with its photo). */
@@ -14,6 +16,10 @@ export interface NavDropdownCategory {
   image?: string;
   description?: string;
   productCount: number;
+  /** Subcategories, rendered under the parent in the mega menu. */
+  children?: { _id: string; name: string; slug: string }[];
+  /** men / women / both — used to keep each shop's menu to its own categories. */
+  section?: "men" | "women" | "both";
 }
 
 /** A collection rendered inside the Collections mega menu. */

@@ -227,3 +227,16 @@ Verified: e2e **76/0**, tsc 0, eslint 0, build 0; category create → edit → d
 Data: Jackets, Hoodies, Sweatshirts, Trousers, Shirts, Men's Shoes → men · Coats, Sweaters, Cardigans, Women's Shoes, Dresses, Women's Trousers → women · Accessories → both. Subcategories seeded: Boots, Heels & Flats (women), Derbies & Loafers, Sneakers (men); the Chelsea Boots / Derby Shoes products are filed in them.
 
 Verified: `/men` and `/women` 200 at 1440/390 px with 0 overflow; `/categories/boots` lists the Chelsea Boots; e2e 76/0; tsc 0; eslint 0; build 0.
+
+## Header menus are admin-controlled (2026-11-27)
+
+- `INavItem.layout` (`auto` | `mega` | `list` | `plain`) decides how each dropdown is drawn.
+  Admin → Navigation shows four style cards per item, plus **Quick add** buttons that pull
+  every men's / women's / shared category into the dropdown in one click.
+- Mega menu rewritten (`NavMegaMenu.tsx`): 4 photo tiles + a full "All categories" index +
+  a subcategory row. A text-only menu is now a balanced two-column list instead of the
+  180px sliver that wrapped "Women's Fashion" onto two lines.
+- Women and Men each build their panel from their own categories (+ shared ones), matched by
+  the `/categories/...` links stored on the nav item.
+- Fixed: menu tiles showed "0 pieces" because the count aggregation matched `isActive` on
+  products, which use `status`. Now counts published products.

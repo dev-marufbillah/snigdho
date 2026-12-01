@@ -201,6 +201,7 @@ export const homepageSectionSchema = z.object({
 export const navItemSchema = z.object({
   label: z.string().trim().min(1, "Label is required").max(60),
   url: z.string().trim().min(1, "URL is required").max(300),
+  layout: z.enum(["auto", "mega", "list", "plain"]).default("auto"),
   children: z
     .array(z.object({ label: z.string().trim().min(1), url: z.string().trim().min(1) }))
     .default([]),

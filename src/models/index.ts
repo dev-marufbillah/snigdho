@@ -644,9 +644,13 @@ export const HomepageSection: Model<IHomepageSection> =
   mongoose.model<IHomepageSection>("HomepageSection", homepageSectionSchema);
 
 /* ────────────────────────────── Navigation ────────────────────────────── */
+/** How a header dropdown is drawn. */
+export type NavLayout = "auto" | "mega" | "list" | "plain";
+
 export interface INavItem {
   label: string;
   url: string;
+  layout: NavLayout;
   children: { label: string; url: string }[];
   order: number;
   isVisible: boolean;
@@ -656,6 +660,7 @@ const navItemSchema = new Schema<INavItem>(
   {
     label: { type: String, required: true },
     url: { type: String, required: true },
+    layout: { type: String, enum: ["auto", "mega", "list", "plain"], default: "auto" },
     children: { type: [{ _id: false, label: String, url: String }], default: [] },
     order: { type: Number, default: 0 },
     isVisible: { type: Boolean, default: true },

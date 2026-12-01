@@ -38,6 +38,7 @@ async function getNavItems_uncached(): Promise<NavLink[]> {
     return items.map((i) => ({
       label: i.label,
       url: i.url,
+      layout: i.layout ?? "auto",
       children: i.children?.length ? i.children.map((c) => ({ label: c.label, url: c.url })) : [],
     }));
   } catch {
@@ -146,14 +147,21 @@ export async function getMenuData(): Promise<{
     const [categories, collections, counts] = await Promise.all([
       Category.find({ isActive: true }).sort({ order: 1, name: 1 }).lean<ICategory[]>(),
       Collection.find({ isActive: true }).sort({ order: 1, name: 1 }).lean<ICollection[]>(),
+      // Products use `status`, not `isActive` — matching the wrong field made every
+      // menu tile read "0 pieces".
       Product.aggregate<{ _id: unknown; count: number }>([
-        { $match: { isActive: true } },
+        { $match: { status: "published" } },
         { $group: { _id: "$category", count: { $sum: 1 } } },
       ]),
     ]);
 
     const byCategory: Record<string, number> = {};
     for (const row of counts) byCategory[String(row._id)] = row.count;
+
+    const childrenOf = (id: string) =>
+      categories
+        .filter((category) => String(category.parent ?? "") === id)
+        .map((child) => ({ _id: String(child._id), name: child.name, slug: child.slug }));
 
     return {
       categories: categories
@@ -165,6 +173,8 @@ export async function getMenuData(): Promise<{
           image: category.image,
           description: category.description,
           productCount: byCategory[String(category._id)] ?? 0,
+          section: category.section,
+          children: childrenOf(String(category._id)),
         })),
       collections: collections.map((collection) => ({
         _id: String(collection._id),
