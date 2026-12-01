@@ -82,9 +82,12 @@ export const addressSchema = z.object({
 });
 
 /* ────────────────────────────── catalog ────────────────────────────── */
+export const shopSectionEnum = z.enum(["men", "women", "both"]);
+
 export const categorySchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
   slug: z.string().trim().min(1, "Slug is required").max(120).regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes"),
+  section: shopSectionEnum.default("both"),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   image: z.string().trim().optional().or(z.literal("")),
   parent: optionalObjectId,
@@ -127,6 +130,7 @@ export const productSchema = z.object({
   compareAtPrice: z.coerce.number().min(0).optional().nullable(),
   costPrice: z.coerce.number().min(0).optional().nullable(),
   images: z.array(imageUrl).min(1, "Upload at least one image").max(8, "Maximum 8 images"),
+  section: shopSectionEnum.default("both"),
   category: objectId,
   subcategory: optionalObjectId,
   collections: z.array(objectId).default([]),

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CategoryBrowser, type BrowserCategory, type BrowserCollection } from "@/components/store/CategoryBrowser";
 import { getCategories, getCollections } from "@/services/content";
@@ -70,6 +71,27 @@ export default async function CategoriesPage() {
     <div className="pb-24">
       <PageHeader eyebrow="Browse" title="Shop by Category" description="Every piece in the collection, organised the way you shop." />
       <div className="container-x mt-10">
+        {/* Two shops, one click away — same language as the header, no extra chrome. */}
+        <div className="mb-8 grid gap-3 sm:grid-cols-2">
+          {[
+            { href: "/women", label: "Women's Fashion", copy: "Coats, knitwear, tailoring and boots" },
+            { href: "/men", label: "Men's Fashion", copy: "Outerwear, shirting, trousers and leather shoes" },
+          ].map((shop) => (
+            <Link
+              key={shop.href}
+              href={shop.href}
+              className="group flex items-center justify-between gap-3 border border-line bg-white/60 px-5 py-4 transition-colors hover:border-ink"
+            >
+              <span>
+                <span className="block font-serif text-lg text-ink">{shop.label}</span>
+                <span className="mt-0.5 block text-[11.5px] text-muted">{shop.copy}</span>
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-ivory">
+                <span aria-hidden>→</span>
+              </span>
+            </Link>
+          ))}
+        </div>
         <CategoryBrowser categories={browserCategories} collections={browserCollections} />
       </div>
     </div>

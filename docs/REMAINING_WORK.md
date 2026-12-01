@@ -210,3 +210,20 @@ Verified: e2e **76/0**, tsc 0, eslint 0, build 0; category create → edit → d
 - Products: *Leather Chelsea Boots* (৳5,500, UK 36–41, Cream/Black) and *Leather Derby Shoes* (৳6,200, EU 39–45, Brown/Black) — published, 5 units per variant.
 - Product form Variants tab now groups sizes by kind — Letter · Waist · **Shoe — women (UK)** · **Shoe — men (EU)** · Kids · Free — and adds **Quick set** buttons (Garment XS–XL, Shoe UK 36–41, Shoe EU 39–45, Free size) that fill sizes *and* regenerate the variant grid in one click. The free-text box still accepts anything else (`44`, `UK 6.5`).
 - Test data wiped again after the e2e run: orders `0`, stock reset to 5/variant, `soldCount` 0, QA buyers removed.
+
+## Men's / Women's shops, shop sections and subcategories (2026-11-27)
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Shop section field | `ICategory.section`, `IProduct.section` (`men` \| `women` \| `both`) | One flag drives everything. Records created before the field existed have no value and are treated as `both`, so nothing disappeared from the storefront during the migration. |
+| Two shop pages | `/men`, `/women` → `src/components/store/SectionShop.tsx` + `src/services/sectionShop.ts` | Editorial banner, category rail with counts and child names, new arrivals, best sellers, cross-link to the other shop. Data comes from one query. |
+| Product filtering | `listProducts({ section })` | Matches `section` **or** `both` **or** missing — a shared piece appears in both shops. |
+| Subcategory browsing | `src/services/products.ts` | A subcategory slug now resolves to `{ category: parent, subcategory: child }`. Before this, `/categories/<sub-slug>` rendered an empty grid because products store the parent in `category`. |
+| Admin — categories | `CategoriesManager` | New **Shop section** picker in the modal, a colored Section column in the table, counts in the summary. A subcategory inherits its parent's section and the picker locks. |
+| Admin — products | `ProductForm` | **Shop section** picker next to Category; the Category dropdown only lists categories for that shop (shared ones marked "(both shops)"). Changes re-validate the category so a piece can't be filed under the wrong shop. |
+| Header nav | `navitems` | Women → Men → Shop → Collections → About → Contact, each with its own dropdown of categories. Managed in Admin → Navigation. |
+| Sitemap | `src/app/sitemap.ts` | `/men`, `/women`, `/categories` added. |
+
+Data: Jackets, Hoodies, Sweatshirts, Trousers, Shirts, Men's Shoes → men · Coats, Sweaters, Cardigans, Women's Shoes, Dresses, Women's Trousers → women · Accessories → both. Subcategories seeded: Boots, Heels & Flats (women), Derbies & Loafers, Sneakers (men); the Chelsea Boots / Derby Shoes products are filed in them.
+
+Verified: `/men` and `/women` 200 at 1440/390 px with 0 overflow; `/categories/boots` lists the Chelsea Boots; e2e 76/0; tsc 0; eslint 0; build 0.

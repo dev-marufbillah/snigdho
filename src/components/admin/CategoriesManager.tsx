@@ -12,6 +12,7 @@ export interface AdminCategory {
   _id: string;
   name: string;
   slug: string;
+  section: "men" | "women" | "both";
   description: string;
   image: string;
   parent: string;
@@ -22,7 +23,16 @@ export interface AdminCategory {
 }
 
 const EMPTY = {
-  name: "", slug: "", description: "", image: "", parent: "", order: 0, isActive: true, showInNav: true,
+  name: "", slug: "", section: "both", description: "", image: "", parent: "", order: 0,
+  isActive: true, showInNav: true,
+};
+
+const SECTION_LABEL: Record<string, string> = { men: "Men's", women: "Women's", both: "Both" };
+
+const SECTION_TONE: Record<string, string> = {
+  men: "bg-[#eef1f4] text-[#2f3f4f]",
+  women: "bg-[#f7eef0] text-[#6b3444]",
+  both: "bg-beige text-ink-soft",
 };
 
 export function CategoriesManager({ categories }: { categories: AdminCategory[] }) {
@@ -39,7 +49,14 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
 
   function startCreate(parentId = "") {
     setEditing(null);
-    setForm({ ...EMPTY, parent: parentId, order: categories.filter((c) => c.parent === parentId).length + 1 });
+    const parent = categories.find((category) => category._id === parentId);
+    setForm({
+      ...EMPTY,
+      parent: parentId,
+      // A subcategory always lives in the same shop as its parent.
+      section: parent?.section ?? "both",
+      order: categories.filter((c) => c.parent === parentId).length + 1,
+    });
     setErrors({});
     setOpen(true);
   }
@@ -120,10 +137,10 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
       </div>
 
       <div className="border border-line bg-white/70">
-        <table className="w-full min-w-[720px] text-left">
+        <table className="w-full min-w-[820px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">
-              {["Category", "Slug", "Products", "Order", "Active", "In nav", ""].map((header) => (
+              {["Category", "Section", "Slug", "Products", "Order", "Active", "In nav", ""].map((header) => (
                 <th key={header} scope="col" className="px-3 py-2.5 text-[9.5px] font-medium uppercase tracking-[0.14em] text-muted">
                   {header}
                 </th>
@@ -133,7 +150,7 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
           <tbody>
             {categories.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-14 text-center text-[12.5px] text-muted">
+                <td colSpan={8} className="px-3 py-14 text-center text-[12.5px] text-muted">
                   No categories yet — create your first one.
                 </td>
               </tr>
@@ -148,6 +165,11 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
                       {category.parent ? <span className="text-line">↳</span> : null}
                       <span className="text-[12.5px]">{category.name}</span>
                     </div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={cn("px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]", SECTION_TONE[category.section] ?? SECTION_TONE.both)}>
+                      {SECTION_LABEL[category.section] ?? "Both"}
+                    </span>
                   </td>
                   <td className="px-3 py-2.5 text-[11.5px] text-muted">/{category.slug}</td>
                   <td className="px-3 py-2.5 text-[12px]">{category.productCount}</td>
@@ -235,6 +257,21 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
               value={String(form.slug ?? "")}
               onChange={(event) => setForm({ ...form, slug: slugify(event.target.value) })}
             />
+          </AdminField>
+          <AdminField
+            label="Shop section *"
+            hint={form.parent ? "Follows the parent category" : "Which storefront this belongs to"}
+          >
+            <select
+              className={adminInput}
+              value={String(form.section ?? "both")}
+              disabled={Boolean(form.parent)}
+              onChange={(event) => setForm({ ...form, section: event.target.value })}
+            >
+              <option value="both">Both — Men&apos;s &amp; Women&apos;s</option>
+              <option value="men">Men&apos;s Fashion only</option>
+              <option value="women">Women&apos;s Fashion only</option>
+            </select>
           </AdminField>
           <AdminField label="Parent category" hint="Leave empty for a top-level category">
             <select

@@ -52,6 +52,10 @@ export default async function AdminCategoriesPage() {
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted">
+          <span className="mr-2 font-medium text-ink">Men&apos;s: {categories.filter((c) => c.section === "men").length}</span>
+          <span className="mr-2 font-medium text-ink">Women&apos;s: {categories.filter((c) => c.section === "women").length}</span>
+          <span className="mr-2 font-medium text-ink">Both: {categories.filter((c) => c.section === "both").length}</span>
+          {" · "}
           {categories.filter((category) => category.isActive).length} active ·{" "}
           {categories.length} total · a category with 0 products still shows, so you can build it out later.
         </p>
@@ -61,6 +65,7 @@ export default async function AdminCategoriesPage() {
           _id: String(category._id),
           name: category.name,
           slug: category.slug,
+          section: (category.section ?? "both") as "men" | "women" | "both",
           description: category.description ?? "",
           image: category.image ?? "",
           parent: category.parent ? String(category.parent) : "",

@@ -16,7 +16,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   const [product, categories, collections] = await Promise.all([
     Product.findById(id).lean<IProduct>(),
-    Category.find({}).select("name slug parent").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string; parent?: string }[]>(),
+    Category.find({}).select("name slug parent section").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string; parent?: string; section?: string }[]>(),
     Collection.find({}).select("name slug").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string }[]>(),
   ]);
   if (!product) notFound();
@@ -26,6 +26,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     name: product.name,
     slug: product.slug,
     sku: product.sku,
+    section: (product.section ?? "both") as "men" | "women" | "both",
     shortDescription: product.shortDescription ?? "",
     description: product.description,
     price: product.price,
@@ -65,7 +66,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       />
       <ProductForm
         initial={initial}
-        categories={categories.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug, parent: c.parent ? String(c.parent) : null }))}
+        categories={categories.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug, parent: c.parent ? String(c.parent) : null, section: c.section ?? "both" }))}
         collections={collections.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug }))}
       />
     </div>

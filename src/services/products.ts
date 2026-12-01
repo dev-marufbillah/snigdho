@@ -13,6 +13,8 @@ type LeanProduct = Omit<IProduct, "collections"> & {
 
 export interface ProductQuery {
   q?: string;
+  /** "men" | "women" — also matches products marked "both". */
+  section?: "men" | "women";
   category?: string; // slug
   subcategory?: string; // slug
   collection?: string; // slug
@@ -76,9 +78,34 @@ export async function buildProductFilter(query: ProductQuery): Promise<FilterQue
     }
   }
 
+  if (query.section) {
+    // "both" products appear in either shop, and products created before the section
+    // field existed have no value at all — they count as "both" so nothing disappears.
+    const sectionClause: FilterQuery<IProduct> = {
+      $or: [
+        { section: { $in: [query.section, "both"] } },
+        { section: { $exists: false } },
+        { section: null },
+      ],
+    };
+    const existing = (filter.$and as FilterQuery<IProduct>[] | undefined) ?? [];
+    filter.$and = [...existing, sectionClause];
+  }
+
   if (query.category) {
-    const cat = await Category.findOne({ slug: query.category }).select("_id").lean<{ _id: mongoose.Types.ObjectId }>();
+    const cat = await Category.findOne({ slug: query.category })
+      .select("_id parent")
+      .lean<{ _id: mongoose.Types.ObjectId; parent?: mongoose.Types.ObjectId | null }>();
     if (!cat) return { _id: null };
+
+    if (cat.parent) {
+      // The slug points at a subcategory: the product stores the parent in `category`
+      // and the subcategory in `subcategory`, so match the pair.
+      filter.category = cat.parent;
+      filter.subcategory = cat._id;
+      return filter;
+    }
+
     const children = await Category.find({ parent: cat._id }).select("_id").lean<{ _id: mongoose.Types.ObjectId }[]>();
     const ids = [cat._id, ...children.map((c) => c._id)];
     filter.category = { $in: ids };

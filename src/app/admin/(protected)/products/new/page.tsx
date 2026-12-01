@@ -12,7 +12,7 @@ export default async function NewProductPage() {
   await requireAdmin("products:write");
   await connectDB();
   const [categories, collections] = await Promise.all([
-    Category.find({}).select("name slug parent").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string; parent?: string }[]>(),
+    Category.find({}).select("name slug parent section").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string; parent?: string; section?: string }[]>(),
     Collection.find({}).select("name slug").sort({ name: 1 }).lean<{ _id: string; name: string; slug: string }[]>(),
   ]);
 
@@ -24,7 +24,7 @@ export default async function NewProductPage() {
       />
       <ProductForm
         initial={EMPTY_PRODUCT}
-        categories={categories.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug, parent: c.parent ? String(c.parent) : null }))}
+        categories={categories.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug, parent: c.parent ? String(c.parent) : null, section: c.section ?? "both" }))}
         collections={collections.map((c) => ({ _id: String(c._id), name: c.name, slug: c.slug }))}
       />
     </div>

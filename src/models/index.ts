@@ -85,10 +85,15 @@ export const Address: Model<IAddress> =
   (mongoose.models.Address as Model<IAddress>) ?? mongoose.model<IAddress>("Address", addressSchema);
 
 /* ────────────────────────────── Categories ────────────────────────────── */
+/** Which storefront the record belongs to. "both" is shown in each shop. */
+export type ShopSection = "men" | "women" | "both";
+
 export interface ICategory {
   _id: string;
   name: string;
   slug: string;
+  /** Men's Fashion / Women's Fashion / both. Subcategories inherit the parent. */
+  section: ShopSection;
   description?: string;
   image?: string;
   parent?: Ref | null;
@@ -105,6 +110,7 @@ const categorySchema = new Schema<ICategory>(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
     slug: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
+    section: { type: String, enum: ["men", "women", "both"], default: "both", index: true },
     description: { type: String, trim: true, maxlength: 2000 },
     image: { type: String, trim: true },
     parent: { type: Schema.Types.ObjectId, ref: "Category", default: null, index: true },
@@ -172,6 +178,8 @@ export interface IProduct {
   name: string;
   slug: string;
   sku: string;
+  /** Men's Fashion / Women's Fashion / both. */
+  section: ShopSection;
   shortDescription?: string;
   description: string;
   price: number;
@@ -220,6 +228,7 @@ const productSchema = new Schema<IProduct>(
     name: { type: String, required: true, trim: true, maxlength: 200 },
     slug: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
     sku: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },
+    section: { type: String, enum: ["men", "women", "both"], default: "both", index: true },
     shortDescription: { type: String, trim: true, maxlength: 400 },
     description: { type: String, required: true, trim: true, maxlength: 20000 },
     price: { type: Number, required: true, min: 0 },

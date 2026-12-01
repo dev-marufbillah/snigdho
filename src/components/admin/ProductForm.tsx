@@ -13,6 +13,7 @@ export interface ProductFormValues {
   name: string;
   slug: string;
   sku: string;
+  section: "men" | "women" | "both";
   shortDescription: string;
   description: string;
   price: number;
@@ -38,7 +39,7 @@ export interface ProductFormValues {
 }
 
 export const EMPTY_PRODUCT: ProductFormValues = {
-  name: "", slug: "", sku: "", shortDescription: "", description: "",
+  name: "", slug: "", sku: "", section: "both", shortDescription: "", description: "",
   price: 0, compareAtPrice: null, costPrice: null, images: [],
   category: "", subcategory: "", collections: [], tags: [], sizes: [], colors: [], variants: [],
   lowStockThreshold: 5, weight: null, status: "draft",
@@ -75,7 +76,7 @@ export function ProductForm({
   collections,
 }: {
   initial: ProductFormValues;
-  categories: { _id: string; name: string; slug: string; parent?: string | null }[];
+  categories: { _id: string; name: string; slug: string; parent?: string | null; section?: string }[];
   collections: { _id: string; name: string; slug: string }[];
 }) {
   const router = useRouter();
@@ -88,6 +89,17 @@ export function ProductForm({
   const [newColor, setNewColor] = useState({ name: "", hex: "#b08b62" });
 
   const isEdit = Boolean(initial._id);
+
+  /** Top-level categories that belong to the chosen shop (plus shared ones). */
+  const sectionCategories = useMemo(
+    () =>
+      categories.filter(
+        (category) =>
+          !category.parent &&
+          (form.section === "both" || !category.section || category.section === "both" || category.section === form.section),
+      ),
+    [categories, form.section],
+  );
   const subcategories = useMemo(
     () => categories.filter((category) => category.parent === form.category),
     [categories, form.category],
@@ -274,11 +286,39 @@ export function ProductForm({
                   onChange={(event) => set("compareAtPrice", event.target.value ? Number(event.target.value) : null)}
                 />
               </AdminField>
+              <AdminField label="Shop section *" hint="Decides whether the piece appears in Men's, Women's or both shops">
+                <select
+                  className={adminInput}
+                  value={form.section}
+                  onChange={(event) => {
+                    const section = event.target.value as "men" | "women" | "both";
+                    // Keep the category only if it still belongs to the chosen shop.
+                    const keepCategory =
+                      section === "both" ||
+                      categories.find((c) => c._id === form.category)?.section === section ||
+                      categories.find((c) => c._id === form.category)?.section === "both" ||
+                      !categories.find((c) => c._id === form.category)?.section;
+                    setForm((previous) => ({
+                      ...previous,
+                      section,
+                      category: keepCategory ? previous.category : "",
+                      subcategory: keepCategory ? previous.subcategory : "",
+                    }));
+                  }}
+                >
+                  <option value="both">Both — Men&apos;s &amp; Women&apos;s</option>
+                  <option value="men">Men&apos;s Fashion</option>
+                  <option value="women">Women&apos;s Fashion</option>
+                </select>
+              </AdminField>
               <AdminField label="Category *" error={errors.category}>
                 <select className={adminInput} value={form.category} onChange={(event) => set("category", event.target.value)}>
                   <option value="">Select a category</option>
-                  {categories.filter((category) => !category.parent).map((category) => (
-                    <option key={category._id} value={category._id}>{category.name}</option>
+                  {sectionCategories.map((category) => (
+                    <option key={category._id} value={category._id}>
+                      {category.name}
+                      {category.section === "both" || !category.section ? " (both shops)" : ""}
+                    </option>
                   ))}
                 </select>
                 <a
