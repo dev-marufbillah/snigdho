@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +31,16 @@ export interface SectionRow {
   limit: number;
   order: number;
   isActive: boolean;
+  /** Category ids picked by hand. Empty = every active category, in their own order. */
+  categories: string[];
+}
+
+export interface CategoryOption {
+  _id: string;
+  name: string;
+  image: string;
+  isActive: boolean;
+  productCount: number;
 }
 
 const SECTION_TYPES = [
@@ -45,9 +57,11 @@ const SECTION_TYPES = [
 export function HomepageBuilder({
   slides,
   sections,
+  categoryOptions = [],
 }: {
   slides: HeroSlideRow[];
   sections: SectionRow[];
+  categoryOptions?: CategoryOption[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"hero" | "sections">("hero");
@@ -136,6 +150,7 @@ export function HomepageBuilder({
           limit: Number(sectionForm.limit ?? 8),
           order: Number(sectionForm.order ?? sections.length + 1),
           isActive: sectionForm.isActive ?? true,
+          categories: sectionForm.categories ?? [],
         }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
@@ -308,6 +323,9 @@ export function HomepageBuilder({
                   <p className="text-[12.5px] font-medium">{section.title || SECTION_TYPES.find((t) => t.value === section.type)?.label}</p>
                   <p className="text-[10.5px] text-muted">
                     {SECTION_TYPES.find((t) => t.value === section.type)?.label} · limit {section.limit}
+                    {section.type === "featured_categories"
+                      ? ` · ${section.categories.length ? `${section.categories.length} picked` : "all categories"}`
+                      : ""}
                   </p>
                 </div>
                 <button
@@ -430,9 +448,93 @@ export function HomepageBuilder({
             <AdminField label="Eyebrow / subtitle">
               <input className={adminInput} value={sectionForm.subtitle ?? ""} onChange={(event) => setSectionForm({ ...sectionForm, subtitle: event.target.value })} />
             </AdminField>
-            <AdminField label="Product limit">
-              <input type="number" min={1} max={24} className={adminInput} value={sectionForm.limit ?? 8} onChange={(event) => setSectionForm({ ...sectionForm, limit: Number(event.target.value) })} />
-            </AdminField>
+            {sectionForm.type === "featured_categories" ? (
+              <>
+                <AdminField label="Product / item limit" hint="How many tiles show before “View all”">
+                  <input
+                    type="number"
+                    min={1}
+                    max={24}
+                    className={adminInput}
+                    value={sectionForm.limit ?? 6}
+                    onChange={(event) => setSectionForm({ ...sectionForm, limit: Number(event.target.value) })}
+                  />
+                </AdminField>
+                <div className="sm:col-span-2">
+                  <p className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">
+                    <span>
+                      Which categories show ·{" "}
+                      <span className="normal-case tracking-normal text-ink-soft">
+                        {sectionForm.categories?.length
+                          ? `${sectionForm.categories.length} picked`
+                          : "all active categories"}
+                      </span>
+                    </span>
+                    <Link
+                      href="/admin/categories"
+                      target="_blank"
+                      className="normal-case tracking-normal text-brown hover:underline"
+                    >
+                      + Add a new category
+                    </Link>
+                  </p>
+                  <div className="max-h-60 space-y-1 overflow-y-auto border border-line bg-white p-2">
+                    {categoryOptions.length === 0 ? (
+                      <p className="text-[11px] text-muted">No categories yet.</p>
+                    ) : (
+                      categoryOptions.map((option) => {
+                        const picked = (sectionForm.categories ?? []).includes(option._id);
+                        return (
+                          <label
+                            key={option._id}
+                            className="flex cursor-pointer items-center gap-2 text-[12px]"
+                          >
+                            <input
+                              type="checkbox"
+                              className="accent-[#5b4030]"
+                              checked={picked}
+                              onChange={(event) =>
+                                setSectionForm({
+                                  ...sectionForm,
+                                  categories: event.target.checked
+                                    ? [...(sectionForm.categories ?? []), option._id]
+                                    : (sectionForm.categories ?? []).filter((id) => id !== option._id),
+                                })
+                              }
+                            />
+                            {option.image ? (
+                              <Image
+                                src={option.image}
+                                alt=""
+                                width={22}
+                                height={26}
+                                className="h-[26px] w-[22px] object-cover"
+                              />
+                            ) : (
+                              <span className="h-[26px] w-[22px] bg-beige" />
+                            )}
+                            <span className="flex-1">{option.name}</span>
+                            <span className="text-[10.5px] text-muted">{option.productCount} {option.productCount === 1 ? "item" : "items"}</span>
+                            {!option.isActive ? (
+                              <span className="bg-beige px-1 text-[9px] uppercase tracking-[0.1em] text-ink-soft">hidden</span>
+                            ) : null}
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-muted">
+                    Left unticked = every active category appears automatically, so a new category shows up
+                    on the homepage the moment you create it.
+                  </p>
+                </div>
+              </>
+            ) : null}
+            {sectionForm.type === "featured_categories" ? null : (
+              <AdminField label="Product limit">
+                <input type="number" min={1} max={24} className={adminInput} value={sectionForm.limit ?? 8} onChange={(event) => setSectionForm({ ...sectionForm, limit: Number(event.target.value) })} />
+              </AdminField>
+            )}
             <AdminField label="Display order">
               <input type="number" min={0} className={adminInput} value={sectionForm.order ?? 0} onChange={(event) => setSectionForm({ ...sectionForm, order: Number(event.target.value) })} />
             </AdminField>

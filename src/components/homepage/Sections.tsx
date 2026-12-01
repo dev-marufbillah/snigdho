@@ -28,35 +28,75 @@ function SectionShell({
   return <section className={cn("container-x py-16 md:py-24", className)}>{children}</section>;
 }
 
-export function CategoryStrip({ categories }: { categories: CategoryCardData[] }) {
+/** Categories shown inline before the strip collapses into "View all". */
+const STRIP_MAX = 24;
+
+export function CategoryStrip({
+  categories,
+  eyebrow = "Browse",
+  title = "Shop by Category",
+  subtitle = "Layers for every occasion — from structured coats to everyday knitwear.",
+}: {
+  categories: CategoryCardData[];
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+}) {
   if (!categories.length) return null;
+  // Admin controls how many appear here (limit). Anything beyond that is one tap away.
+  const visible = categories.slice(0, STRIP_MAX);
+  const hiddenCount = Math.max(0, categories.length - visible.length);
+
   return (
     <SectionShell>
       <SectionHeading
-        eyebrow="Browse"
-        title="Shop by Category"
-        subtitle="Layers for every occasion — from structured coats to everyday knitwear."
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={
+          subtitle ||
+          "Layers for every occasion — from structured coats to everyday knitwear."
+        }
+        action={
+          <Link
+            href="/categories"
+            className="group inline-flex items-center gap-1.5 border-b border-ink/25 pb-0.5 text-[11px] uppercase tracking-[0.16em] text-ink-soft transition-colors hover:border-ink hover:text-ink"
+          >
+            All categories
+            {hiddenCount > 0 ? ` (+${hiddenCount})` : ""}
+            <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        }
       />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        {categories.slice(0, 6).map((category) => (
+
+      {/* Mobile: a swipeable rail so the section never overflows the screen. */}
+      <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
+        {visible.map((category) => (
+          <Link
+            key={category._id}
+            href={`/categories/${category.slug}`}
+            className="group relative block aspect-[4/5] w-[46%] shrink-0 snap-start overflow-hidden bg-beige"
+          >
+            <CategoryTileImage category={category} mobile />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-3.5">
+              <h3 className="text-[13px] font-medium tracking-wide text-ivory">{category.name}</h3>
+              <span className="mt-1 flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-ivory/75">
+                Explore <ArrowRight size={11} />
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Tablet / desktop: full grid, every active category reachable. */}
+      <div className="hidden gap-4 sm:grid sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {visible.map((category) => (
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}
             className="group relative block aspect-[4/5] overflow-hidden bg-beige"
           >
-            {category.image ? (
-              <Image
-                src={category.image}
-                alt={category.name}
-                fill
-                sizes="(max-width: 768px) 50vw, 16vw"
-                className="object-cover transition-transform duration-[900ms] group-hover:scale-105"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center bg-ivory-deep">
-                <span className="font-serif text-lg text-muted">{category.name}</span>
-              </div>
-            )}
+            <CategoryTileImage category={category} />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4">
               <h3 className="text-sm font-medium tracking-wide text-ivory">{category.name}</h3>
@@ -66,8 +106,46 @@ export function CategoryStrip({ categories }: { categories: CategoryCardData[] }
             </div>
           </Link>
         ))}
+
+        <Link
+          href="/categories"
+          className="group flex aspect-[4/5] flex-col items-center justify-center gap-2 border border-line bg-ivory-deep px-3 text-center transition-colors hover:border-ink"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-ivory">
+            <ArrowRight size={15} />
+          </span>
+          <span className="text-[11px] uppercase tracking-[0.16em] text-ink">
+            {hiddenCount > 0 ? `+${hiddenCount} more` : "View all"}
+          </span>
+          <span className="text-[10.5px] text-muted">{categories.length} categories</span>
+        </Link>
       </div>
     </SectionShell>
+  );
+}
+
+function CategoryTileImage({
+  category,
+  mobile,
+}: {
+  category: CategoryCardData;
+  mobile?: boolean;
+}) {
+  if (!category.image) {
+    return (
+      <div className="flex h-full items-center justify-center bg-ivory-deep">
+        <span className="font-serif text-lg text-muted">{category.name}</span>
+      </div>
+    );
+  }
+  return (
+    <Image
+      src={category.image}
+      alt={category.name}
+      fill
+      sizes={mobile ? "46vw" : "(max-width: 768px) 50vw, 16vw"}
+      className="object-cover transition-transform duration-[900ms] group-hover:scale-105"
+    />
   );
 }
 
@@ -338,6 +416,8 @@ export function HomeSection({
     case "featured_categories":
       return (
         <CategoryStrip
+          eyebrow={section.subtitle || "Browse"}
+          title={section.title || "Shop by Category"}
           categories={
             section.categories?.length
               ? data.categories.filter((c) => section.categories.map(String).includes(c._id))

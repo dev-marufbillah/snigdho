@@ -38,6 +38,21 @@ async function requireWrite(permission: Permission) {
   return { admin };
 }
 
+/**
+ * Optional reference fields are submitted as "" by the admin forms (a select with no
+ * choice). Mongoose would try to cast "" into an ObjectId and fail, so blank references
+ * are converted to null — the schema's own "no parent" value.
+ */
+function normaliseRefs<T>(payload: Record<string, unknown>, model: Model<T>) {
+  const refPaths = Object.entries((model.schema.paths ?? {}) as Record<string, { instance?: string }>)
+    .filter(([, path]) => path.instance === "ObjectId")
+    .map(([key]) => key.split(".")[0]);
+  for (const key of refPaths) {
+    if (payload[key] === "") payload[key] = null;
+  }
+  return payload;
+}
+
 function revalidateAll(paths: string[] = [], tags: string[] = []) {
   for (const path of paths) {
     try {
@@ -102,7 +117,7 @@ export function createCrud<T>(options: CrudOptions<T>) {
       if (exists) return fail(`That ${slugField} is already in use.`, 409);
     }
 
-    const created = await model.create(payload);
+    const created = await model.create(normaliseRefs(payload, model));
     await logActivity({
       actor: guard.admin!, action: `${entity.toLowerCase()}.create`, entity,
       entityId: String(created._id),
@@ -140,7 +155,9 @@ export function createCrud<T>(options: CrudOptions<T>) {
       if (exists) return fail(`That ${slugField} is already in use.`, 409);
     }
 
-    const updated = await model.findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true }).lean();
+    const updated = await model
+      .findByIdAndUpdate(id, { $set: normaliseRefs(payload, model) }, { new: true, runValidators: true })
+      .lean();
     if (!updated) return fail("Not found.", 404);
     await logActivity({
       actor: guard.admin!, action: `${entity.toLowerCase()}.update`, entity, entityId: id,

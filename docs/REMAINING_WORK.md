@@ -188,3 +188,18 @@ printable receipt ran off the right edge.
 - a sweep of 17 storefront routes at all three widths: **0 overflowing routes**.
 - mobile search from the header opens the sheet, closes the drawer, returns 1 hit for
   "scarf", 0 px overflow.
+
+## Catalogue growth — categories, sizes, product seeding (2026-11-27)
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Homepage category strip | `src/components/homepage/Sections.tsx` | Desktop/tablet: full grid (3→4→6 columns) + a "View all · N categories" tile, so a new category is never hidden. Mobile: swipeable snap rail, 2 tiles + a peek of the third. Heading and eyebrow now come from the homepage section (`title` / `subtitle`). |
+| Category picker per section | `src/components/admin/HomepageBuilder.tsx` → `Homepage → Sections → Featured categories` | Checkboxes with thumbnail + product count. Nothing ticked = every active category (so new ones appear automatically). Includes a "+ Add a new category" link that opens `/admin/categories` in a new tab. |
+| New category from product form | `src/components/admin/ProductForm.tsx` | "+ Add a new category" link under the Category select. |
+| Sizes | `src/components/admin/ProductForm.tsx` → Variants tab | Preset groups (letter / numeric 28–46 / kids / free) **plus a free-text box** — `40, 42, 3XL` in one go. Custom sizes get their own chip row with ×. Removing a size also drops its variants so stock can't drift. |
+| Categories screen explainer | `src/app/admin/(protected)/categories/page.tsx` | A small panel says exactly where a new category appears: header menu (needs *Show in navigation*), homepage strip, `/categories`. |
+| API fix | `src/lib/api/crud.ts` | Blank optional references (`parent: ""`) are normalised to `null` before Mongoose runs — creating a top-level category used to return **500 Cast to ObjectId failed**. This affected every CRUD route with an optional ref. |
+
+Seeded catalogue additions (2026-11-27): categories `trousers`, `shirts`; products *Tailored Wool Trousers* (numeric sizes 28–40, ৳4,200) and *Brushed Oxford Shirt* (XS–XXL, ৳2,650), both published with variants and stock. Images live in `public/images/products/`.
+
+Verified: e2e **76/0**, tsc 0, eslint 0, build 0; category create → edit → delete round-trip through the admin UI (`201`/`200`/`200`); homepage strip 0 px overflow at 390/1440; PDP size buttons 28–40 render.

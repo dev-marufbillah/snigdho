@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/guards";
 import { connectDB } from "@/lib/db/connect";
-import { HeroSlide, HomepageSection, type IHeroSlide, type IHomepageSection } from "@/models";
+import { Category, HeroSlide, HomepageSection, Product, type ICategory, type IHeroSlide, type IHomepageSection } from "@/models";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { HomepageBuilder } from "@/components/admin/HomepageBuilder";
 
@@ -11,10 +11,15 @@ export const metadata: Metadata = { title: "Homepage" };
 export default async function AdminHomepagePage() {
   await requireAdmin("homepage:write");
   await connectDB();
-  const [slides, sections] = await Promise.all([
+  const [slides, sections, categoryDocs, categoryCounts] = await Promise.all([
     HeroSlide.find({}).sort({ order: 1 }).lean<IHeroSlide[]>(),
     HomepageSection.find({}).sort({ order: 1 }).lean<IHomepageSection[]>(),
+    Category.find({}).select("name image isActive").sort({ order: 1, name: 1 }).lean<ICategory[]>(),
+    Product.aggregate<{ _id: string; count: number }>([
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+    ]),
   ]);
+  const countMap = new Map(categoryCounts.map((entry) => [String(entry._id), entry.count]));
 
   return (
     <div>
@@ -43,6 +48,14 @@ export default async function AdminHomepagePage() {
           limit: section.limit,
           order: section.order,
           isActive: section.isActive,
+          categories: (section.categories ?? []).map(String),
+        }))}
+        categoryOptions={categoryDocs.map((category) => ({
+          _id: String(category._id),
+          name: category.name,
+          image: category.image ?? "",
+          isActive: category.isActive,
+          productCount: countMap.get(String(category._id)) ?? 0,
         }))}
       />
     </div>

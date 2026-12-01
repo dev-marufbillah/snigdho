@@ -46,7 +46,14 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   returnPolicy: "", metaTitle: "", metaDescription: "",
 };
 
-const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "One Size"];
+/** Presets are only a shortcut — any size the shop needs can be typed in. */
+const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "One Size"];
+const SIZE_GROUPS: { label: string; sizes: string[] }[] = [
+  { label: "Letter", sizes: ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] },
+  { label: "Numeric", sizes: ["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"] },
+  { label: "Kids / age", sizes: ["0-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"] },
+  { label: "Free", sizes: ["Free Size", "One Size"] },
+];
 
 export function ProductForm({
   initial,
@@ -63,6 +70,7 @@ export function ProductForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<"basics" | "variants" | "seo">("basics");
   const [newTag, setNewTag] = useState("");
+  const [newSize, setNewSize] = useState("");
   const [newColor, setNewColor] = useState({ name: "", hex: "#b08b62" });
 
   const isEdit = Boolean(initial._id);
@@ -73,6 +81,29 @@ export function ProductForm({
 
   function set<K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
+  }
+
+  function toggleSize(size: string) {
+    const active = form.sizes.includes(size);
+    const next = active ? form.sizes.filter((item) => item !== size) : [...form.sizes, size];
+    set("sizes", next);
+    // Keep the variant grid in step so stock is never lost for a removed size.
+    if (active) set("variants", form.variants.filter((variant) => variant.size !== size));
+  }
+
+  function addCustomSize() {
+    // Accept "S, M, 40" — splitting on commas saves a shop owner a lot of clicks.
+    const parts = newSize
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    const merged = [...form.sizes];
+    for (const part of parts) {
+      if (!merged.some((size) => size.toLowerCase() === part.toLowerCase())) merged.push(part);
+    }
+    set("sizes", merged);
+    setNewSize("");
   }
 
   /** Generate one variant row per size × colour combination. */
@@ -218,6 +249,14 @@ export function ProductForm({
                     <option key={category._id} value={category._id}>{category.name}</option>
                   ))}
                 </select>
+                <a
+                  href="/admin/categories"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-block text-[10.5px] text-brown hover:underline"
+                >
+                  + Add a new category (opens in a new tab)
+                </a>
               </AdminField>
               <AdminField label="Subcategory" hint={subcategories.length ? undefined : "No subcategories in this category"}>
                 <select
@@ -334,26 +373,99 @@ export function ProductForm({
         {tab === "variants" ? (
           <div className="space-y-4 border border-line bg-white/70 p-4">
             <div>
-              <p className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Sizes</p>
-              <div className="flex flex-wrap gap-1.5">
-                {[...new Set([...SIZE_PRESETS, ...form.sizes])].map((size) => {
-                  const active = form.sizes.includes(size);
-                  return (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() =>
-                        set("sizes", active ? form.sizes.filter((item) => item !== size) : [...form.sizes, size])
-                      }
-                      className={`border px-2.5 py-1 text-[11.5px] transition-colors ${
-                        active ? "border-ink bg-ink text-ivory" : "border-line hover:border-ink"
-                      }`}
-                    >
-                      {size}
-                    </button>
-                  );
-                })}
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">
+                  Sizes <span className="normal-case tracking-normal text-ink-soft">({form.sizes.length} selected)</span>
+                </p>
+                {form.sizes.length ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      set("sizes", []);
+                      set("variants", []);
+                    }}
+                    className="text-[10.5px] text-muted underline hover:text-ink"
+                  >
+                    Clear all
+                  </button>
+                ) : null}
               </div>
+
+              <div className="space-y-2">
+                {SIZE_GROUPS.map((group) => (
+                  <div key={group.label} className="flex flex-wrap items-center gap-1.5">
+                    <span className="w-16 shrink-0 text-[9.5px] uppercase tracking-[0.12em] text-muted/80">
+                      {group.label}
+                    </span>
+                    {[...new Set([...group.sizes, ...form.sizes.filter((size) => group.sizes.includes(size))])].map(
+                      (size) => {
+                        const active = form.sizes.includes(size);
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => toggleSize(size)}
+                            className={`border px-2.5 py-1 text-[11.5px] transition-colors ${
+                              active ? "border-ink bg-ink text-ivory" : "border-line hover:border-ink"
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Anything not in the presets lives here — 40, 42, 3XL, 5-6Y… */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
+                <input
+                  value={newSize}
+                  onChange={(event) => setNewSize(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addCustomSize();
+                    }
+                  }}
+                  placeholder="Add your own size — e.g. 40 or 3XL (comma = several)"
+                  className="min-w-[180px] flex-1 border border-line bg-white px-2 py-1 text-[11.5px] focus:border-brown focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomSize}
+                  className="flex items-center gap-1 border border-line px-2.5 py-1 text-[11px] hover:border-ink"
+                >
+                  <Plus size={11} /> Add size
+                </button>
+              </div>
+
+              {form.sizes.filter((size) => !SIZE_PRESETS.includes(size) && !["28","30","32","34","36","38","40","42","44","46"].includes(size)).length ? (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[9.5px] uppercase tracking-[0.12em] text-muted/80">Custom</span>
+                  {form.sizes
+                    .filter(
+                      (size) =>
+                        !SIZE_PRESETS.includes(size) &&
+                        !["28", "30", "32", "34", "36", "38", "40", "42", "44", "46"].includes(size) &&
+                        !["0-6M", "6-12M", "1-2Y", "3-4Y", "5-6Y", "7-8Y", "9-10Y"].includes(size),
+                    )
+                    .map((size) => (
+                      <span key={size} className="flex items-center gap-1 bg-ink px-2 py-1 text-[11.5px] text-ivory">
+                        {size}
+                        <button
+                          type="button"
+                          onClick={() => toggleSize(size)}
+                          aria-label={`Remove ${size}`}
+                          className="text-ivory/70 hover:text-ivory"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              ) : null}
             </div>
 
             <div>
