@@ -165,9 +165,9 @@ export function CategoryBrowserManager({
         <div className="space-y-3">
           {rows.map((row, index) => (
             <div key={row._id} className="border border-line bg-white/70">
-              <div className="flex flex-wrap items-start gap-4 p-4">
+              <div className="flex flex-col gap-4 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:p-4">
                 {/* Thumbnail */}
-                <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-beige">
+                <div className="relative h-24 w-20 shrink-0 self-start overflow-hidden bg-beige">
                   {row.image ? (
                     <Image src={row.image} alt="" fill sizes="80px" className="object-cover" />
                   ) : (
@@ -175,7 +175,7 @@ export function CategoryBrowserManager({
                   )}
                 </div>
 
-                <div className="min-w-56 flex-1">
+                <div className="min-w-0 flex-1 basis-full sm:basis-64">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <AdminField label="Name">
                       <input
@@ -220,8 +220,8 @@ export function CategoryBrowserManager({
                   </div>
                 </div>
 
-                {/* Order + save */}
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                {/* Order + save — sits inline on phones, to the right on desktop */}
+                <div className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -255,7 +255,7 @@ export function CategoryBrowserManager({
               </div>
 
               {/* Image uploader */}
-              <div className="border-t border-line bg-[#faf8f4] p-4">
+              <div className="border-t border-line bg-[#faf8f4] p-3 sm:p-4">
                 <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted">Category image</p>
                 <ImageUploader
                   images={row.image ? [row.image] : []}
@@ -332,7 +332,7 @@ export function CategoryBrowserManager({
                     <span className="flex h-full items-center justify-center text-[10px] text-muted">No image</span>
                   )}
                 </div>
-                <div className="min-w-56 flex-1">
+                <div className="min-w-0 flex-1 basis-full sm:basis-64">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <AdminField label="Name">
                       <input className={adminInput} value={row.name} onChange={(event) => patchCollection(row._id, { name: event.target.value })} />

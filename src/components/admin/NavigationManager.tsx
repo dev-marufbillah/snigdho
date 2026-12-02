@@ -151,7 +151,7 @@ export function NavigationManager({
                 <button type="button" onClick={() => setForm(item)} className="px-1.5 py-1 text-[10px] uppercase tracking-[0.1em] text-brown hover:underline">
                   Edit
                 </button>
-                <button type="button" onClick={() => setConfirm(item)} aria-label="Delete item" className="p-1 text-muted hover:text-red-700">
+                <button type="button" onClick={() => setConfirm(item)} aria-label="Delete item" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1">
                   <Trash2 size={12} />
                 </button>
               </div>

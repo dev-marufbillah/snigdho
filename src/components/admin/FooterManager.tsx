@@ -63,7 +63,7 @@ export function FooterManager({ initial }: { initial: FooterValues }) {
           <div className="grid gap-3 md:grid-cols-2">
             {form.columns.map((column, columnIndex) => (
               <div key={columnIndex} className="border border-line p-3">
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     className={adminInput}
                     value={column.title}

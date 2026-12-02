@@ -131,10 +131,10 @@ export function CouponManager({ coupons }: { coupons: CouponRow[] }) {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex justify-end gap-1">
-                      <button type="button" onClick={() => setForm(coupon)} aria-label="Edit coupon" className="p-1.5 text-muted hover:text-ink">
+                      <button type="button" onClick={() => setForm(coupon)} aria-label="Edit coupon" className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5">
                         <Pencil size={13} />
                       </button>
-                      <button type="button" onClick={() => setConfirm(coupon)} aria-label="Delete coupon" className="p-1.5 text-muted hover:text-red-700">
+                      <button type="button" onClick={() => setConfirm(coupon)} aria-label="Delete coupon" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1.5">
                         <Trash2 size={13} />
                       </button>
                     </div>

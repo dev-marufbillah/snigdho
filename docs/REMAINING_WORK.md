@@ -253,3 +253,20 @@ Found by sweeping all 21 admin routes at 360 / 390 / 768 px:
 | Modals | cramped at the edges | smaller outer padding on phones |
 
 Storefront re-swept at 360 / 390 / 430 px across 24 routes: 0 overflowing routes. Admin re-swept: 0.
+
+## Every admin page on a phone (2026-11-27)
+
+Deep pass over the inner screens (product form tabs, order detail, category browser,
+settings, shipping, footer, homepage builder, import, modals):
+
+| Where | Problem | Fix |
+| --- | --- | --- |
+| Category browser | thumbnail + 56-unit-wide field column + order/save column fought for space, fields got squashed | stacks on phones, side-by-side from `sm`; order/save become one inline row |
+| Order detail breadcrumb | the raw 24-char Mongo id pushed the avatar off screen | ids render as "detail", "Admin" hidden on phones, segments truncate |
+| Footer link rows | label + URL inputs in one row squeezed both | stacked on phones, row from `sm` |
+| Product colour picker | fixed `w-28` name field overflowed its row | full-width on phones |
+| Icon-only actions (edit / delete / move) across 9 admin files | 20-24px tap targets | 40px hit area on touch, unchanged on desktop |
+| Homepage hero rows | long headings clipped to one line | two lines, tighter leading |
+
+Result: **24 admin routes at 360 px → 0 overflowing pages, 0 over-wide elements**.
+Order detail verified with a real order (`SNG-2727687179`), then the test data was cleared.

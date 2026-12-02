@@ -131,7 +131,7 @@ export function BannersManager({ banners }: { banners: BannerRow[] }) {
                     <button type="button" onClick={() => toggle(banner)} aria-label="Toggle banner" className="p-1 text-muted hover:text-ink">
                       {banner.isActive ? <Eye size={12} /> : <EyeOff size={12} />}
                     </button>
-                    <button type="button" onClick={() => setConfirm(banner)} aria-label="Delete banner" className="p-1 text-muted hover:text-red-700">
+                    <button type="button" onClick={() => setConfirm(banner)} aria-label="Delete banner" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1">
                       <Trash2 size={12} />
                     </button>
                   </div>

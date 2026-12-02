@@ -171,18 +171,18 @@ export function ProductTable({
           <Link
             href={`/admin/products/${row._id}`}
             aria-label={`Edit ${row.name}`}
-            className="p-1.5 text-muted hover:text-ink"
+            className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5"
           >
             <Pencil size={13} />
           </Link>
-          <button type="button" onClick={() => duplicate(row)} aria-label="Duplicate" className="p-1.5 text-muted hover:text-ink">
+          <button type="button" onClick={() => duplicate(row)} aria-label="Duplicate" className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5">
             <Copy size={13} />
           </button>
           <Link
             href={`/product/${row.slug}`}
             target="_blank"
             aria-label="View on storefront"
-            className="p-1.5 text-muted hover:text-ink"
+            className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5"
           >
             <ExternalLink size={13} />
           </Link>
@@ -190,7 +190,7 @@ export function ProductTable({
             type="button"
             onClick={() => setConfirm({ id: row._id, name: row.name })}
             aria-label={`Delete ${row.name}`}
-            className="p-1.5 text-muted hover:text-red-700"
+            className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1.5"
           >
             <Trash2 size={13} />
           </button>

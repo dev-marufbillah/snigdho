@@ -206,19 +206,19 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
                           onClick={() => startCreate(category._id)}
                           title="Add subcategory"
                           aria-label="Add subcategory"
-                          className="p-1.5 text-muted hover:text-brown"
+                          className="-m-1 p-2.5 text-muted hover:text-brown sm:p-1.5"
                         >
                           <Plus size={13} />
                         </button>
                       ) : null}
-                      <button type="button" onClick={() => startEdit(category)} aria-label="Edit" className="p-1.5 text-muted hover:text-ink">
+                      <button type="button" onClick={() => startEdit(category)} aria-label="Edit" className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5">
                         <Pencil size={13} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirm(category)}
                         aria-label="Delete"
-                        className="p-1.5 text-muted hover:text-red-700"
+                        className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1.5"
                       >
                         <Trash2 size={13} />
                       </button>

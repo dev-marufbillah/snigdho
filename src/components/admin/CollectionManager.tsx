@@ -114,7 +114,7 @@ export function CollectionManager({ collections }: { collections: CollectionRow[
                     <button type="button" onClick={() => setForm(collection)} aria-label="Edit collection" className="p-1 text-muted hover:text-ink">
                       <Pencil size={12} />
                     </button>
-                    <button type="button" onClick={() => setConfirm(collection)} aria-label="Delete collection" className="p-1 text-muted hover:text-red-700">
+                    <button type="button" onClick={() => setConfirm(collection)} aria-label="Delete collection" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1">
                       <Trash2 size={12} />
                     </button>
                   </div>

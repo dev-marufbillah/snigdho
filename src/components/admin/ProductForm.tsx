@@ -572,14 +572,14 @@ export function ProductForm({
                     value={newColor.name}
                     onChange={(event) => setNewColor({ ...newColor, name: event.target.value })}
                     placeholder="Colour name"
-                    className="w-28 border border-line bg-white px-2 py-1 text-[11.5px] focus:border-brown focus:outline-none"
+                    className="w-full min-w-0 border border-line bg-white px-2 py-1 text-[11.5px] focus:border-brown focus:outline-none sm:w-28"
                   />
                   <input
                     type="color"
                     value={newColor.hex}
                     onChange={(event) => setNewColor({ ...newColor, hex: event.target.value })}
                     aria-label="Colour value"
-                    className="h-7 w-8 border border-line bg-white"
+                    className="h-8 w-9 shrink-0 border border-line bg-white sm:h-7 sm:w-8"
                   />
                   <button
                     type="button"

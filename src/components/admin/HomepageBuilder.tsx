@@ -273,7 +273,7 @@ export function HomepageBuilder({
                         <button type="button" onClick={() => toggleSlide(slide)} aria-label="Toggle visibility" className="p-1 text-muted hover:text-ink">
                           {slide.isActive ? <Eye size={12} /> : <EyeOff size={12} />}
                         </button>
-                        <button type="button" onClick={() => setDeleteSlide(slide)} aria-label="Delete slide" className="p-1 text-muted hover:text-red-700">
+                        <button type="button" onClick={() => setDeleteSlide(slide)} aria-label="Delete slide" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1">
                           <Trash2 size={12} />
                         </button>
                       </div>
@@ -342,7 +342,7 @@ export function HomepageBuilder({
                   <button type="button" onClick={() => setSectionForm(section)} className="px-1.5 py-1 text-[10px] uppercase tracking-[0.1em] text-brown hover:underline">
                     Edit
                   </button>
-                  <button type="button" onClick={() => setDeleteSection(section)} aria-label="Remove section" className="p-1 text-muted hover:text-red-700">
+                  <button type="button" onClick={() => setDeleteSection(section)} aria-label="Remove section" className="-m-1 p-2.5 text-muted hover:text-red-700 sm:m-0 sm:p-1">
                     <Trash2 size={12} />
                   </button>
                 </div>

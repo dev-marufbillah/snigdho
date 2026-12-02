@@ -205,16 +205,21 @@ function Breadcrumb({ pathname }: { pathname: string }) {
   const segments = pathname.split("/").filter(Boolean).slice(1);
   if (!segments.length) return <span className="font-serif text-lg">Dashboard</span>;
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px]">
-      <span className="text-muted">Admin</span>
-      {segments.map((segment, index) => (
-        <span key={`${segment}-${index}`} className="flex items-center gap-1.5">
-          <ChevronRight size={11} className="text-line" />
-          <span className={cn("capitalize", index === segments.length - 1 ? "text-ink" : "text-muted")}>
-            {segment.replace(/-/g, " ")}
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[12px]">
+      <span className="hidden text-muted sm:inline">Admin</span>
+      {segments.map((segment, index) => {
+        // A raw Mongo id in the breadcrumb eats the whole phone header — show "detail".
+        const isId = /^[a-f0-9]{24}$/i.test(segment);
+        const label = isId ? "detail" : segment.replace(/-/g, " ");
+        const last = index === segments.length - 1;
+        if (isId && segments.length > 2) return null;
+        return (
+          <span key={`${segment}-${index}`} className="flex min-w-0 items-center gap-1.5">
+            <ChevronRight size={11} className="shrink-0 text-line" />
+            <span className={cn("truncate capitalize", last ? "text-ink" : "text-muted")}>{label}</span>
           </span>
-        </span>
-      ))}
+        );
+      })}
     </nav>
   );
 }
