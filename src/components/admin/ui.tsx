@@ -15,12 +15,12 @@ export function AdminPageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-serif text-[1.6rem] leading-tight text-ink">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-[12.5px] text-muted">{description}</p> : null}
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
+      <div className="min-w-0">
+        <h1 className="font-serif text-[1.4rem] leading-tight text-ink sm:text-[1.6rem]">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-[12px] leading-snug text-muted sm:text-[12.5px]">{description}</p> : null}
       </div>
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
@@ -78,13 +78,13 @@ export function StatCard({
     danger: "text-red-700",
   };
   return (
-    <div className="border border-line bg-white/70 p-4">
-      <div className="flex items-start justify-between">
-        <p className="text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted">{label}</p>
-        {icon ? <span className="text-muted/70">{icon}</span> : null}
+    <div className="min-w-0 border border-line bg-white/70 p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[9.5px] font-medium uppercase leading-tight tracking-[0.14em] text-muted sm:text-[10.5px] sm:tracking-[0.16em]">{label}</p>
+        {icon ? <span className="shrink-0 text-muted/70">{icon}</span> : null}
       </div>
-      <p className={cn("mt-2 font-serif text-[1.7rem] leading-none", tones[tone])}>{value}</p>
-      {hint ? <p className="mt-1.5 text-[11px] text-muted">{hint}</p> : null}
+      <p className={cn("mt-2 truncate font-serif text-[1.35rem] leading-none sm:text-[1.7rem]", tones[tone])}>{value}</p>
+      {hint ? <p className="mt-1.5 line-clamp-2 text-[10px] leading-snug text-muted sm:text-[11px]">{hint}</p> : null}
     </div>
   );
 }
@@ -152,7 +152,7 @@ export function Modal({
   if (!open) return null;
   const widths = { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl" };
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-ink/45 p-4 py-10">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-ink/45 p-3 py-6 sm:p-4 sm:py-10">
       <div
         role="dialog"
         aria-modal="true"

@@ -99,7 +99,7 @@ export function PagesManager({ pages }: { pages: PageRow[] }) {
         </button>
       </div>
 
-      <div className="border border-line bg-white/70">
+      <div className="overflow-x-auto border border-line bg-white/70">
         <table className="w-full min-w-[680px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">

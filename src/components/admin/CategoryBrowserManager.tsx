@@ -279,7 +279,7 @@ export function CategoryBrowserManager({
       ) : null}
 
       {tab === "subcategories" ? (
-        <div className="border border-line bg-white/70">
+        <div className="overflow-x-auto border border-line bg-white/70">
           <table className="w-full min-w-[520px] text-left">
             <thead>
               <tr className="border-b border-line bg-[#faf8f4]">

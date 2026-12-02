@@ -240,3 +240,16 @@ Verified: `/men` and `/women` 200 at 1440/390 px with 0 overflow; `/categories/b
   the `/categories/...` links stored on the nav item.
 - Fixed: menu tiles showed "0 pieces" because the count aggregation matched `isActive` on
   products, which use `status`. Now counts published products.
+
+## Admin panel on phones (2026-11-27)
+
+Found by sweeping all 21 admin routes at 360 / 390 / 768 px:
+
+| Page | Symptom | Fix |
+| --- | --- | --- |
+| Categories, Coupons, Pages, Admin Users, Category browser | `min-w-[…]` tables had **no scroll wrapper**, so the whole page scrolled sideways (447 px of overflow at 390) | each table now sits in `overflow-x-auto`, so only the table scrolls |
+| Dashboard | stat cards forced full-width (8 cards = very long scroll) | `grid-cols-2` from the smallest screen, tighter type; long values truncate, hints clamp to two lines |
+| Every page header | title + action button wrapped awkwardly | header stacks with tighter type on small screens |
+| Modals | cramped at the edges | smaller outer padding on phones |
+
+Storefront re-swept at 360 / 390 / 430 px across 24 routes: 0 overflowing routes. Admin re-swept: 0.
