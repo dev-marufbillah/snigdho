@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminField, adminInput, ConfirmDialog, Modal } from "@/components/admin/ui";
+import { AdminField, adminInput, ConfirmDialog, MobileList, Modal } from "@/components/admin/ui";
 import { roleLabel, ROLE_PERMISSIONS } from "@/lib/permissions";
 import { formatDate, cn } from "@/lib/utils";
 
@@ -113,7 +113,62 @@ export function AdminUsersManager({
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-line bg-white/70">
+      <div className="border border-line bg-white/70 p-0 sm:p-0">
+        <MobileList
+          items={admins}
+          primary={(admin: AdminUserRow) => (
+            <div className="min-w-0">
+              <p className="truncate text-[12.5px] font-medium">
+                {admin.name}
+                {admin._id === currentUserId ? " (you)" : ""}
+              </p>
+              <p className="truncate text-[10.5px] text-muted">{admin.email}</p>
+            </div>
+          )}
+          actions={(admin: AdminUserRow) =>
+            admin._id !== currentUserId ? (
+              <button type="button" onClick={() => setConfirm(admin)} aria-label="Remove admin" className="-m-1 p-2.5 text-muted hover:text-red-700">
+                <Trash2 size={15} />
+              </button>
+            ) : null
+          }
+          fields={(admin: AdminUserRow) => [
+            {
+              label: "Role",
+              value: (
+                <select
+                  value={admin.role}
+                  onChange={(event) => updateRole(admin, event.target.value)}
+                  disabled={admin._id === currentUserId}
+                  aria-label={`Role for ${admin.name}`}
+                  className="border border-line bg-white px-2 py-1 text-[11.5px] focus:border-brown focus:outline-none disabled:opacity-60"
+                >
+                  {ROLES.map((role) => (
+                    <option key={role} value={role}>{roleLabel(role)}</option>
+                  ))}
+                </select>
+              ),
+            },
+            {
+              label: "Status",
+              value: (
+                <button
+                  type="button"
+                  onClick={() => toggleActive(admin)}
+                  disabled={admin._id === currentUserId}
+                  className={cn(
+                    "px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] disabled:opacity-60",
+                    admin.isActive ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800",
+                  )}
+                >
+                  {admin.isActive ? "Active" : "Disabled"}
+                </button>
+              ),
+            },
+            { label: "Last login", value: <span className="text-[11px] text-muted">{admin.lastLoginAt ? formatDate(admin.lastLoginAt) : "Never"}</span> },
+          ]}
+        />
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[760px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">
@@ -176,6 +231,7 @@ export function AdminUsersManager({
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="mt-4 border border-line bg-white/60 p-4">

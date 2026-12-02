@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminField, adminInput, AdminToggle, ConfirmDialog, Modal } from "@/components/admin/ui";
+import { AdminField, adminInput, AdminToggle, ConfirmDialog, MobileList, Modal } from "@/components/admin/ui";
 import { slugify, cn } from "@/lib/utils";
 
 export interface PageRow {
@@ -99,7 +99,51 @@ export function PagesManager({ pages }: { pages: PageRow[] }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-line bg-white/70">
+      <div className="border border-line bg-white/70">
+        <MobileList
+          items={pages}
+          primary={(page: PageRow) => (
+            <div className="min-w-0">
+              <p className="truncate text-[12.5px] font-medium">{page.title}</p>
+              <p className="truncate text-[10.5px] text-muted">/{page.slug}</p>
+            </div>
+          )}
+          actions={(page: PageRow) => (
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setForm(page)} aria-label="Edit page" className="-m-1 p-2.5 text-muted hover:text-ink">
+                <Pencil size={15} />
+              </button>
+              <button type="button" onClick={() => setConfirm(page)} aria-label="Delete page" className="-m-1 p-2.5 text-muted hover:text-red-700">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          )}
+          fields={(page: PageRow) => [
+            {
+              label: "URL",
+              value: (
+                <a
+                  href={KNOWN_ROUTES[page.slug] ?? `/p/${page.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-[11px] text-brown hover:underline"
+                >
+                  {KNOWN_ROUTES[page.slug] ?? `/p/${page.slug}`} <ExternalLink size={10} />
+                </a>
+              ),
+            },
+            {
+              label: "Status",
+              value: (
+                <span className={cn("px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]", page.isPublished ? "bg-emerald-50 text-emerald-800" : "bg-beige text-ink-soft")}>
+                  {page.isPublished ? "Published" : "Draft"}
+                </span>
+              ),
+            },
+            { label: "SEO title", value: <span className="text-[11px] text-muted">{page.metaTitle || "—"}</span> },
+          ]}
+        />
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[680px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">
@@ -149,6 +193,7 @@ export function PagesManager({ pages }: { pages: PageRow[] }) {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?._id ? "Edit page" : "New page"} size="lg">

@@ -731,8 +731,8 @@ export function ProductForm({
       </div>
 
       {/* Sidebar */}
-      <aside className="space-y-4">
-        <div className="border border-line bg-white/70 p-4">
+      <aside className="flex flex-col gap-4 xl:block xl:space-y-4">
+        <div className="order-first border border-line bg-white/70 p-4 xl:order-none">
           <p className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Publish</p>
           <div className="flex items-center justify-between border-b border-line pb-2">
             <span className="text-[12px] text-ink-soft">Status</span>
@@ -807,6 +807,29 @@ export function ProductForm({
           </p>
         </div>
       </aside>
+
+      {/* Phone action bar — the form is ~4700px tall, so keep save reachable */}
+      <div className="sticky bottom-0 z-30 -mx-4 mt-1 border-t border-line bg-ivory/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => save(true)}
+            disabled={saving}
+            className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-[11.5px] uppercase tracking-[0.12em] text-ivory hover:bg-brown-dark disabled:opacity-60"
+          >
+            {saving ? <Loader2 size={13} className="animate-spin" /> : null}
+            {isEdit ? "Save & publish" : "Publish"}
+          </button>
+          <button
+            type="button"
+            onClick={() => save(false)}
+            disabled={saving}
+            className="flex h-10 items-center justify-center border border-line px-3.5 text-[11px] uppercase tracking-[0.12em] text-ink-soft hover:border-ink disabled:opacity-60"
+          >
+            Draft
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

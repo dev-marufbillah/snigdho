@@ -270,3 +270,26 @@ settings, shipping, footer, homepage builder, import, modals):
 
 Result: **24 admin routes at 360 px → 0 overflowing pages, 0 over-wide elements**.
 Order detail verified with a real order (`SNG-2727687179`), then the test data was cleared.
+
+## Second mobile sweep — tables get real phone layouts (2026-11-27)
+
+The first pass fixed *overflow*. This pass fixed *usability*: several admin lists were
+"responsive" only in the sense that they scrolled sideways, so on a 390 px phone you saw
+2 of 6–8 columns and had to drag the table to read a phone number.
+
+| Where | Problem | Fix |
+| --- | --- | --- |
+| Every shared `DataTable` page (products, orders, customers, reviews, testimonials, newsletter, activity logs) | 680 px-wide table scrolled sideways on phones | phones now render one stacked card per record — name/photo on top, every other column as a label→value line, row actions top-right; real table returns from `sm` up |
+| Categories | 820 px table, 8 columns | stacked cards with section / slug / products / active / in-nav as label rows + 40 px edit, add-subcategory, delete |
+| Coupons | 760 px table | stacked cards (discount, min order, usage, expiry, status) |
+| Pages (CMS) | 680 px table | stacked cards (URL, status, SEO title) |
+| Admin users & roles | 760 px table, role `<select>` inside a scrolling table | stacked cards, role select and status button usable with a thumb |
+| Category browser → Subcategories tab | 520 px table | stacked cards (parent, slug, status) |
+| Product form (edit + new) | 4 700 px tall; **Save & publish sat at the very bottom**, past every field | Publish card moved to the *top* of the form on phones (restored to the right-hand rail on desktop) **plus** a sticky bottom bar with Save & publish / Draft that follows you down the page |
+| Product page → "You may also like" | a category with a single product produced an empty "More pieces coming soon" block | related products now top up from the rest of the catalogue, so the rail is never blank |
+
+Storefront re-checked with a signed-in session: `/account`, `/account/orders`,
+`/account/addresses`, `/wishlist`, `/cart` (with an item), `/checkout` — 0 overflow,
+0 narrow inputs at 390 px.
+
+Result: 12 admin list routes × 360 px and 390 px → **0 overflow, 0 sideways-only tables**.

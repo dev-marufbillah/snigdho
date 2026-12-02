@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { AdminField, adminInput, AdminToggle } from "@/components/admin/ui";
+import { AdminField, adminInput, AdminToggle, MobileList } from "@/components/admin/ui";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { cn } from "@/lib/utils";
 
@@ -132,6 +132,8 @@ export function CategoryBrowserManager({
       toast.error("Could not save the new order.");
     }
   }
+
+  type SubcategoryRow = (typeof rows)[number]["children"][number] & { parentName: string };
 
   const subcategories = rows.flatMap((row) =>
     row.children.map((child) => ({ ...child, parentName: row.name })),
@@ -279,7 +281,29 @@ export function CategoryBrowserManager({
       ) : null}
 
       {tab === "subcategories" ? (
-        <div className="overflow-x-auto border border-line bg-white/70">
+        <div className="border border-line bg-white/70">
+          <MobileList
+            items={subcategories}
+            primary={(child: SubcategoryRow) => <p className="truncate text-[12.5px]">{child.name}</p>}
+            fields={(child: SubcategoryRow) => [
+              { label: "Parent", value: <span className="text-[11.5px] text-muted">{child.parentName}</span> },
+              { label: "Slug", value: <span className="text-[11px] text-muted">{child.slug}</span> },
+              {
+                label: "Status",
+                value: (
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]",
+                      child.isActive ? "bg-emerald-50 text-emerald-800" : "bg-beige text-ink-soft",
+                    )}
+                  >
+                    {child.isActive ? "Visible" : "Hidden"}
+                  </span>
+                ),
+              },
+            ]}
+          />
+          <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[520px] text-left">
             <thead>
               <tr className="border-b border-line bg-[#faf8f4]">
@@ -317,6 +341,7 @@ export function CategoryBrowserManager({
               ) : null}
             </tbody>
           </table>
+          </div>
         </div>
       ) : null}
 

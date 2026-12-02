@@ -133,6 +133,53 @@ export function AdminTable({
   );
 }
 
+/* ────────────────────────────── Mobile card list ────────────────────────────── */
+export interface MobileField {
+  label: string;
+  value: ReactNode;
+}
+
+/**
+ * Phones get one stacked card per record instead of a 6–8 column table that has
+ * to be dragged sideways. Desktop keeps the real table (`hidden sm:block`).
+ * Pass `mobileFields` alongside any hand-written `<table>`.
+ */
+export function MobileList<T extends { _id?: string }>({
+  items,
+  primary,
+  fields,
+  actions,
+  className,
+}: {
+  items: readonly T[];
+  primary: (row: T) => ReactNode;
+  fields: (row: T) => MobileField[];
+  actions?: (row: T) => ReactNode;
+  className?: string;
+}) {
+  if (!items.length) return null;
+  return (
+    <ul className={cn("divide-y divide-line/60 border-y border-line/60 bg-white/70 sm:hidden", className)}>
+      {items.map((row, index) => (
+        <li key={row._id ?? index} className="p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">{primary(row)}</div>
+            {actions ? <div className="shrink-0 text-right">{actions(row)}</div> : null}
+          </div>
+          <dl className="mt-2 space-y-1">
+            {fields(row).map((field) => (
+              <div key={field.label} className="flex items-baseline justify-between gap-3">
+                <dt className="shrink-0 text-[9.5px] uppercase tracking-[0.14em] text-muted">{field.label}</dt>
+                <dd className="min-w-0 truncate text-right">{field.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ────────────────────────────── Modal ────────────────────────────── */
 export function Modal({
   open,

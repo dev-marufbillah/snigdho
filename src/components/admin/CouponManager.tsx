@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminField, adminInput, AdminToggle, ConfirmDialog, Modal } from "@/components/admin/ui";
+import { AdminField, adminInput, AdminToggle, ConfirmDialog, MobileList, Modal } from "@/components/admin/ui";
 import { formatBDT, formatDate, cn } from "@/lib/utils";
 
 export interface CouponRow {
@@ -91,7 +91,49 @@ export function CouponManager({ coupons }: { coupons: CouponRow[] }) {
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-line bg-white/70">
+      <div className="border border-line bg-white/70">
+        <MobileList
+          items={coupons}
+          primary={(coupon: CouponRow) => (
+            <div className="min-w-0">
+              <p className="truncate font-mono text-[12px] font-medium">{coupon.code}</p>
+              <p className="truncate text-[10.5px] text-muted">{coupon.description}</p>
+            </div>
+          )}
+          actions={(coupon: CouponRow) => (
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => setForm(coupon)} aria-label="Edit coupon" className="-m-1 p-2.5 text-muted hover:text-ink">
+                <Pencil size={15} />
+              </button>
+              <button type="button" onClick={() => setConfirm(coupon)} aria-label="Delete coupon" className="-m-1 p-2.5 text-muted hover:text-red-700">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          )}
+          fields={(coupon: CouponRow) => [
+            {
+              label: "Discount",
+              value: (
+                <span className="text-[12px]">
+                  {coupon.type === "percentage" ? `${coupon.value}%` : formatBDT(coupon.value)}
+                  {coupon.maxDiscount ? <span className="block text-[10px] text-muted">max {formatBDT(coupon.maxDiscount)}</span> : null}
+                </span>
+              ),
+            },
+            { label: "Min order", value: <span className="text-[12px]">{formatBDT(coupon.minOrderAmount)}</span> },
+            { label: "Usage", value: <span className="text-[11.5px]">{coupon.usedCount}{coupon.usageLimit ? ` / ${coupon.usageLimit}` : ""}</span> },
+            { label: "Expires", value: <span className="text-[11.5px] text-muted">{coupon.expiresAt ? formatDate(coupon.expiresAt) : "No expiry"}</span> },
+            {
+              label: "Status",
+              value: (
+                <span className={cn("px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]", coupon.isActive ? "bg-emerald-50 text-emerald-800" : "bg-beige text-ink-soft")}>
+                  {coupon.isActive ? "Active" : "Off"}
+                </span>
+              ),
+            },
+          ]}
+        />
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[760px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">
@@ -144,6 +186,7 @@ export function CouponManager({ coupons }: { coupons: CouponRow[] }) {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <Modal open={Boolean(form)} onClose={() => setForm(null)} title={form?._id ? "Edit coupon" : "New coupon"}>

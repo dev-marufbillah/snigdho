@@ -250,11 +250,27 @@ async function getRelatedProducts_uncached(
     _id: { $ne: new mongoose.Types.ObjectId(productId) },
   };
   if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) filter.category = categoryId;
-  const products = await Product.find(filter)
+  const inCategory = await Product.find(filter)
     .populate("category", "name")
     .sort({ soldCount: -1, createdAt: -1 })
     .limit(limit)
     .lean<LeanProduct[]>();
+
+  // A category with one product used to render an empty "You may also like" block.
+  // Fall back to the rest of the catalogue so the rail is never blank.
+  let products = inCategory;
+  if (products.length < limit) {
+    const seen = new Set(products.map((p) => String(p._id)));
+    const filler = await Product.find({
+      status: "published",
+      _id: { $ne: new mongoose.Types.ObjectId(productId) },
+    })
+      .populate("category", "name")
+      .sort({ isFeatured: -1, soldCount: -1, createdAt: -1 })
+      .limit(limit * 3)
+      .lean<LeanProduct[]>();
+    products = [...products, ...filler.filter((p) => !seen.has(String(p._id)))].slice(0, limit);
+  }
   return products.map((p) => toCard(p, typeof p.category === "object" ? p.category?.name : undefined));
 }
 

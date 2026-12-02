@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminField, adminInput, AdminToggle, ConfirmDialog, Modal } from "@/components/admin/ui";
+import { AdminField, adminInput, AdminToggle, ConfirmDialog, MobileList, Modal } from "@/components/admin/ui";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { slugify, cn } from "@/lib/utils";
 
@@ -46,6 +46,8 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
   const [busy, setBusy] = useState(false);
 
   const roots = categories.filter((category) => !category.parent);
+  // Roots followed by their subcategories, in the same order the table shows them.
+  const ordered = roots.flatMap((root) => [root, ...categories.filter((category) => category.parent === root._id)]);
 
   function startCreate(parentId = "") {
     setEditing(null);
@@ -136,7 +138,80 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
         </button>
       </div>
 
-      <div className="overflow-x-auto border border-line bg-white/70">
+      <div className="border border-line bg-white/70">
+        <MobileList
+          items={ordered}
+          primary={(category: AdminCategory) => (
+            <div className={cn("flex min-w-0 items-center gap-2", category.parent && "pl-4")}>
+              {category.parent ? <span className="text-line">↳</span> : null}
+              <span className="truncate text-[12.5px]">{category.name}</span>
+            </div>
+          )}
+          actions={(category: AdminCategory) => (
+            <div className="flex items-center gap-1">
+              {!category.parent ? (
+                <button
+                  type="button"
+                  onClick={() => startCreate(category._id)}
+                  title="Add subcategory"
+                  aria-label="Add subcategory"
+                  className="-m-1 p-2.5 text-muted hover:text-brown"
+                >
+                  <Plus size={15} />
+                </button>
+              ) : null}
+              <button type="button" onClick={() => startEdit(category)} aria-label="Edit" className="-m-1 p-2.5 text-muted hover:text-ink">
+                <Pencil size={15} />
+              </button>
+              <button type="button" onClick={() => setConfirm(category)} aria-label="Delete" className="-m-1 p-2.5 text-muted hover:text-red-700">
+                <Trash2 size={15} />
+              </button>
+            </div>
+          )}
+          fields={(category: AdminCategory) => [
+            {
+              label: "Section",
+              value: (
+                <span className={cn("px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]", SECTION_TONE[category.section] ?? SECTION_TONE.both)}>
+                  {SECTION_LABEL[category.section] ?? "Both"}
+                </span>
+              ),
+            },
+            { label: "Slug", value: <span className="text-[11.5px] text-muted">/{category.slug}</span> },
+            { label: "Products", value: <span className="text-[12px]">{category.productCount}</span> },
+            {
+              label: "Active",
+              value: (
+                <button
+                  type="button"
+                  onClick={() => toggle(category, "isActive")}
+                  className={cn(
+                    "px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]",
+                    category.isActive ? "bg-emerald-50 text-emerald-800" : "bg-beige text-ink-soft",
+                  )}
+                >
+                  {category.isActive ? "Active" : "Hidden"}
+                </button>
+              ),
+            },
+            {
+              label: "In nav",
+              value: (
+                <button
+                  type="button"
+                  onClick={() => toggle(category, "showInNav")}
+                  className={cn(
+                    "px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em]",
+                    category.showInNav ? "bg-beige text-ink-soft" : "bg-line/60 text-muted",
+                  )}
+                >
+                  {category.showInNav ? "Yes" : "No"}
+                </button>
+              ),
+            },
+          ]}
+        />
+        <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[820px] text-left">
           <thead>
             <tr className="border-b border-line bg-[#faf8f4]">
@@ -229,6 +304,7 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <Modal

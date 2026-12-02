@@ -112,8 +112,38 @@ export function DataTable<T extends { _id: string }>({
         </div>
       ) : items.length === 0 ? (
         <p className="px-4 py-16 text-center text-[12.5px] text-muted">{emptyMessage}</p>
-      ) : (
-        <div className="overflow-x-auto">
+      ) : items.length === 0 ? null : (
+        <>
+        {/* Phones: one stacked card per row — a sideways-scrolling 8-column
+            table hides half the data, so each field becomes a label/value line. */}
+        <ul className="divide-y divide-line/60 sm:hidden">
+          {items.map((row) => {
+            const [primary, ...rest] = columns;
+            const trailing = rest.filter((column) => column.header === "");
+            const fields = rest.filter((column) => column.header !== "");
+            return (
+              <li key={row._id} className="p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">{primary.cell(row)}</div>
+                  {trailing.length ? (
+                    <div className="shrink-0 text-right text-[10.5px]">{trailing.map((column) => column.cell(row))}</div>
+                  ) : null}
+                </div>
+                {fields.length ? (
+                  <dl className="mt-2 space-y-1">
+                    {fields.map((column) => (
+                      <div key={column.header} className="flex items-baseline justify-between gap-3">
+                        <dt className="shrink-0 text-[9.5px] uppercase tracking-[0.14em] text-muted">{column.header}</dt>
+                        <dd className="min-w-0 truncate text-right">{column.cell(row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[680px] border-collapse text-left">
             <thead>
               <tr className="border-b border-line bg-[#faf8f4]">
@@ -144,6 +174,7 @@ export function DataTable<T extends { _id: string }>({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {totalPages > 1 ? (
