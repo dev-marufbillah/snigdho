@@ -121,6 +121,7 @@ export function TestimonialsManager() {
     },
     {
       header: "Quote",
+      mobileBlock: true,
       cell: (row) => <p className="max-w-md text-[12px] leading-relaxed text-ink-soft">{row.quote}</p>,
     },
     {

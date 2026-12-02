@@ -9,6 +9,8 @@ export interface Column<T> {
   header: string;
   cell: (row: T) => ReactNode;
   className?: string;
+  /** On phones, render this column as a full-width block instead of a label→value line. */
+  mobileBlock?: boolean;
 }
 
 /**
@@ -120,7 +122,8 @@ export function DataTable<T extends { _id: string }>({
           {items.map((row) => {
             const [primary, ...rest] = columns;
             const trailing = rest.filter((column) => column.header === "");
-            const fields = rest.filter((column) => column.header !== "");
+            const blocks = rest.filter((column) => column.header !== "" && column.mobileBlock);
+            const fields = rest.filter((column) => column.header !== "" && !column.mobileBlock);
             return (
               <li key={row._id} className="p-3">
                 <div className="flex items-start justify-between gap-3">
@@ -129,12 +132,18 @@ export function DataTable<T extends { _id: string }>({
                     <div className="shrink-0 text-right text-[10.5px]">{trailing.map((column) => column.cell(row))}</div>
                   ) : null}
                 </div>
+                {blocks.map((column) => (
+                  <div key={column.header} className="mt-2">
+                    <p className="text-[9.5px] uppercase tracking-[0.14em] text-muted">{column.header}</p>
+                    <div className="mt-0.5 break-words text-left">{column.cell(row)}</div>
+                  </div>
+                ))}
                 {fields.length ? (
                   <dl className="mt-2 space-y-1">
                     {fields.map((column) => (
                       <div key={column.header} className="flex items-baseline justify-between gap-3">
                         <dt className="shrink-0 text-[9.5px] uppercase tracking-[0.14em] text-muted">{column.header}</dt>
-                        <dd className="min-w-0 truncate text-right">{column.cell(row)}</dd>
+                        <dd className="min-w-0 break-words text-right">{column.cell(row)}</dd>
                       </div>
                     ))}
                   </dl>

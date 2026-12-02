@@ -170,7 +170,7 @@ export function MobileList<T extends { _id?: string }>({
             {fields(row).map((field) => (
               <div key={field.label} className="flex items-baseline justify-between gap-3">
                 <dt className="shrink-0 text-[9.5px] uppercase tracking-[0.14em] text-muted">{field.label}</dt>
-                <dd className="min-w-0 truncate text-right">{field.value}</dd>
+                <dd className="min-w-0 break-words text-right">{field.value}</dd>
               </div>
             ))}
           </dl>

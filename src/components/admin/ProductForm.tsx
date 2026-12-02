@@ -220,7 +220,7 @@ export function ProductForm({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
-      <div className="space-y-4">
+      <div className="order-2 space-y-4 xl:order-none">
         {/* Tabs */}
         <div className="flex gap-1 border-b border-line">
           {([
@@ -731,8 +731,11 @@ export function ProductForm({
       </div>
 
       {/* Sidebar */}
-      <aside className="flex flex-col gap-4 xl:block xl:space-y-4">
-        <div className="order-first border border-line bg-white/70 p-4 xl:order-none">
+      {/* On phones the aside dissolves (display: contents) so the Publish card can
+          sit directly under the title and the form itself comes next; desktop
+          keeps it as the right-hand rail. */}
+      <aside className="contents xl:block xl:space-y-4">
+        <div className="order-1 border border-line bg-white/70 p-4 xl:order-none">
           <p className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Publish</p>
           <div className="flex items-center justify-between border-b border-line pb-2">
             <span className="text-[12px] text-ink-soft">Status</span>
@@ -744,7 +747,7 @@ export function ProductForm({
               {form.status}
             </span>
           </div>
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 hidden gap-2 xl:grid">
             <button
               type="button"
               onClick={() => save(true)}
@@ -772,14 +775,14 @@ export function ProductForm({
           </div>
         </div>
 
-        <div className="border border-line bg-white/70 p-4">
+        <div className="order-3 border border-line bg-white/70 p-4 xl:order-none">
           <p className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Merchandising</p>
           <AdminToggle checked={form.isFeatured} onChange={(value) => set("isFeatured", value)} label="Featured" />
           <AdminToggle checked={form.isNewArrival} onChange={(value) => set("isNewArrival", value)} label="New arrival" />
           <AdminToggle checked={form.isBestSeller} onChange={(value) => set("isBestSeller", value)} label="Best seller" />
         </div>
 
-        <div className="border border-line bg-white/70 p-4">
+        <div className="order-4 border border-line bg-white/70 p-4 xl:order-none">
           <p className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted">Inventory</p>
           <AdminField label="Low stock threshold">
             <input
@@ -809,7 +812,7 @@ export function ProductForm({
       </aside>
 
       {/* Phone action bar — the form is ~4700px tall, so keep save reachable */}
-      <div className="sticky bottom-0 z-30 -mx-4 mt-1 border-t border-line bg-ivory/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">
+      <div className="sticky bottom-0 z-30 order-last -mx-4 mt-1 border-t border-line bg-ivory/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 xl:hidden">
         <div className="flex items-center gap-2">
           <button
             type="button"
