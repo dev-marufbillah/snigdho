@@ -293,3 +293,8 @@ Storefront re-checked with a signed-in session: `/account`, `/account/orders`,
 0 narrow inputs at 390 px.
 
 Result: 12 admin list routes × 360 px and 390 px → **0 overflow, 0 sideways-only tables**.
+
+Live verification of the second sweep (`cba416b` → production): **21 admin routes × 360 px and
+390 px on https://snigdho-eight.vercel.app → 0 overflowing routes, 0 sideways-only tables**,
+login state confirmed on every route (the first run accidentally measured the login page —
+wait for `!pathname.startsWith("/admin/login")` before measuring).
