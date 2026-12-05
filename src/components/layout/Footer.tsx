@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { Facebook, Instagram, Youtube } from "lucide-react";
+import { TikTokIcon } from "@/components/shared/SocialIcons";
 import { Logo } from "@/components/shared/Logo";
 import { NewsletterForm } from "@/components/homepage/NewsletterForm";
 import type { FooterData } from "@/types";
 
-const socialIcon: Record<string, typeof Facebook> = {
+/**
+ * Platform → icon. `tiktok` used to point at `Instagram`, so a TikTok link showed
+ * Instagram's camera and two socials looked identical.
+ */
+const socialIcon: Record<string, typeof Facebook | typeof TikTokIcon> = {
   facebook: Facebook,
   instagram: Instagram,
   youtube: Youtube,
-  tiktok: Instagram,
+  tiktok: TikTokIcon,
 };
 
 export function Footer({ data }: { data: FooterData | null }) {

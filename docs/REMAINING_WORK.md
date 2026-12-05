@@ -476,3 +476,14 @@ touch or hover, and to rise nicely from the bottom edge.
 Verified at 390px: at rest every card reads `opacity 0, translateY(47.75px)`; tapping one
 card gives `opacity 1, translateY(0)` on that card only; an outside tap returns it to rest;
 tapping the card still opens the product. Desktop hover still shows the bar; e2e 76/0.
+
+## Footer socials: real TikTok mark (2026-11-27)
+
+`socialIcon` in `Footer.tsx` mapped `tiktok` to the **Instagram** icon as a placeholder, so
+a TikTok link showed Instagram's camera and the footer read as "facebook / instagram /
+youtube / instagram". Added `components/shared/SocialIcons.tsx` with a proper TikTok glyph
+(24px grid, `currentColor`, 1.5 stroke so it matches the Lucide marks beside it) and mapped
+`tiktok` to it.
+
+Verified on `/` at 1366px: four distinct icons, `aria-label="tiktok"` link now renders one
+TikTok path; e2e 76 · 0.
