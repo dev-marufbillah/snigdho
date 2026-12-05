@@ -365,3 +365,24 @@ Verified: 10 storefront routes × 360/390 px → 0 overflow, header controls rea
 `Open menu · Search products · Account menu · Open cart`; menu opens with
 `Notifications · My profile · My orders · Track order · Wishlist · Saved addresses · Sign out`;
 e2e 76 pass · 0 fail; test orders wiped to 0.
+
+## Header order and icon positions, third pass (2026-11-27)
+
+**Menu order** (desktop nav + mobile drawer + fallback lists + `scripts/seed.ts` +
+live `navitems` rows):
+`Home · Shop · Men's Fashion · Women's Fashion · Collections · About · Contact`
+
+The two shop labels are long, so the primary nav got `whitespace-nowrap`,
+`gap-4 xl:gap-7` — the row stays a single line at 1024 / 1280 / 1440 px instead of
+wrapping "Men's Fashion" onto two lines.
+
+**Phone icon row** — bag and account swapped:
+`☰ · logo · 🔍 · 🛍 · 👤` (desktop is unchanged: 🔍 👤 🛍).
+The swap is CSS-only (`order-1` / `order-2` with `sm:order-none`), so both icons keep
+their own markup, badge and dropdown. Tapping the last icon opens the account menu
+with Notifications first.
+
+Verified at 360/390 px: icon order `Search → Cart → Account`, 0 overflow, account menu
+opens with "Notifications"; desktop nav order on /shop, /men and /women all read
+Home · Shop · Men's Fashion · Women's Fashion · Collections · About · Contact;
+e2e 76 pass · 0 fail; test orders wiped to 0.

@@ -237,7 +237,9 @@ export function Header({
 
             {/* Center: nav */}
             {/* Centre nav sits over the ivory half of the hero, not over the photo. */}
-            <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-8 pr-[9vw] lg:flex">
+            {/* Labels like "Women's Fashion" used to wrap to two lines and push the row
+                taller — keep them on one line and let the gap shrink instead. */}
+            <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-4 pr-[9vw] lg:flex xl:gap-7">
               {nav.map((item) => (
                 <div
                   key={item.label}
@@ -249,7 +251,7 @@ export function Header({
                     href={item.url}
                     data-active={isActive(item.url)}
                     className={cn(
-                      "link-underline flex items-center gap-1 py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
+                      "link-underline flex items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
                       isActive(item.url) && "text-ink",
                     )}
                   >
@@ -305,100 +307,106 @@ export function Header({
               >
                 <Search size={19} strokeWidth={1.5} />
               </button>
-              <div
-                className="relative"
-                onMouseEnter={() => setProfileOpen(true)}
-                onMouseLeave={() => setProfileOpen(false)}
-              >
+              <div className="order-1 sm:order-none">
+                {/* Phones put the bag where the account icon used to sit. */}
                 <button
                   type="button"
-                  aria-label="Account menu"
-                  aria-haspopup="menu"
-                  aria-expanded={profileOpen}
-                  onClick={() => setProfileOpen((v) => !v)}
-                  className="flex items-center gap-1 p-2 text-ink transition-colors hover:text-brown"
+                  aria-label={`Open cart, ${count} item${count === 1 ? "" : "s"}`}
+                  onClick={openCart}
+                  className="relative p-2 text-ink transition-colors hover:text-brown"
                 >
-                  <User size={19} strokeWidth={1.5} />
-                  <ChevronDown
-                    size={11}
-                    strokeWidth={1.6}
-                    className={cn("transition-transform duration-300", profileOpen && "rotate-180")}
-                  />
+                  <ShoppingBag size={19} strokeWidth={1.5} />
+                  {count > 0 ? (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
+                      {count}
+                    </span>
+                  ) : null}
                 </button>
-
+              </div>
+              <div className="order-2 sm:order-none">
+                {/* Phones put the account icon last (where the bag used to be). */}
                 <div
-                  className={cn(
-                    "absolute right-0 top-full w-56 pt-2 transition-all duration-200",
-                    profileOpen
-                      ? "pointer-events-auto translate-y-0 opacity-100"
-                      : "pointer-events-none -translate-y-1 opacity-0",
-                  )}
-                  role="menu"
+                  className="relative"
+                  onMouseEnter={() => setProfileOpen(true)}
+                  onMouseLeave={() => setProfileOpen(false)}
                 >
-                  <div className="border border-line bg-ivory p-1.5 shadow-[0_18px_50px_-24px_rgba(28,25,23,0.45)]">
-                    {isLoggedIn ? (
-                      <>
-                        {/*
-                          Notifications now live here instead of in the icon row: the
-                          header keeps search · account · bag, and the bell is the first
-                          thing inside the account menu, with its unread count.
-                        */}
-                        <Link
-                          href="/account/notifications"
-                          role="menuitem"
-                          onClick={closeProfile}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-soft transition-colors hover:bg-beige/60 hover:text-ink"
-                        >
-                          <Bell size={14} strokeWidth={1.5} />
-                          <span className="flex-1">Notifications</span>
-                          {unreadNotifications > 0 ? (
-                            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
-                              {unreadNotifications > 9 ? "9+" : unreadNotifications}
-                            </span>
-                          ) : null}
-                        </Link>
-                        <div className="my-1 h-px bg-line" />
-                        <ProfileLink href="/account" icon={User} label="My profile" onClick={closeProfile} />
-                        <ProfileLink href="/account/orders" icon={Package} label="My orders" onClick={closeProfile} />
-                        <ProfileLink href="/track-order" icon={Truck} label="Track order" onClick={closeProfile} />
-                        <ProfileLink href="/wishlist" icon={Heart} label="Wishlist" onClick={closeProfile} />
-                        <ProfileLink href="/account/addresses" icon={MapPin} label="Saved addresses" onClick={closeProfile} />
-                        <div className="my-1 h-px bg-line" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={handleLogout}
-                          className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12.5px] text-ink-soft transition-colors hover:bg-beige/60 hover:text-ink"
-                        >
-                          <LogOut size={14} strokeWidth={1.5} /> Sign out
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <ProfileLink href="/login" icon={LogIn} label="Sign in" onClick={closeProfile} />
-                        <ProfileLink href="/register" icon={UserPlus} label="Create account" onClick={closeProfile} />
-                        <div className="my-1 h-px bg-line" />
-                        <ProfileLink href="/track-order" icon={Truck} label="Track order" onClick={closeProfile} />
-                        <ProfileLink href="/wishlist" icon={Heart} label="Wishlist" onClick={closeProfile} />
-                        <ProfileLink href="/faq" icon={HelpCircle} label="Help & FAQ" onClick={closeProfile} />
-                      </>
+                  <button
+                    type="button"
+                    aria-label="Account menu"
+                    aria-haspopup="menu"
+                    aria-expanded={profileOpen}
+                    onClick={() => setProfileOpen((v) => !v)}
+                    className="flex items-center gap-1 p-2 text-ink transition-colors hover:text-brown"
+                  >
+                    <User size={19} strokeWidth={1.5} />
+                    <ChevronDown
+                      size={11}
+                      strokeWidth={1.6}
+                      className={cn("transition-transform duration-300", profileOpen && "rotate-180")}
+                    />
+                  </button>
+
+                  <div
+                    className={cn(
+                      "absolute right-0 top-full w-56 pt-2 transition-all duration-200",
+                      profileOpen
+                        ? "pointer-events-auto translate-y-0 opacity-100"
+                        : "pointer-events-none -translate-y-1 opacity-0",
                     )}
+                    role="menu"
+                  >
+                    <div className="border border-line bg-ivory p-1.5 shadow-[0_18px_50px_-24px_rgba(28,25,23,0.45)]">
+                      {isLoggedIn ? (
+                        <>
+                          {/*
+                            Notifications now live here instead of in the icon row: the
+                            header keeps search · account · bag, and the bell is the first
+                            thing inside the account menu, with its unread count.
+                          */}
+                          <Link
+                            href="/account/notifications"
+                            role="menuitem"
+                            onClick={closeProfile}
+                            className="flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-soft transition-colors hover:bg-beige/60 hover:text-ink"
+                          >
+                            <Bell size={14} strokeWidth={1.5} />
+                            <span className="flex-1">Notifications</span>
+                            {unreadNotifications > 0 ? (
+                              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
+                                {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                              </span>
+                            ) : null}
+                          </Link>
+                          <div className="my-1 h-px bg-line" />
+                          <ProfileLink href="/account" icon={User} label="My profile" onClick={closeProfile} />
+                          <ProfileLink href="/account/orders" icon={Package} label="My orders" onClick={closeProfile} />
+                          <ProfileLink href="/track-order" icon={Truck} label="Track order" onClick={closeProfile} />
+                          <ProfileLink href="/wishlist" icon={Heart} label="Wishlist" onClick={closeProfile} />
+                          <ProfileLink href="/account/addresses" icon={MapPin} label="Saved addresses" onClick={closeProfile} />
+                          <div className="my-1 h-px bg-line" />
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleLogout}
+                            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12.5px] text-ink-soft transition-colors hover:bg-beige/60 hover:text-ink"
+                          >
+                            <LogOut size={14} strokeWidth={1.5} /> Sign out
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <ProfileLink href="/login" icon={LogIn} label="Sign in" onClick={closeProfile} />
+                          <ProfileLink href="/register" icon={UserPlus} label="Create account" onClick={closeProfile} />
+                          <div className="my-1 h-px bg-line" />
+                          <ProfileLink href="/track-order" icon={Truck} label="Track order" onClick={closeProfile} />
+                          <ProfileLink href="/wishlist" icon={Heart} label="Wishlist" onClick={closeProfile} />
+                          <ProfileLink href="/faq" icon={HelpCircle} label="Help & FAQ" onClick={closeProfile} />
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-              <button
-                type="button"
-                aria-label={`Open cart, ${count} item${count === 1 ? "" : "s"}`}
-                onClick={openCart}
-                className="relative p-2 text-ink transition-colors hover:text-brown"
-              >
-                <ShoppingBag size={19} strokeWidth={1.5} />
-                {count > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
-                    {count}
-                  </span>
-                ) : null}
-              </button>
             </div>
           </div>
         </div>

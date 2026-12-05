@@ -24,8 +24,8 @@ export default async function WithHeaderLayout({ children }: { children: React.R
     ? nav
     : [
         { label: "Home", url: "/" },
-        { label: "Women's Fashion", url: "/women" },
         { label: "Men's Fashion", url: "/men" },
+        { label: "Women's Fashion", url: "/women" },
         { label: "Shop", url: "/shop" },
         { label: "Collections", url: "/collections" },
         { label: "About", url: "/about" },
