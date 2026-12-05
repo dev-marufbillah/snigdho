@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatBDT, discountPercent, cn } from "@/lib/utils";
 import type { ProductCardData } from "@/types";
+import { ProductCardReveal } from "@/components/products/ProductCardReveal";
 
 export function ProductCard({
   product,
@@ -16,7 +17,13 @@ export function ProductCard({
   const soldOut = product.stock <= 0;
 
   return (
-    <article className={cn("group relative flex flex-col", className)}>
+    /*
+      `card-reveal` is the phone's answer to hover: as a card scrolls into view it plays the
+      same transition the desktop hover gives — the "View product" bar slides up and the
+      second photo fades in. On a phone nothing ever hovers, so before this the CTA was
+      dead markup that nobody could see.
+    */
+    <article className={cn("card-reveal group relative flex flex-col", className)}>
       <Link
         href={`/product/${product.slug}`}
         className="relative block aspect-[3/4] w-full overflow-hidden bg-beige"
@@ -43,7 +50,7 @@ export function ProductCard({
             fill
             loading="lazy"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100"
+            className="card-reveal-image object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100"
           />
         ) : null}
 
@@ -65,10 +72,11 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <span className="pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 bg-ink/90 py-2.5 text-center text-[10.5px] font-medium uppercase tracking-[0.18em] text-ivory opacity-0 transition-all duration-400 group-hover:translate-y-0 group-hover:opacity-100">
+        <span className="card-reveal-cta pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 bg-ink/90 py-2.5 text-center text-[10.5px] font-medium uppercase tracking-[0.18em] text-ivory opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
           View Product
         </span>
       </Link>
+      <ProductCardReveal />
 
       <div className="flex flex-1 flex-col pt-4">
         <div className="flex items-start justify-between gap-2">
@@ -100,6 +108,7 @@ export function ProductCard({
           </div>
         ) : null}
       </div>
+      <ProductCardReveal />
     </article>
   );
 }

@@ -292,3 +292,31 @@ html.snigdho-intro-locked body {
   .snigdho-intro-inner,
   .snigdho-intro-sheen { display: none; }
 }
+
+/* ── Product card reveal on touch screens ─────────────────────────────────────
+   A phone cannot hover, so the card's hover state is played for it: when the card
+   is mostly in view (ProductCardReveal adds `.is-revealed`) the "View product" bar
+   slides up and the second photo fades in, exactly like the desktop hover. Mouse
+   users are untouched — these rules only apply below the `sm` breakpoint and the
+   hover state still wins on top of them. */
+@media (max-width: 639px) {
+  .card-reveal .card-reveal-image,
+  .card-reveal .card-reveal-cta {
+    transition-duration: 600ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-reveal.is-revealed .card-reveal-image {
+    opacity: 1;
+  }
+  .card-reveal.is-revealed .card-reveal-cta {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-reveal.is-revealed .card-reveal-cta,
+  .card-reveal.is-revealed .card-reveal-image {
+    transition: none !important;
+  }
+}

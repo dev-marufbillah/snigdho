@@ -456,3 +456,20 @@ Verified at 390px: 7 tidy top-level rows, Shop opens to the category list, depth
 reachable, switching sections closes the previous one, tapping a category navigates and
 closes the drawer; 13 routes × 360/390/768 → 0 overflow (also with the drawer open);
 e2e 76 pass · 0 fail.
+
+## Product cards animate on phones (2026-11-27)
+
+The card's "View product" bar and the second photo were pure `group-hover`, so on a phone
+— where nothing hovers — the CTA was invisible dead markup.
+
+- `ProductCardReveal` (client) watches each card with an `IntersectionObserver` **below
+  640px only** and adds `is-revealed` when the card is >55% in view, removing it once the
+  card leaves the viewport so the animation replays as the shopper scrolls.
+- `globals.css` maps `is-revealed` to the same transition the hover uses: CTA slides up
+  and fades in (600ms, `cubic-bezier(.22,1,.36,1)`), second image fades in.
+- Desktop is untouched: the class is never added ≥640px and hover still wins on top.
+- `prefers-reduced-motion` skips the animation.
+
+Verified at 390px (touch, isMobile): revealed cards show CTA opacity 1 at translateY(0);
+desktop shows 0 until hovered, then 1; tapping a revealed card still opens the product;
+9 routes × 360/390 → 0 overflow; e2e 76 pass · 0 fail.
