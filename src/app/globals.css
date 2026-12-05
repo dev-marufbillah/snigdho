@@ -293,30 +293,40 @@ html.snigdho-intro-locked body {
   .snigdho-intro-sheen { display: none; }
 }
 
-/* ── Product card reveal on touch screens ─────────────────────────────────────
-   A phone cannot hover, so the card's hover state is played for it: when the card
-   is mostly in view (ProductCardReveal adds `.is-revealed`) the "View product" bar
-   slides up and the second photo fades in, exactly like the desktop hover. Mouse
-   users are untouched — these rules only apply below the `sm` breakpoint and the
-   hover state still wins on top of them. */
+/* ── Product card action on touch screens ─────────────────────────────────────
+   A phone cannot hover, so the card's hover state is triggered by an actual
+   interaction instead: tap (or focus) the card and the "View product" bar rises out
+   of the bottom edge while the second photo fades in. Nothing shows until then —
+   revealing every card as it scrolled past turned the grid into a wall of dark bars.
+
+   Mouse users are untouched: these rules only apply below the `sm` breakpoint, and
+   plain `:hover` still wins on top of them. */
 @media (max-width: 639px) {
   .card-reveal .card-reveal-image,
   .card-reveal .card-reveal-cta {
-    transition-duration: 600ms;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .card-reveal.is-revealed .card-reveal-image {
+  /* Rise from below the photo's edge, not from a few pixels down. */
+  .card-reveal .card-reveal-cta {
+    transform: translateY(calc(100% + 0.75rem));
+    transition-duration: 520ms;
+    transition-property: transform, opacity;
+  }
+  .card-reveal .card-reveal-image {
+    transition-duration: 700ms;
+  }
+  .card-reveal.is-active .card-reveal-image {
     opacity: 1;
   }
-  .card-reveal.is-revealed .card-reveal-cta {
+  .card-reveal.is-active .card-reveal-cta {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-reveal.is-revealed .card-reveal-cta,
-  .card-reveal.is-revealed .card-reveal-image {
+  .card-reveal.is-active .card-reveal-cta,
+  .card-reveal.is-active .card-reveal-image {
     transition: none !important;
   }
 }

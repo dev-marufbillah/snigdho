@@ -3,45 +3,55 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Gives product cards their hover state on devices that never hover.
+ * Turns the card's hover state on for touch screens — but only on demand.
  *
- * A phone has no pointer, so `group-hover` never fires: the "View product" bar and the
- * second photo were invisible on mobile. This adds `is-revealed` to the card the first
- * time it scrolls into view, which drives the same transition in CSS (see globals.css).
+ * A phone has no pointer, so `group-hover` never fires and the "View product" bar was
+ * invisible. Showing it on every card the moment it scrolls into view was too much: the
+ * grid read as a wall of dark bars.
  *
- * Desktop is untouched — the class is only added below the `sm` breakpoint, and mouse
- * users keep hovering. The card also un-reveals when it leaves the viewport on phones, so
- * the animation replays as the shopper moves down the grid instead of every card being
- * permanently "hovered".
+ * Instead the card is *activated* — hover, tap, or keyboard focus — and the bar then
+ * rises from the bottom edge. Tapping anywhere else puts the card back to rest.
+ * Desktop mouse users are untouched: they keep plain CSS `:hover`.
  */
 export function ProductCardReveal() {
   const ref = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     const marker = ref.current;
-    const card = marker?.closest(".card-reveal");
+    const card = marker?.closest(".card-reveal") as HTMLElement | null;
     if (!card) return;
-    if (typeof IntersectionObserver === "undefined") return;
 
-    const phone = window.matchMedia("(max-width: 639px)");
-    if (!phone.matches) return;
+    const touch = window.matchMedia("(hover: none)");
+    if (!touch.matches) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          // Fully in view → reveal; scrolled well past → reset for the next pass.
-          if (entry.isIntersecting && entry.intersectionRatio > 0.55) {
-            card.classList.add("is-revealed");
-          } else if (!entry.isIntersecting) {
-            card.classList.remove("is-revealed");
-          }
-        }
-      },
-      { threshold: [0, 0.55, 1] },
-    );
+    const siblings = () => {
+      const root = card.closest(".product-grid") ?? document.body;
+      return [...root.querySelectorAll<HTMLElement>(".card-reveal")];
+    };
+    const rest = () => siblings().forEach((other) => other.classList.remove("is-active"));
 
-    observer.observe(card);
-    return () => observer.disconnect();
+    const activate = (event: Event) => {
+      // Tapping a second card should not leave the first one open.
+      if (event.type === "pointerdown") rest();
+      card.classList.add("is-active");
+    };
+
+    card.addEventListener("pointerdown", activate);
+    card.addEventListener("focusin", activate);
+    card.addEventListener("mouseenter", activate);
+
+    // Tapping anywhere outside this card (or scrolling on) closes it again.
+    const onPointerDown = (event: PointerEvent) => {
+      if (!card.contains(event.target as Node)) card.classList.remove("is-active");
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+
+    return () => {
+      card.removeEventListener("pointerdown", activate);
+      card.removeEventListener("focusin", activate);
+      card.removeEventListener("mouseenter", activate);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   return <span ref={ref} aria-hidden className="hidden" />;

@@ -18,10 +18,9 @@ export function ProductCard({
 
   return (
     /*
-      `card-reveal` is the phone's answer to hover: as a card scrolls into view it plays the
-      same transition the desktop hover gives — the "View product" bar slides up and the
-      second photo fades in. On a phone nothing ever hovers, so before this the CTA was
-      dead markup that nobody could see.
+      `card-reveal` is the phone's answer to hover: tapping (or focusing) the card plays
+      the same transition the desktop hover gives — the "View product" bar rises from the
+      bottom edge and the second photo fades in. Nothing shows before that.
     */
     <article className={cn("card-reveal group relative flex flex-col", className)}>
       <Link
@@ -121,7 +120,7 @@ export function ProductGrid({
   className?: string;
 }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4", className)}>
+    <div className={cn("product-grid grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4", className)}>
       {products.map((product, i) => (
         <ProductCard key={product._id} product={product} priority={i < 4} />
       ))}

@@ -457,19 +457,22 @@ reachable, switching sections closes the previous one, tapping a category naviga
 closes the drawer; 13 routes × 360/390/768 → 0 overflow (also with the drawer open);
 e2e 76 pass · 0 fail.
 
-## Product cards animate on phones (2026-11-27)
+## Product card action: on tap, not on scroll (2026-11-27)
 
-The card's "View product" bar and the second photo were pure `group-hover`, so on a phone
-— where nothing hovers — the CTA was invisible dead markup.
+Showing the "View product" bar as every card scrolled into view turned the grid into a
+wall of dark bars — the buyer asked for it to appear only on the card they actually
+touch or hover, and to rise nicely from the bottom edge.
 
-- `ProductCardReveal` (client) watches each card with an `IntersectionObserver` **below
-  640px only** and adds `is-revealed` when the card is >55% in view, removing it once the
-  card leaves the viewport so the animation replays as the shopper scrolls.
-- `globals.css` maps `is-revealed` to the same transition the hover uses: CTA slides up
-  and fades in (600ms, `cubic-bezier(.22,1,.36,1)`), second image fades in.
-- Desktop is untouched: the class is never added ≥640px and hover still wins on top.
-- `prefers-reduced-motion` skips the animation.
+- `ProductCardReveal` now listens for `pointerdown` / `focusin` / `mouseenter` on the card
+  (touch devices only) and adds `is-active`; tapping anywhere else removes it, and only
+  one card can be active at a time (scoped to the `.product-grid`).
+- Resting position is `translateY(calc(100% + 0.75rem))` with `opacity: 0`, so the bar
+  slides up from **below** the photo's edge over 520ms `cubic-bezier(.22,1,.36,1)` while
+  the second image fades in over 700ms.
+- The scroll-based `is-revealed` behaviour was removed; `prefers-reduced-motion` skips
+  the transition.
+- Desktop is unchanged: CTA opacity 0 at rest, 1 on `:hover`.
 
-Verified at 390px (touch, isMobile): revealed cards show CTA opacity 1 at translateY(0);
-desktop shows 0 until hovered, then 1; tapping a revealed card still opens the product;
-9 routes × 360/390 → 0 overflow; e2e 76 pass · 0 fail.
+Verified at 390px: at rest every card reads `opacity 0, translateY(47.75px)`; tapping one
+card gives `opacity 1, translateY(0)` on that card only; an outside tap returns it to rest;
+tapping the card still opens the product. Desktop hover still shows the bar; e2e 76/0.
