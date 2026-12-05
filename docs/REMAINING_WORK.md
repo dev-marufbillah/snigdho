@@ -422,3 +422,37 @@ create that third level either, and `/categories/<slug>` could not show it. Fixe
 Verified: mega menu depth 3 at 1280px; drawer depth 2 at 360px; `/categories/boots` shows
 the product filed under Chelsea Boots, breadcrumb + child chips correct; admin table shows
 `↳ Chelsea Boots L3`; e2e 76 pass · 0 fail; 13 routes × 360/390/768 → 0 overflow.
+
+## Mobile menu rebuilt as an accordion (2026-11-27)
+
+The phone drawer printed every link at once: top-level items, each shop's whole category
+tree and the admin "children" links in one ~3,900px flat scroll. Home sat on line one and
+Shop / Men's / Women's were hundreds of pixels down, so nothing read as tappable and the
+sections blurred together.
+
+**New `MobileNav` component**
+- One 48–52px row per top-level item (Home · Shop · Men's Fashion · Women's Fashion ·
+  Collections · About · Contact), **only one section open at a time**.
+- Plain links (Home / About / Contact) get the drawer's arrow, shop sections get +/−, so
+  nothing looks like a dead label.
+- Inside a section: an "All products / All of Men's Fashion" row, then the shop's own
+  categories as 44px rows that expand to any depth (Shoes → Boots → Chelsea Boots), each
+  with its own chevron and product count.
+- Home / About / Contact no longer inherit a category tree (they used to sprout
+  "Show … subcategories" buttons).
+- The drawer's scroll area is `min-h-0 flex-1`, so the footer (Sign in · Notifications ·
+  Track Order) is no longer pushed off-screen; it was sitting at y=844 on an 844px screen.
+
+**Two layout bugs behind the "nothing is tappable" report**
+- The header bar (`z-50`) sat *above* the drawer (`z-45`) and painted its translucent
+  `bg-ivory/95 backdrop-blur` strip across the drawer's logo + close row. Its
+  `backdrop-filter` layer froze that strip in Chromium, so the logo and ✕ **never
+  painted** — the top ~95px of the drawer was blank. The bar is now `invisible` (and
+  still non-interactive) while the drawer is open.
+- Collapsed accordion panels needed `min-h-0` on the inner block, otherwise the `0fr` row
+  kept its content height and every section stayed open.
+
+Verified at 390px: 7 tidy top-level rows, Shop opens to the category list, depth 3
+reachable, switching sections closes the previous one, tapping a category navigates and
+closes the drawer; 13 routes × 360/390/768 → 0 overflow (also with the drawer open);
+e2e 76 pass · 0 fail.

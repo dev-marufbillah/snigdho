@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { NavMegaMenu } from "@/components/navigation/NavMegaMenu";
+import { MobileNav } from "@/components/navigation/MobileNav";
 import { useIsSignedIn } from "@/components/account/SessionSync";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { useCartCount, useCart } from "@/store/cart";
 import { cn } from "@/lib/utils";
-import type { NavCategoryNode, NavLink, NavDropdownCategory, NavDropdownCollection } from "@/types";
+import type { NavLink, NavDropdownCategory, NavDropdownCollection } from "@/types";
 
 export function Header({
   nav,
@@ -220,11 +221,19 @@ export function Header({
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-all duration-500",
           // While the drawer is open it owns the screen: the bar behind it must not
-          // show a second logo or a second set of icons.
+          // show a second logo or a second set of icons — and it must not paint its own
+          // translucent background either. It used to sit at z-50 over the drawer at
+          // z-45, so its `bg-ivory/95 backdrop-blur` strip covered the drawer's logo and
+          // close button: the drawer's first ~95px looked empty and nothing up there
+          // appeared tappable.
           mobileOpen && "pointer-events-none",
-          solid
+          // No `backdrop-blur` while the drawer is open: a backdrop-filter layer over the
+          // drawer freezes that strip of the screen in Chromium, so the drawer's logo and
+          // close button never painted. Hiding the bar entirely avoids the layer.
+          !mobileOpen && solid
             ? "border-b border-line/80 bg-ivory/95 backdrop-blur-md"
             : "border-b border-transparent bg-transparent",
+          mobileOpen && "invisible",
         )}
       >
         {announcement && !scrolled ? (
@@ -506,40 +515,14 @@ export function Header({
               <X size={20} strokeWidth={1.5} />
             </button>
           </div>
-          <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-5 py-4">
-            {nav.map((item) => (
-              <div key={item.label} className="border-b border-line/70 py-1">
-                <Link
-                  href={item.url}
-                  className="block py-3 font-serif text-lg"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {item.label}
-                </Link>
-                {/* Full category tree for the shop items — every level, expandable. */}
-                {menuKind(item) !== "collections" && categoriesFor(item).length ? (
-                  <MobileCategoryTree nodes={categoriesFor(item)} onNavigate={() => setMobileOpen(false)} />
-                ) : null}
-                {item.children?.length ? (
-                  <div className="pb-2 pl-3">
-                    {/* Skip a child that is just the parent again ("Women's Fashion → Women's Fashion"). */}
-                    {item.children
-                      .filter((child) => !(child.url === item.url && child.label === item.label))
-                      .map((child) => (
-                        <Link
-                          key={`${child.label}-${child.url}`}
-                          href={child.url}
-                          className="block py-2 text-[13px] text-muted"
-                          onClick={() => setMobileOpen(false)}
-                        >
-                          {child.label}
-                        </Link>
-                      ))}
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </nav>
+          {/* One accordion section at a time — see MobileNav for why. */}
+          <MobileNav
+            nav={nav}
+            categoriesFor={categoriesFor}
+            kindFor={menuKind}
+            collections={menuCollections}
+            onNavigate={() => setMobileOpen(false)}
+          />
           <div className="space-y-2 border-t border-line px-5 py-5">
             <Link
               href={isLoggedIn ? "/account" : "/login"}
@@ -600,69 +583,5 @@ function ProfileLink({
       <Icon size={14} strokeWidth={1.5} />
       {label}
     </Link>
-  );
-}
-
-/**
- * The drawer's category tree: level 1 collapsed by default, then any number of
- * sub-levels underneath — the same contract as the desktop mega menu.
- */
-function MobileCategoryTree({
-  nodes,
-  onNavigate,
-  depth = 0,
-}: {
-  nodes: NavCategoryNode[];
-  onNavigate: () => void;
-  depth?: number;
-}) {
-  return (
-    <ul className={cn("space-y-0.5", depth === 0 ? "pb-2 pl-3" : "pl-3")}>
-      {nodes.map((node) => (
-        <li key={node._id}>
-          <MobileCategoryNode node={node} onNavigate={onNavigate} depth={depth} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function MobileCategoryNode({
-  node,
-  onNavigate,
-  depth,
-}: {
-  node: NavCategoryNode;
-  onNavigate: () => void;
-  depth: number;
-}) {
-  const [open, setOpen] = useState(false);
-  const hasKids = Boolean(node.children?.length);
-  return (
-    <>
-      <div className="flex items-center justify-between">
-        <Link
-          href={`/categories/${node.slug}`}
-          onClick={onNavigate}
-          className={cn("flex-1 py-1.5", depth === 0 ? "text-[13.5px] text-ink-soft" : "text-[12.5px] text-muted")}
-        >
-          {node.name}
-        </Link>
-        {hasKids ? (
-          <button
-            type="button"
-            aria-label={`Show ${node.name} subcategories`}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="p-1.5 text-muted"
-          >
-            <ChevronDown size={13} strokeWidth={1.6} className={cn("transition-transform", open && "rotate-180")} />
-          </button>
-        ) : null}
-      </div>
-      {hasKids && open ? (
-        <MobileCategoryTree nodes={node.children!} onNavigate={onNavigate} depth={depth + 1} />
-      ) : null}
-    </>
   );
 }
