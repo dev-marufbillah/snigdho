@@ -33,6 +33,7 @@ export default async function AdminCollectionsPage() {
           slug: collection.slug,
           description: collection.description ?? "",
           banner: collection.banner ?? "",
+          section: collection.section ?? "both",
           order: collection.order,
           isActive: collection.isActive,
           featured: collection.featured,

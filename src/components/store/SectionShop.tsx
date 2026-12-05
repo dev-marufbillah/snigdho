@@ -6,6 +6,14 @@ import { SectionHeading } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { ProductCardData } from "@/types";
 
+export interface SectionCollectionCard {
+  _id: string;
+  name: string;
+  slug: string;
+  banner: string;
+  description: string;
+}
+
 export interface SectionCategoryCard {
   _id: string;
   name: string;
@@ -31,8 +39,10 @@ export function SectionShop({
   newArrivals,
   bestSellers,
   totalProducts,
+  collections = [],
 }: {
   section: "men" | "women";
+  collections?: SectionCollectionCard[];
   title: string;
   tagline: string;
   banner: string;
@@ -89,7 +99,7 @@ export function SectionShop({
               <SectionHeading
                 align="left"
                 eyebrow="Browse"
-                title={`${section === "men" ? "Men's" : "Women's"} categories`}
+                title={`${section === "men" ? "Men's Fashion" : "Women's Fashion"} categories`}
                 subtitle={`${categories.length} ${categories.length === 1 ? "category" : "categories"} · ${totalProducts} ${totalProducts === 1 ? "piece" : "pieces"}`}
               />
               <Link
@@ -134,6 +144,59 @@ export function SectionShop({
                         {category.children.map((child) => child.name).join(" · ")}
                       </p>
                     ) : null}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* ── Collections (edits) for this shop ── */}
+        {collections.length ? (
+          <section className="border-t border-line py-12 md:py-16">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <SectionHeading
+                align="left"
+                eyebrow="Curated"
+                title="Shop the edits"
+                subtitle={`${collections.length} ${collections.length === 1 ? "collection" : "collections"} from ${title}`}
+              />
+              <Link
+                href="/collections"
+                className="mb-10 hidden text-[11px] uppercase tracking-[0.16em] text-ink-soft underline underline-offset-4 hover:text-ink md:block"
+              >
+                All collections
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {collections.map((collection) => (
+                <Link
+                  key={collection._id}
+                  href={`/collections/${collection.slug}`}
+                  className="group relative block aspect-[16/9] overflow-hidden bg-beige"
+                >
+                  {collection.banner ? (
+                    <Image
+                      src={collection.banner}
+                      alt={collection.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                      className="object-cover transition-transform duration-[900ms] group-hover:scale-105"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-ink/15 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-serif text-lg text-ivory">{collection.name}</h3>
+                      {collection.description ? (
+                        <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-ivory/75">
+                          {collection.description}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ivory/40 text-ivory transition-colors group-hover:bg-ivory group-hover:text-ink">
+                      <ArrowRight size={14} />
+                    </span>
                   </div>
                 </Link>
               ))}

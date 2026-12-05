@@ -34,7 +34,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     costPrice: product.costPrice ?? null,
     images: product.images ?? [],
     category: String(product.category),
+    categories: (product.categories?.length ? product.categories : [product.category]).map(String),
     subcategory: product.subcategory ? String(product.subcategory) : "",
+    subcategories: (product.subcategories?.length
+      ? product.subcategories
+      : product.subcategory
+        ? [product.subcategory]
+        : []
+    ).map(String),
     collections: (product.collections ?? []).map(String),
     tags: product.tags ?? [],
     sizes: product.sizes ?? [],

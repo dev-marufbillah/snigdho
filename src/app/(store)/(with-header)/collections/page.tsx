@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { getCollections } from "@/services/content";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/ui";
+import { SHOP_SHORT_LABEL } from "@/lib/shops";
 
 // Public, session-free content: cache it at the edge and refresh every 120s.
 export const revalidate = 120;
@@ -47,6 +48,9 @@ export default async function CollectionsPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/65 via-ink/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 md:p-8">
                   <div>
+                    <span className="mb-2 inline-block border border-ivory/40 px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] text-ivory/85">
+                      {SHOP_SHORT_LABEL[collection.section ?? "both"] ?? "Both"}
+                    </span>
                     <h2 className="font-serif text-2xl text-ivory md:text-3xl">{collection.name}</h2>
                     {collection.description ? (
                       <p className="mt-1.5 max-w-sm text-[12.5px] leading-relaxed text-ivory/80">

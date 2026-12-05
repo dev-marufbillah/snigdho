@@ -20,6 +20,7 @@ export default async function WomenShopPage() {
       tagline="The woman's wardrobe"
       banner={data.banner}
       categories={data.categories}
+      collections={data.collections}
       newArrivals={data.newArrivals}
       bestSellers={data.bestSellers}
       totalProducts={data.totalProducts}

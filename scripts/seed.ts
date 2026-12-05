@@ -374,7 +374,27 @@ async function main() {
   await NavItem.insertMany([
     { label: "Home", url: "/", order: 1, isVisible: true, children: [] },
     {
-      label: "Shop", url: "/shop", order: 2, isVisible: true,
+      label: "Women's Fashion", url: "/women", order: 2, isVisible: true,
+      children: [
+        { label: "All of Women's Fashion", url: "/women" },
+        { label: "Coats", url: "/categories/coats" },
+        { label: "Dresses", url: "/categories/dresses" },
+        { label: "Knitwear", url: "/categories/sweaters" },
+        { label: "Women's Shoes", url: "/categories/womens-shoes" },
+      ],
+    },
+    {
+      label: "Men's Fashion", url: "/men", order: 3, isVisible: true,
+      children: [
+        { label: "All of Men's Fashion", url: "/men" },
+        { label: "Jackets", url: "/categories/jackets" },
+        { label: "Shirts", url: "/categories/shirts" },
+        { label: "Trousers", url: "/categories/trousers" },
+        { label: "Men's Shoes", url: "/categories/mens-shoes" },
+      ],
+    },
+    {
+      label: "Shop", url: "/shop", order: 4, isVisible: true,
       children: [
         { label: "All Products", url: "/shop" },
         { label: "Jackets", url: "/categories/jackets" },
@@ -385,7 +405,7 @@ async function main() {
       ],
     },
     {
-      label: "Collections", url: "/collections", order: 3, isVisible: true,
+      label: "Collections", url: "/collections", order: 5, isVisible: true,
       children: [
         { label: "The Winter Edit", url: "/collections/the-winter-edit" },
         { label: "Quiet Neutrals", url: "/collections/quiet-neutrals" },
@@ -393,8 +413,8 @@ async function main() {
         { label: "Sale", url: "/sale" },
       ],
     },
-    { label: "About", url: "/about", order: 4, isVisible: true, children: [] },
-    { label: "Contact", url: "/contact", order: 5, isVisible: true, children: [] },
+    { label: "About", url: "/about", order: 6, isVisible: true, children: [] },
+    { label: "Contact", url: "/contact", order: 7, isVisible: true, children: [] },
   ]);
   console.log("✔ navigation");
 

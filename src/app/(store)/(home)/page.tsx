@@ -50,8 +50,8 @@ export default async function HomePage() {
     ? nav
     : [
         { label: "Home", url: "/" },
-        { label: "Women", url: "/women" },
-        { label: "Men", url: "/men" },
+        { label: "Women's Fashion", url: "/women" },
+        { label: "Men's Fashion", url: "/men" },
         { label: "Shop", url: "/shop" },
         { label: "Collections", url: "/collections" },
         { label: "About", url: "/about" },

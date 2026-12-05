@@ -100,6 +100,7 @@ export const categorySchema = z.object({
 
 export const collectionSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(150),
+  section: z.enum(["men", "women", "both"]).default("both"),
   slug: z.string().trim().min(1, "Slug is required").max(150).regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes"),
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   banner: z.string().trim().optional().or(z.literal("")),
@@ -133,6 +134,9 @@ export const productSchema = z.object({
   section: shopSectionEnum.default("both"),
   category: objectId,
   subcategory: optionalObjectId,
+  /** Extra categories beyond the primary one. */
+  categories: z.array(objectId).default([]),
+  subcategories: z.array(objectId).default([]),
   collections: z.array(objectId).default([]),
   tags: z.array(z.string().trim()).default([]),
   sizes: z.array(z.string().trim()).default([]),

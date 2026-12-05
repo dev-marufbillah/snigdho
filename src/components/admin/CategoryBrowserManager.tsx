@@ -8,11 +8,13 @@ import { toast } from "sonner";
 import { AdminField, adminInput, AdminToggle, MobileList } from "@/components/admin/ui";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { cn } from "@/lib/utils";
+import { SHOP_LABEL, SHOP_OPTIONS } from "@/lib/shops";
 
 export interface AdminCategoryNode {
   _id: string;
   name: string;
   slug: string;
+  section: "men" | "women" | "both";
   description: string;
   image: string;
   order: number;
@@ -26,6 +28,7 @@ export interface AdminCollectionNode {
   _id: string;
   name: string;
   slug: string;
+  section: "men" | "women" | "both";
   description: string;
   image: string;
   order: number;
@@ -92,6 +95,7 @@ export function CategoryBrowserManager({
           name: row.name,
           description: row.description,
           banner: row.image,
+          section: row.section ?? "both",
           order: row.order,
           isActive: row.isActive,
           featured: row.featured,
@@ -135,6 +139,11 @@ export function CategoryBrowserManager({
 
   type SubcategoryRow = (typeof rows)[number]["children"][number] & { parentName: string };
 
+  /** Shop switcher: see and edit one shop's tree at a time. */
+  const [shopTab, setShopTab] = useState<"all" | "men" | "women" | "both">("all");
+  const visibleRows = shopTab === "all" ? rows : rows.filter((row) => (row.section ?? "both") === shopTab);
+  const visibleCollections = shopTab === "all" ? collections : collections.filter((row) => (row.section ?? "both") === shopTab);
+
   const subcategories = rows.flatMap((row) =>
     row.children.map((child) => ({ ...child, parentName: row.name })),
   );
@@ -163,9 +172,34 @@ export function CategoryBrowserManager({
         ))}
       </div>
 
+      {/* Which shop's tree am I editing? */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        {([
+          ["all", "All shops"],
+          ["men", "Men's Fashion"],
+          ["women", "Women's Fashion"],
+          ["both", "Both shops"],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setShopTab(key)}
+            className={cn(
+              "border px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-colors",
+              shopTab === key ? "border-ink bg-ink text-ivory" : "border-line bg-white text-ink-soft hover:border-ink",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="ml-auto text-[10.5px] text-muted">
+          {tab === "collections" ? `${visibleCollections.length} edits` : `${visibleRows.length} categories`}
+        </span>
+      </div>
+
       {tab === "categories" ? (
         <div className="space-y-3">
-          {rows.map((row, index) => (
+          {visibleRows.map((row, index) => (
             <div key={row._id} className="border border-line bg-white/70">
               <div className="flex flex-col gap-4 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:p-4">
                 {/* Thumbnail */}
@@ -215,6 +249,9 @@ export function CategoryBrowserManager({
                         label="In navigation"
                       />
                     </div>
+                    <span className="bg-beige px-2 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-ink-soft">
+                      {SHOP_LABEL[row.section ?? "both"]}
+                    </span>
                     <span className="text-[11px] text-muted">
                       {row.productCount} {row.productCount === 1 ? "product" : "products"}
                       {row.children.length ? ` · ${row.children.length} subcategories` : ""}
@@ -347,7 +384,7 @@ export function CategoryBrowserManager({
 
       {tab === "collections" ? (
         <div className="space-y-3">
-          {featured.map((row) => (
+          {visibleCollections.map((row) => (
             <div key={row._id} className="border border-line bg-white/70 p-4">
               <div className="flex flex-wrap items-start gap-4">
                 <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-beige">
@@ -364,6 +401,17 @@ export function CategoryBrowserManager({
                     </AdminField>
                     <AdminField label="Slug">
                       <input className={`${adminInput} bg-beige/40`} value={row.slug} readOnly />
+                    </AdminField>
+                    <AdminField label="Shop">
+                      <select
+                        className={adminInput}
+                        value={row.section ?? "both"}
+                        onChange={(event) => patchCollection(row._id, { section: event.target.value as "men" | "women" | "both" })}
+                      >
+                        {SHOP_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
                     </AdminField>
                     <AdminField label="Short description" className="sm:col-span-2">
                       <input

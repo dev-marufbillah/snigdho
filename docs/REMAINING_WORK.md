@@ -298,3 +298,47 @@ Live verification of the second sweep (`cba416b` → production): **21 admin rou
 390 px on https://snigdho-eight.vercel.app → 0 overflowing routes, 0 sideways-only tables**,
 login state confirmed on every route (the first run accidentally measured the login page —
 wait for `!pathname.startsWith("/admin/login")` before measuring).
+
+## Two shops, every category, and the broken order tracker (2026-11-27)
+
+### 1. Track Order / order detail: timeline overflow (reported with a screenshot)
+The progress row was five equal flex columns whose labels could not wrap, so
+"PENDING CONFIRMED PROCESSING SHIPPED DELIVERED" ran past the card and the last
+steps were cut off. Replaced with one shared `OrderTimeline` component
+(`src/components/account/OrderTimeline.tsx`):
+- phones → vertical stepper, one step per line, current stage marked;
+- ≥640 px → the original horizontal row, now with wrapping labels.
+Used by `/track-order` **and** `/account/orders/[id]`.
+
+### 2. Shops are named properly everywhere
+`src/lib/shops.ts` is now the single source: `Men's Fashion` / `Women's Fashion` /
+`Both shops`. Header menu, product form, category form, category browser, collection
+cards, shop pages and the `/collections` badges all read from it (they used to say
+"Men" / "Women" in some places and "Men's Fashion" in others).
+
+### 3. Header order: Home → Women's Fashion → Men's Fashion → Shop → Collections → About → Contact
+Applied to the live `navitems` rows and to `scripts/seed.ts`.
+
+### 4. A product can belong to many categories
+- Product form: pick the **Shop**, then tick **any number** of that shop's
+  categories; the first tick is the *primary* (drives the URL). Each ticked
+  category gets its own subcategory select.
+- Model: `categories[]` and `subcategories[]` (primary `category` / `subcategory`
+  kept for links and older products).
+- Storefront filters now match either list, so a piece tagged Coats + Women's Shoes
+  appears in both category pages (verified: chelsea boots listed under Accessories
+  and Women's Shoes while both were ticked).
+- Collections moved into the same "Basics" step as categories (one place to set
+  merchandising), with a shop picker on each collection.
+
+### 5. Every shop shows its own categories, subcategories and collections
+- `/men` and `/women` gained a **Shop the edits** section listing that shop's
+  collections (admin-managed, with shop picker).
+- Admin → Category browser gained a shop switcher (All / Men's / Women's / Both)
+  and shows each row's shop, so the two trees can be managed separately.
+- Admin → Categories got a **New subcategory** button, a shop-aware parent picker
+  and a modal title that reflects whether you are making a category or a subcategory.
+- `/collections` cards now carry a Men's / Women's / Both badge.
+
+Verification: 20 storefront routes + 22 admin routes × 360 px and 390 px →
+**0 overflowing routes**; e2e **76 pass · 0 fail**; test orders wiped back to 0.

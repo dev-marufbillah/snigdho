@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { AdminField, adminInput, AdminToggle, ConfirmDialog, Modal } from "@/components/admin/ui";
 import { slugify } from "@/lib/utils";
+import { SHOP_OPTIONS, SHOP_SHORT_LABEL } from "@/lib/shops";
 
 export interface CollectionRow {
   _id: string;
@@ -14,6 +15,7 @@ export interface CollectionRow {
   slug: string;
   description: string;
   banner: string;
+  section: "men" | "women" | "both";
   order: number;
   isActive: boolean;
   featured: boolean;
@@ -21,7 +23,7 @@ export interface CollectionRow {
 }
 
 const EMPTY: Partial<CollectionRow> = {
-  name: "", slug: "", description: "", banner: "", order: 0, isActive: true, featured: false,
+  name: "", slug: "", description: "", banner: "", section: "both", order: 0, isActive: true, featured: false,
 };
 
 export function CollectionManager({ collections }: { collections: CollectionRow[] }) {
@@ -45,6 +47,7 @@ export function CollectionManager({ collections }: { collections: CollectionRow[
           slug: form.slug ?? "",
           description: form.description ?? "",
           banner: form.banner ?? "",
+          section: form.section ?? "both",
           order: Number(form.order ?? 0),
           isActive: form.isActive ?? true,
           featured: form.featured ?? false,
@@ -106,7 +109,12 @@ export function CollectionManager({ collections }: { collections: CollectionRow[
                 ) : null}
               </div>
               <div className="p-3">
-                <p className="text-[12.5px] font-medium">{collection.name}</p>
+                <p className="flex items-center gap-1.5 text-[12.5px] font-medium">
+                  <span className="truncate">{collection.name}</span>
+                  <span className="shrink-0 bg-beige px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-ink-soft">
+                    {SHOP_SHORT_LABEL[collection.section ?? "both"]}
+                  </span>
+                </p>
                 <p className="line-clamp-2 text-[10.5px] text-muted">{collection.description}</p>
                 <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
                   <span className="text-[10.5px] text-muted">{collection.productCount} products</span>
@@ -142,6 +150,17 @@ export function CollectionManager({ collections }: { collections: CollectionRow[
             </AdminField>
             <AdminField label="Description" className="sm:col-span-2">
               <textarea rows={2} className={adminInput} value={form.description ?? ""} onChange={(event) => setForm({ ...form, description: event.target.value })} />
+            </AdminField>
+            <AdminField label="Shop *" hint="Which shop this edit belongs to">
+              <select
+                className={adminInput}
+                value={form.section ?? "both"}
+                onChange={(event) => setForm({ ...form, section: event.target.value as "men" | "women" | "both" })}
+              >
+                {SHOP_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
             </AdminField>
             <AdminField label="Order">
               <input type="number" min={0} className={adminInput} value={form.order ?? 0} onChange={(event) => setForm({ ...form, order: Number(event.target.value) })} />

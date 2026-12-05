@@ -133,6 +133,8 @@ export interface ICollection {
   _id: string;
   name: string;
   slug: string;
+  /** Men's Fashion / Women's Fashion / both — which shop the edit belongs to. */
+  section: ShopSection;
   description?: string;
   banner?: string;
   order: number;
@@ -146,6 +148,7 @@ const collectionSchema = new Schema<ICollection>(
   {
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
+    section: { type: String, enum: ["men", "women", "both"], default: "both", index: true },
     description: { type: String, trim: true, maxlength: 2000 },
     banner: { type: String, trim: true },
     order: { type: Number, default: 0 },
@@ -188,6 +191,8 @@ export interface IProduct {
   images: string[];
   category: Ref;
   subcategory?: Ref | null;
+  categories?: Ref[];
+  subcategories?: Ref[];
   collections: Ref[];
   tags: string[];
   sizes: string[];
@@ -237,6 +242,9 @@ const productSchema = new Schema<IProduct>(
     images: { type: [String], default: [] },
     category: { type: Schema.Types.ObjectId, ref: "Category", required: true, index: true },
     subcategory: { type: Schema.Types.ObjectId, ref: "Category", default: null },
+    // A piece can sit in more than one category; `category` above stays the primary.
+    categories: [{ type: Schema.Types.ObjectId, ref: "Category", index: true }],
+    subcategories: [{ type: Schema.Types.ObjectId, ref: "Category" }],
     collections: [{ type: Schema.Types.ObjectId, ref: "Collection", index: true }],
     tags: { type: [String], default: [], index: true },
     sizes: { type: [String], default: [] },

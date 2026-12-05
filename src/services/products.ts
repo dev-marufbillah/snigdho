@@ -98,17 +98,35 @@ export async function buildProductFilter(query: ProductQuery): Promise<FilterQue
       .lean<{ _id: mongoose.Types.ObjectId; parent?: mongoose.Types.ObjectId | null }>();
     if (!cat) return { _id: null };
 
+    /**
+     * A product can sit in several categories (`categories`, primary first) and
+     * several subcategories (`subcategories`), so the filter matches either list
+     * — otherwise a piece tagged Men's + Women's would vanish from one of them.
+     */
     if (cat.parent) {
-      // The slug points at a subcategory: the product stores the parent in `category`
-      // and the subcategory in `subcategory`, so match the pair.
-      filter.category = cat.parent;
-      filter.subcategory = cat._id;
+      // Slug points at a subcategory: products store the parent in `category`
+      // and the subcategory in `subcategory` (older single-value fields).
+      const pairClause: FilterQuery<IProduct> = {
+        $or: [
+          { category: cat.parent, subcategory: cat._id },
+          { subcategories: cat._id },
+        ],
+      };
+      const existing = (filter.$and as FilterQuery<IProduct>[] | undefined) ?? [];
+      filter.$and = [...existing, pairClause];
       return filter;
     }
 
     const children = await Category.find({ parent: cat._id }).select("_id").lean<{ _id: mongoose.Types.ObjectId }[]>();
     const ids = [cat._id, ...children.map((c) => c._id)];
-    filter.category = { $in: ids };
+    const categoryClause: FilterQuery<IProduct> = {
+      $or: [
+        { category: { $in: ids } },
+        { categories: { $in: ids } },
+      ],
+    };
+    const existing = (filter.$and as FilterQuery<IProduct>[] | undefined) ?? [];
+    filter.$and = [...existing, categoryClause];
   }
 
   if (query.subcategory) {

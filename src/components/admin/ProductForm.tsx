@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { AdminField, adminInput, AdminToggle } from "@/components/admin/ui";
 import { slugify } from "@/lib/utils";
+import { SHOP_OPTIONS } from "@/lib/shops";
 
 export interface ProductFormValues {
   _id?: string;
@@ -20,8 +21,13 @@ export interface ProductFormValues {
   compareAtPrice: number | null;
   costPrice: number | null;
   images: string[];
+  /** Primary category — the master with the top-level category. */
   category: string;
+  /** Every category the piece belongs to (primary first). */
+  categories: string[];
   subcategory: string;
+  /** Subcategories, one per chosen category at most. */
+  subcategories: string[];
   collections: string[];
   tags: string[];
   sizes: string[];
@@ -41,7 +47,7 @@ export interface ProductFormValues {
 export const EMPTY_PRODUCT: ProductFormValues = {
   name: "", slug: "", sku: "", section: "both", shortDescription: "", description: "",
   price: 0, compareAtPrice: null, costPrice: null, images: [],
-  category: "", subcategory: "", collections: [], tags: [], sizes: [], colors: [], variants: [],
+  category: "", categories: [], subcategory: "", subcategories: [], collections: [], tags: [], sizes: [], colors: [], variants: [],
   lowStockThreshold: 5, weight: null, status: "draft",
   isFeatured: false, isNewArrival: false, isBestSeller: false,
   returnPolicy: "", metaTitle: "", metaDescription: "",
@@ -100,13 +106,44 @@ export function ProductForm({
       ),
     [categories, form.section],
   );
-  const subcategories = useMemo(
-    () => categories.filter((category) => category.parent === form.category),
-    [categories, form.category],
-  );
-
   function set<K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
+  }
+
+  /** Add or remove a category; the first one in the list is the primary. */
+  function toggleCategory(id: string) {
+    setForm((previous) => {
+      const has = previous.categories.includes(id);
+      const categoriesNext = has
+        ? previous.categories.filter((value) => value !== id)
+        : [...previous.categories, id];
+      // Drop the subcategory that belonged to a removed category.
+      const subsNext = previous.subcategories.filter((sub) =>
+        categoriesNext.some((cat) => categories.some((c) => c._id === sub && c.parent === cat)),
+      );
+      return {
+        ...previous,
+        categories: categoriesNext,
+        category: categoriesNext[0] ?? "",
+        subcategories: subsNext,
+        subcategory: subsNext[0] ?? "",
+      };
+    });
+  }
+
+  /** One subcategory per chosen category (null when "Any"). */
+  function setSubcategory(categoryId: string, subId: string) {
+    setForm((previous) => {
+      const others = previous.subcategories.filter(
+        (sub) => !categories.some((c) => c._id === sub && c.parent === categoryId),
+      );
+      const next = subId ? [...others, subId] : others;
+      return {
+        ...previous,
+        subcategories: next,
+        subcategory: next[0] ?? "",
+      };
+    });
   }
 
   function toggleSize(size: string) {
@@ -186,7 +223,11 @@ export function ProductForm({
         compareAtPrice: form.compareAtPrice || null,
         costPrice: form.costPrice || null,
         weight: form.weight || null,
-        subcategory: form.subcategory || "",
+        // Primary category stays authoritative for the storefront URL & breadcrumb.
+        category: form.categories[0] ?? form.category,
+        categories: form.categories.length ? form.categories : form.category ? [form.category] : [],
+        subcategory: (form.subcategories.find((sub) => sub) ?? form.subcategory) || "",
+        subcategories: form.subcategories.filter(Boolean),
       };
       const res = await fetch(
         isEdit ? `/api/admin/products/${initial._id}` : "/api/admin/products",
@@ -286,63 +327,136 @@ export function ProductForm({
                   onChange={(event) => set("compareAtPrice", event.target.value ? Number(event.target.value) : null)}
                 />
               </AdminField>
-              <AdminField label="Shop section *" hint="Decides whether the piece appears in Men's, Women's or both shops">
+              <AdminField
+                label="Shop *"
+                hint="Pick the shop first, then tick its categories below. “Both shops” is for shared pieces like accessories."
+              >
                 <select
                   className={adminInput}
                   value={form.section}
                   onChange={(event) => {
                     const section = event.target.value as "men" | "women" | "both";
-                    // Keep the category only if it still belongs to the chosen shop.
-                    const keepCategory =
-                      section === "both" ||
-                      categories.find((c) => c._id === form.category)?.section === section ||
-                      categories.find((c) => c._id === form.category)?.section === "both" ||
-                      !categories.find((c) => c._id === form.category)?.section;
-                    setForm((previous) => ({
-                      ...previous,
-                      section,
-                      category: keepCategory ? previous.category : "",
-                      subcategory: keepCategory ? previous.subcategory : "",
-                    }));
+                    setForm((previous) => {
+                      // Categories that no longer belong to this shop are dropped.
+                      const kept = previous.categories.filter((id) => {
+                        const category = categories.find((c) => c._id === id);
+                        if (!category) return false;
+                        if (section === "both") return true;
+                        return !category.section || category.section === "both" || category.section === section;
+                      });
+                      const subsKept = previous.subcategories.filter((sub) =>
+                        kept.some((cat) => categories.some((c) => c._id === sub && c.parent === cat)),
+                      );
+                      return {
+                        ...previous,
+                        section,
+                        categories: kept,
+                        category: kept[0] ?? "",
+                        subcategories: subsKept,
+                        subcategory: subsKept[0] ?? "",
+                      };
+                    });
                   }}
                 >
-                  <option value="both">Both — Men&apos;s &amp; Women&apos;s</option>
-                  <option value="men">Men&apos;s Fashion</option>
-                  <option value="women">Women&apos;s Fashion</option>
-                </select>
-              </AdminField>
-              <AdminField label="Category *" error={errors.category}>
-                <select className={adminInput} value={form.category} onChange={(event) => set("category", event.target.value)}>
-                  <option value="">Select a category</option>
-                  {sectionCategories.map((category) => (
-                    <option key={category._id} value={category._id}>
-                      {category.name}
-                      {category.section === "both" || !category.section ? " (both shops)" : ""}
-                    </option>
-                  ))}
-                </select>
-                <a
-                  href="/admin/categories"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-block text-[10.5px] text-brown hover:underline"
-                >
-                  + Add a new category (opens in a new tab)
-                </a>
-              </AdminField>
-              <AdminField label="Subcategory" hint={subcategories.length ? undefined : "No subcategories in this category"}>
-                <select
-                  className={adminInput}
-                  value={form.subcategory}
-                  onChange={(event) => set("subcategory", event.target.value)}
-                  disabled={!subcategories.length}
-                >
-                  <option value="">None</option>
-                  {subcategories.map((category) => (
-                    <option key={category._id} value={category._id}>{category.name}</option>
+                  {SHOP_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </select>
               </AdminField>
+              <AdminField
+                label="Categories *"
+                className="sm:col-span-2"
+                error={errors.category}
+                hint="Tick every category this piece belongs to — the first one is the primary (used in its URL). You can pick more than one."
+              >
+                <div className="max-h-52 space-y-1 overflow-y-auto border border-line bg-white p-2">
+                  {sectionCategories.length === 0 ? (
+                    <p className="p-2 text-[11.5px] text-muted">
+                      No categories in this shop yet.{" "}
+                      <a href="/admin/categories" target="_blank" rel="noreferrer" className="text-brown hover:underline">
+                        Create one →
+                      </a>
+                    </p>
+                  ) : null}
+                  {sectionCategories.map((category) => {
+                    const checked = form.categories.includes(category._id);
+                    const primary = form.categories[0] === category._id;
+                    const subs = categories.filter((child) => child.parent === category._id);
+                    return (
+                      <div key={category._id} className={checked ? "border border-line bg-[#faf8f4]" : "border border-transparent"}>
+                        <label className="flex cursor-pointer items-center gap-2 p-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCategory(category._id)}
+                            className="h-4 w-4 shrink-0 accent-[#3a2f28]"
+                          />
+                          <span className="min-w-0 flex-1 truncate text-[12.5px]">{category.name}</span>
+                          {category.section === "both" || !category.section ? (
+                            <span className="shrink-0 bg-beige px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-ink-soft">
+                              Both shops
+                            </span>
+                          ) : null}
+                          {primary ? (
+                            <span className="shrink-0 bg-brown px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-ivory">
+                              Primary
+                            </span>
+                          ) : null}
+                        </label>
+                        {checked && subs.length ? (
+                          <div className="px-2 pb-2 pl-8">
+                            <select
+                              className="w-full border border-line bg-white px-2 py-1.5 text-[11.5px] focus:border-brown focus:outline-none"
+                              value={form.subcategories.find((sub) => subs.some((child) => child._id === sub)) ?? ""}
+                              onChange={(event) => setSubcategory(category._id, event.target.value)}
+                            >
+                              <option value="">{category.name} — any subcategory</option>
+                              {subs.map((child) => (
+                                <option key={child._id} value={child._id}>{child.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-[10.5px] text-muted">
+                    {form.categories.length} selected
+                    {form.categories.length > 1 ? ` · primary: ${categories.find((c) => c._id === form.categories[0])?.name ?? ""}` : ""}
+                  </span>
+                  <a href="/admin/categories" target="_blank" rel="noreferrer" className="text-[10.5px] text-brown hover:underline">
+                    + Add a new category or subcategory (new tab)
+                  </a>
+                </div>
+              </AdminField>
+
+              <AdminField label="Collections" className="sm:col-span-2" hint="Optional — edit like “The Winter Edit”">
+                <div className="flex flex-wrap gap-1.5">
+                  {collections.length === 0 ? <span className="text-[11.5px] text-muted">No collections yet.</span> : null}
+                  {collections.map((collection) => {
+                    const checked = form.collections.includes(collection._id);
+                    return (
+                      <button
+                        key={collection._id}
+                        type="button"
+                        onClick={() =>
+                          set("collections", checked
+                            ? form.collections.filter((id) => id !== collection._id)
+                            : [...form.collections, collection._id])
+                        }
+                        className={`border px-2.5 py-1.5 text-[11px] transition-colors ${
+                          checked ? "border-ink bg-ink text-ivory" : "border-line bg-white text-ink-soft hover:border-ink"
+                        }`}
+                      >
+                        {collection.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </AdminField>
+
               <AdminField label="Short description" className="sm:col-span-2" error={errors.shortDescription}>
                 <input
                   className={adminInput}
@@ -367,33 +481,7 @@ export function ProductForm({
               <ImageUploader images={form.images} onChange={(images) => set("images", images)} folder="products" max={8} />
             </AdminField>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <AdminField label="Collections">
-                <div className="max-h-32 space-y-1 overflow-y-auto border border-line bg-white p-2">
-                  {collections.length === 0 ? (
-                    <p className="text-[11px] text-muted">No collections yet.</p>
-                  ) : (
-                    collections.map((collection) => (
-                      <label key={collection._id} className="flex items-center gap-2 text-[12px]">
-                        <input
-                          type="checkbox"
-                          className="accent-[#5b4030]"
-                          checked={form.collections.includes(collection._id)}
-                          onChange={(event) =>
-                            set(
-                              "collections",
-                              event.target.checked
-                                ? [...form.collections, collection._id]
-                                : form.collections.filter((id) => id !== collection._id),
-                            )
-                          }
-                        />
-                        {collection.name}
-                      </label>
-                    ))
-                  )}
-                </div>
-              </AdminField>
+            <div className="grid gap-3 sm:grid-cols-1">
               <AdminField label="Tags">
                 <div className="flex gap-1.5">
                   <input

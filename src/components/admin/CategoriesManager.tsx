@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AdminField, adminInput, AdminToggle, ConfirmDialog, MobileList, Modal } from "@/components/admin/ui";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { slugify, cn } from "@/lib/utils";
+import { SHOP_OPTIONS } from "@/lib/shops";
 
 export interface AdminCategory {
   _id: string;
@@ -27,7 +28,11 @@ const EMPTY = {
   isActive: true, showInNav: true,
 };
 
-const SECTION_LABEL: Record<string, string> = { men: "Men's", women: "Women's", both: "Both" };
+const SECTION_LABEL: Record<string, string> = {
+  men: "Men's Fashion",
+  women: "Women's Fashion",
+  both: "Both shops",
+};
 
 const SECTION_TONE: Record<string, string> = {
   men: "bg-[#eef1f4] text-[#2f3f4f]",
@@ -128,13 +133,20 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <button
           type="button"
           onClick={() => startCreate()}
           className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-ivory hover:bg-brown-dark"
         >
           <Plus size={13} /> New category
+        </button>
+        <button
+          type="button"
+          onClick={() => startCreate(roots[0]?._id ?? "")}
+          className="flex items-center gap-1.5 border border-line px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-ink-soft hover:border-ink"
+        >
+          <Plus size={13} /> New subcategory
         </button>
       </div>
 
@@ -310,8 +322,12 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? "Edit category" : "New category"}
-        description="Categories appear in navigation, filters and the homepage category strip."
+        title={editing ? "Edit category" : form.parent ? "New subcategory" : "New category"}
+        description={
+          form.parent
+            ? "A subcategory lives inside its parent category and inherits its shop."
+            : "Categories appear in navigation, filters and the homepage category strip."
+        }
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <AdminField label="Name *" error={errors.name}>
@@ -335,8 +351,8 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
             />
           </AdminField>
           <AdminField
-            label="Shop section *"
-            hint={form.parent ? "Follows the parent category" : "Which storefront this belongs to"}
+            label="Shop *"
+            hint={form.parent ? "A subcategory always follows its parent's shop" : "Which shop the category lives in"}
           >
             <select
               className={adminInput}
@@ -344,21 +360,42 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
               disabled={Boolean(form.parent)}
               onChange={(event) => setForm({ ...form, section: event.target.value })}
             >
-              <option value="both">Both — Men&apos;s &amp; Women&apos;s</option>
-              <option value="men">Men&apos;s Fashion only</option>
-              <option value="women">Women&apos;s Fashion only</option>
+              {SHOP_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
           </AdminField>
-          <AdminField label="Parent category" hint="Leave empty for a top-level category">
+          <AdminField
+            label="Parent category"
+            hint={
+              form.parent
+                ? `Subcategory of ${categories.find((c) => c._id === form.parent)?.name ?? "another category"}`
+                : "Leave as “top level” to make a category; pick a category to make a subcategory inside it"
+            }
+          >
             <select
               className={adminInput}
               value={String(form.parent ?? "")}
-              onChange={(event) => setForm({ ...form, parent: event.target.value })}
+              onChange={(event) => {
+                const parent = categories.find((c) => c._id === event.target.value);
+                setForm({
+                  ...form,
+                  parent: event.target.value,
+                  // A subcategory inherits its parent's shop and order slot.
+                  section: parent ? parent.section : form.section,
+                  order: event.target.value && !editing
+                    ? categories.filter((c) => c.parent === event.target.value).length + 1
+                    : form.order,
+                });
+              }}
             >
-              <option value="">None (top level)</option>
-              {roots.filter((root) => root._id !== editing?._id).map((root) => (
-                <option key={root._id} value={root._id}>{root.name}</option>
-              ))}
+              <option value="">None — top-level category</option>
+              {roots
+                .filter((root) => root._id !== editing?._id)
+                .filter((root) => form.section === "both" || root.section === form.section || root.section === "both")
+                .map((root) => (
+                  <option key={root._id} value={root._id}>{root.name}</option>
+                ))}
             </select>
           </AdminField>
           <AdminField label="Display order">

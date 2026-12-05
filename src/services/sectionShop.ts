@@ -1,9 +1,9 @@
 import "server-only";
 import { connectDB } from "@/lib/db/connect";
-import { Category, Product, type ICategory } from "@/models";
+import { Category, Collection, Product, type ICategory, type ICollection } from "@/models";
 import { listProducts } from "@/services/products";
 import { toCard } from "@/services/products";
-import type { SectionCategoryCard } from "@/components/store/SectionShop";
+import type { SectionCategoryCard, SectionCollectionCard } from "@/components/store/SectionShop";
 import type { ProductCardData } from "@/types";
 
 export type ShopSide = "men" | "women";
@@ -21,6 +21,7 @@ export async function getSectionShop(side: ShopSide): Promise<{
   bestSellers: ProductCardData[];
   totalProducts: number;
   banner: string;
+  collections: SectionCollectionCard[];
 }> {
   await connectDB();
 
@@ -38,6 +39,10 @@ export async function getSectionShop(side: ShopSide): Promise<{
   // Top-level categories become the rail; their children are shown inside them.
   const roots = allCategories.filter((category) => !category.parent);
 
+  const collections = await Collection.find({ isActive: true, ...sectionMatch })
+    .sort({ order: 1, name: 1 })
+    .lean<ICollection[]>();
+
   const [latest, best, counts] = await Promise.all([
     listProducts({ section: side, sort: "latest", limit: 8 }),
     listProducts({ section: side, sort: "best_selling", limit: 4 }),
@@ -48,7 +53,8 @@ export async function getSectionShop(side: ShopSide): Promise<{
   ]);
 
   const countMap = new Map(counts.map((row) => [String(row._id), row.count]));
-  const totalProducts = counts.reduce((sum, row) => sum + row.count, 0);
+  // Distinct pieces in this shop — a product in three categories still counts once.
+  const totalProducts = await Product.countDocuments({ status: "published", ...sectionMatch });
 
   const categories: SectionCategoryCard[] = roots.map((category) => ({
     _id: String(category._id),
@@ -65,6 +71,13 @@ export async function getSectionShop(side: ShopSide): Promise<{
 
   return {
     categories,
+    collections: collections.map((collection) => ({
+      _id: String(collection._id),
+      name: collection.name,
+      slug: collection.slug,
+      banner: collection.banner ?? "",
+      description: collection.description ?? "",
+    })),
     newArrivals: latest.products,
     bestSellers: best.products.filter((product) => !latest.products.some((p) => p._id === product._id)),
     totalProducts,

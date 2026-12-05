@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Loader2, Package, Search } from "lucide-react";
-import { formatBDT, formatDate, cn } from "@/lib/utils";
+import { formatBDT, formatDate } from "@/lib/utils";
+import { OrderTimeline } from "@/components/account/OrderTimeline";
 import { Field, inputClass, Button } from "@/components/ui";
 
 interface TrackedOrder {
@@ -16,8 +17,6 @@ interface TrackedOrder {
   shippingAddress: { city: string; district: string; address: string };
   estimatedDelivery: string;
 }
-
-const STEPS = ["pending", "confirmed", "processing", "shipped", "delivered"];
 
 export default function TrackOrderPage() {
   const [orderNumber, setOrderNumber] = useState("");
@@ -47,7 +46,6 @@ export default function TrackOrderPage() {
     }
   }
 
-  const activeIndex = order ? Math.max(0, STEPS.indexOf(order.status)) : -1;
   const cancelled = order ? ["cancelled", "returned"].includes(order.status) : false;
 
   return (
@@ -111,27 +109,7 @@ export default function TrackOrderPage() {
                 This order was {order.status}. Please contact support if you need help.
               </p>
             ) : (
-              <ol className="mt-6 flex items-start justify-between gap-1">
-                {STEPS.map((step, i) => (
-                  <li key={step} className="flex flex-1 flex-col items-center text-center">
-                    <span className="flex w-full items-center">
-                      <span className={cn("h-px flex-1", i === 0 ? "bg-transparent" : activeIndex >= i ? "bg-brown" : "bg-line")} />
-                      <span
-                        className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[10px]",
-                          activeIndex >= i ? "border-brown bg-brown text-ivory" : "border-line bg-ivory text-muted",
-                        )}
-                      >
-                        {i + 1}
-                      </span>
-                      <span className={cn("h-px flex-1", i === STEPS.length - 1 ? "bg-transparent" : activeIndex > i ? "bg-brown" : "bg-line")} />
-                    </span>
-                    <span className={cn("mt-2 text-[10px] uppercase tracking-[0.1em]", activeIndex >= i ? "text-ink" : "text-muted")}>
-                      {step}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <OrderTimeline status={order.status} className="mt-6" />
             )}
 
             <p className="mt-4 flex items-center gap-2 text-[11.5px] text-muted">
@@ -140,8 +118,8 @@ export default function TrackOrderPage() {
 
             <ul className="mt-5 space-y-2 border-t border-line pt-4 text-[12.5px]">
               {order.items.map((item, i) => (
-                <li key={i} className="flex justify-between gap-3">
-                  <span>
+                <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                  <span className="min-w-0 break-words">
                     {item.name}
                     <span className="ml-2 text-[11px] text-muted">
                       {[item.size, item.color].filter(Boolean).join(" · ")} × {item.quantity}

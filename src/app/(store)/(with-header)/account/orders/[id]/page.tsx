@@ -5,13 +5,12 @@ import Image from "next/image";
 import { getCurrentUser } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
 import { Order, type IOrder } from "@/models";
-import { formatBDT, formatDateTime, cn } from "@/lib/utils";
+import { formatBDT, formatDateTime } from "@/lib/utils";
+import { OrderTimeline } from "@/components/account/OrderTimeline";
 import { StatusPill } from "@/components/account/StatusPill";
 import { ReceiptActions } from "@/components/account/ReceiptActions";
 
 export const metadata: Metadata = { title: "Order Details", robots: { index: false, follow: false } };
-
-const STEPS = ["pending", "confirmed", "processing", "shipped", "delivered"];
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +22,6 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   const order = await Order.findOne({ _id: id, user: user._id }).lean<IOrder>();
   if (!order) notFound();
 
-  const activeIndex = STEPS.indexOf(order.status);
   const cancelled = ["cancelled", "returned"].includes(order.status);
 
   return (
@@ -45,19 +43,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
       </div>
 
       {!cancelled ? (
-        <ol className="my-7 flex items-start justify-between gap-1">
-          {STEPS.map((step, i) => (
-            <li key={step} className="flex flex-1 flex-col items-center text-center">
-              <span className="flex w-full items-center">
-                <span className={cn("h-px flex-1", i === 0 ? "bg-transparent" : activeIndex >= i ? "bg-brown" : "bg-line")} />
-                <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px]",
-                  activeIndex >= i ? "border-brown bg-brown text-ivory" : "border-line bg-ivory text-muted")}>{i + 1}</span>
-                <span className={cn("h-px flex-1", i === STEPS.length - 1 ? "bg-transparent" : activeIndex > i ? "bg-brown" : "bg-line")} />
-              </span>
-              <span className={cn("mt-2 text-[10px] uppercase tracking-[0.1em]", activeIndex >= i ? "text-ink" : "text-muted")}>{step}</span>
-            </li>
-          ))}
-        </ol>
+        <OrderTimeline status={order.status} className="my-7" />
       ) : (
         <p className="my-6 bg-red-50 px-3 py-2 text-[12px] text-red-800">This order is {order.status}.</p>
       )}
