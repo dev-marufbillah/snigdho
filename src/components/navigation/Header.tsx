@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { NavMegaMenu } from "@/components/navigation/NavMegaMenu";
-import { NotificationBell } from "@/components/account/NotificationBell";
 import { useIsSignedIn } from "@/components/account/SessionSync";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { useCartCount, useCart } from "@/store/cart";
@@ -306,9 +305,8 @@ export function Header({
               >
                 <Search size={19} strokeWidth={1.5} />
               </button>
-              {isLoggedIn ? <NotificationBell initialUnread={unreadNotifications} /> : null}
               <div
-                className="relative hidden sm:block"
+                className="relative"
                 onMouseEnter={() => setProfileOpen(true)}
                 onMouseLeave={() => setProfileOpen(false)}
               >
@@ -340,11 +338,30 @@ export function Header({
                   <div className="border border-line bg-ivory p-1.5 shadow-[0_18px_50px_-24px_rgba(28,25,23,0.45)]">
                     {isLoggedIn ? (
                       <>
+                        {/*
+                          Notifications now live here instead of in the icon row: the
+                          header keeps search · account · bag, and the bell is the first
+                          thing inside the account menu, with its unread count.
+                        */}
+                        <Link
+                          href="/account/notifications"
+                          role="menuitem"
+                          onClick={closeProfile}
+                          className="flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-soft transition-colors hover:bg-beige/60 hover:text-ink"
+                        >
+                          <Bell size={14} strokeWidth={1.5} />
+                          <span className="flex-1">Notifications</span>
+                          {unreadNotifications > 0 ? (
+                            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
+                              {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                            </span>
+                          ) : null}
+                        </Link>
+                        <div className="my-1 h-px bg-line" />
                         <ProfileLink href="/account" icon={User} label="My profile" onClick={closeProfile} />
                         <ProfileLink href="/account/orders" icon={Package} label="My orders" onClick={closeProfile} />
                         <ProfileLink href="/track-order" icon={Truck} label="Track order" onClick={closeProfile} />
                         <ProfileLink href="/wishlist" icon={Heart} label="Wishlist" onClick={closeProfile} />
-                        <ProfileLink href="/account/notifications" icon={Bell} label="Notifications" onClick={closeProfile} />
                         <ProfileLink href="/account/addresses" icon={MapPin} label="Saved addresses" onClick={closeProfile} />
                         <div className="my-1 h-px bg-line" />
                         <button
@@ -480,6 +497,21 @@ export function Header({
               <User size={16} strokeWidth={1.5} />
               {isLoggedIn ? "My Account" : "Sign in / Register"}
             </Link>
+            {isLoggedIn ? (
+              <Link
+                href="/account/notifications"
+                className="flex items-center gap-2 text-sm text-ink-soft"
+                onClick={() => setMobileOpen(false)}
+              >
+                <Bell size={16} strokeWidth={1.5} />
+                Notifications
+                {unreadNotifications > 0 ? (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brown-dark px-1 text-[9px] font-semibold text-ivory">
+                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
             <Link
               href="/track-order"
               className="block text-sm text-ink-soft"

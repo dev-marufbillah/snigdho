@@ -342,3 +342,26 @@ Applied to the live `navitems` rows and to `scripts/seed.ts`.
 
 Verification: 20 storefront routes + 22 admin routes × 360 px and 390 px →
 **0 overflowing routes**; e2e **76 pass · 0 fail**; test orders wiped back to 0.
+
+## Mobile header: account icon in, bell out (2026-11-27)
+
+Phones showed **search · bell · bag** — the account icon was `hidden sm:block`, so
+there was no way to reach the account (or sign in) from the header on a phone, and
+the bell took the slot where the account belonged.
+
+| Before (phone) | After (phone) |
+| --- | --- |
+| ☰ · logo · 🔍 🔔 🛍 | ☰ · logo · 🔍 👤 🛍 |
+
+- Account is now the third icon and works at every width (tap opens the same menu
+  on phones as hover does on desktop).
+- Notifications moved **inside the account menu** as the first row, with the unread
+  count badge; it is also listed in the mobile drawer footer ("My Account" ·
+  "Notifications" · "Track Order").
+- The `NotificationBell` dropdown is no longer mounted in the header (the component
+  is kept for other use, but the header no longer renders two bells).
+
+Verified: 10 storefront routes × 360/390 px → 0 overflow, header controls read
+`Open menu · Search products · Account menu · Open cart`; menu opens with
+`Notifications · My profile · My orders · Track order · Wishlist · Saved addresses · Sign out`;
+e2e 76 pass · 0 fail; test orders wiped to 0.
