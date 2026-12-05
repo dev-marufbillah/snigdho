@@ -453,16 +453,19 @@ export function Header({
                 </Link>
                 {item.children?.length ? (
                   <div className="pb-2 pl-3">
-                    {item.children.map((child) => (
-                      <Link
-                        key={`${child.label}-${child.url}`}
-                        href={child.url}
-                        className="block py-2 text-[13px] text-muted"
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        {child.label}
-                      </Link>
-                    ))}
+                    {/* Skip a child that is just the parent again ("Women's Fashion → Women's Fashion"). */}
+                    {item.children
+                      .filter((child) => !(child.url === item.url && child.label === item.label))
+                      .map((child) => (
+                        <Link
+                          key={`${child.label}-${child.url}`}
+                          href={child.url}
+                          className="block py-2 text-[13px] text-muted"
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
                   </div>
                 ) : null}
               </div>
