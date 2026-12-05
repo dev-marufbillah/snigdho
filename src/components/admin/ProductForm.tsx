@@ -117,10 +117,13 @@ export function ProductForm({
       const categoriesNext = has
         ? previous.categories.filter((value) => value !== id)
         : [...previous.categories, id];
-      // Drop the subcategory that belonged to a removed category.
-      const subsNext = previous.subcategories.filter((sub) =>
-        categoriesNext.some((cat) => categories.some((c) => c._id === sub && c.parent === cat)),
-      );
+      // Drop any chosen subcategory (at any depth) that belonged to a removed category.
+      const rootOf = (id: string): string => {
+        let node = categories.find((c) => c._id === id);
+        while (node?.parent) node = categories.find((c) => c._id === node!.parent);
+        return node?._id ?? id;
+      };
+      const subsNext = previous.subcategories.filter((sub) => categoriesNext.includes(rootOf(sub)));
       return {
         ...previous,
         categories: categoriesNext,
@@ -131,18 +134,28 @@ export function ProductForm({
     });
   }
 
-  /** One subcategory per chosen category (null when "Any"). */
-  function setSubcategory(categoryId: string, subId: string) {
+  /** The chain of chosen subcategories below a top category, deepest last. */
+  function pathFor(rootId: string): string[] {
+    const path: string[] = [];
+    let level = categories.filter((c) => c.parent === rootId);
+    for (;;) {
+      const chosen = level.find((child) => form.subcategories.includes(child._id));
+      if (!chosen) break;
+      path.push(chosen._id);
+      level = categories.filter((c) => c.parent === chosen._id);
+    }
+    return path;
+  }
+
+  /** Replace the whole chain under one top category (levels can be any depth). */
+  function setPath(rootId: string, path: string[]) {
     setForm((previous) => {
-      const others = previous.subcategories.filter(
-        (sub) => !categories.some((c) => c._id === sub && c.parent === categoryId),
-      );
-      const next = subId ? [...others, subId] : others;
-      return {
-        ...previous,
-        subcategories: next,
-        subcategory: next[0] ?? "",
-      };
+      const descendants = (id: string): string[] =>
+        categories.filter((c) => c.parent === id).flatMap((child) => [child._id, ...descendants(child._id)]);
+      const subtree = new Set(descendants(rootId));
+      const others = previous.subcategories.filter((sub) => !subtree.has(sub));
+      const next = [...others, ...path];
+      return { ...previous, subcategories: next, subcategory: next[0] ?? "" };
     });
   }
 
@@ -404,17 +417,41 @@ export function ProductForm({
                           ) : null}
                         </label>
                         {checked && subs.length ? (
-                          <div className="px-2 pb-2 pl-8">
-                            <select
-                              className="w-full border border-line bg-white px-2 py-1.5 text-[11.5px] focus:border-brown focus:outline-none"
-                              value={form.subcategories.find((sub) => subs.some((child) => child._id === sub)) ?? ""}
-                              onChange={(event) => setSubcategory(category._id, event.target.value)}
-                            >
-                              <option value="">{category.name} — any subcategory</option>
-                              {subs.map((child) => (
-                                <option key={child._id} value={child._id}>{child.name}</option>
-                              ))}
-                            </select>
+                          <div className="space-y-1 px-2 pb-2 pl-8">
+                            {/*
+                              One select per level, so a piece can be filed at any depth:
+                              Shoes → Boots → Chelsea Boots. Each level appears once the
+                              level above it has a choice with children of its own.
+                            */}
+                            {(() => {
+                              const path = pathFor(category._id);
+                              const levels: { parent: { _id: string; name: string }; options: typeof subs }[] = [];
+                              let parent = { _id: category._id, name: category.name };
+                              let options = subs;
+                              for (let index = 0; options.length > 0; index += 1) {
+                                levels.push({ parent, options });
+                                const picked = options.find((child) => child._id === path[index]);
+                                if (!picked) break;
+                                parent = { _id: picked._id, name: picked.name };
+                                options = categories.filter((child) => child.parent === picked._id);
+                              }
+                              return levels.map((level, index) => (
+                                <select
+                                  key={level.parent._id}
+                                  aria-label={`${level.parent.name} subcategory`}
+                                  className="w-full border border-line bg-white px-2 py-1.5 text-[11.5px] focus:border-brown focus:outline-none"
+                                  value={path[index] ?? ""}
+                                  onChange={(event) =>
+                                    setPath(category._id, [...path.slice(0, index), event.target.value].filter(Boolean))
+                                  }
+                                >
+                                  <option value="">{level.parent.name} — any {index === 0 ? "subcategory" : "level below"}</option>
+                                  {level.options.map((child) => (
+                                    <option key={child._id} value={child._id}>{child.name}</option>
+                                  ))}
+                                </select>
+                              ));
+                            })()}
                           </div>
                         ) : null}
                       </div>

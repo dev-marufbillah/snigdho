@@ -93,36 +93,44 @@ export async function buildProductFilter(query: ProductQuery): Promise<FilterQue
   }
 
   if (query.category) {
-    const cat = await Category.findOne({ slug: query.category })
-      .select("_id parent")
-      .lean<{ _id: mongoose.Types.ObjectId; parent?: mongoose.Types.ObjectId | null }>();
-    if (!cat) return { _id: null };
-
     /**
-     * A product can sit in several categories (`categories`, primary first) and
-     * several subcategories (`subcategories`), so the filter matches either list
-     * — otherwise a piece tagged Men's + Women's would vanish from one of them.
+     * Categories nest to any depth, so a slug can point at a top category, a
+     * subcategory or a sub-subcategory. Load the tree once, resolve the slug, and match
+     * "this category and everything under it" in every place a product can be tagged:
+     * `category` + `categories` (multi), `subcategory` + `subcategories` (legacy pairs).
      */
-    if (cat.parent) {
-      // Slug points at a subcategory: products store the parent in `category`
-      // and the subcategory in `subcategory` (older single-value fields).
-      const pairClause: FilterQuery<IProduct> = {
-        $or: [
-          { category: cat.parent, subcategory: cat._id },
-          { subcategories: cat._id },
-        ],
-      };
-      const existing = (filter.$and as FilterQuery<IProduct>[] | undefined) ?? [];
-      filter.$and = [...existing, pairClause];
-      return filter;
+    const tree = await Category.find({})
+      .select("_id slug parent")
+      .lean<{ _id: mongoose.Types.ObjectId; slug: string; parent?: mongoose.Types.ObjectId | null }[]>();
+
+    const node = tree.find((item) => item.slug === query.category);
+    if (!node) return { _id: null };
+
+    const childrenOf = new Map<string, string[]>();
+    for (const item of tree) {
+      const parent = String(item.parent ?? "");
+      if (!parent) continue;
+      childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), String(item._id)]);
+    }
+    const descendantsOf = (id: string): string[] =>
+      (childrenOf.get(id) ?? []).flatMap((child) => [child, ...descendantsOf(child)]);
+
+    const scope = [String(node._id), ...descendantsOf(String(node._id))];
+    const ancestors: string[] = [];
+    let parentId = node.parent ? String(node.parent) : "";
+    while (parentId) {
+      ancestors.push(parentId);
+      const parent = tree.find((item) => String(item._id) === parentId);
+      parentId = parent?.parent ? String(parent.parent) : "";
     }
 
-    const children = await Category.find({ parent: cat._id }).select("_id").lean<{ _id: mongoose.Types.ObjectId }[]>();
-    const ids = [cat._id, ...children.map((c) => c._id)];
     const categoryClause: FilterQuery<IProduct> = {
       $or: [
-        { category: { $in: ids } },
-        { categories: { $in: ids } },
+        { category: { $in: scope } },
+        { categories: { $in: scope } },
+        { subcategories: { $in: scope } },
+        // Older shape: the parent lives in `category`, the chosen child in `subcategory`.
+        { category: { $in: [...scope, ...ancestors] }, subcategory: { $in: scope } },
       ],
     };
     const existing = (filter.$and as FilterQuery<IProduct>[] | undefined) ?? [];

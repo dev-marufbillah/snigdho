@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db/connect";
 import { Category, Product } from "@/models";
 import { getCategories } from "@/services/content";
 import { listProducts } from "@/services/products";
+import Link from "next/link";
 import { ProductFilters } from "@/components/products/ProductFilters";
 import { ProductGrid } from "@/components/products/ProductCard";
 import { Pagination } from "@/components/products/Pagination";
@@ -20,6 +21,34 @@ type Params = { params: Promise<{ slug: string }>; searchParams: Promise<Record<
 async function getCategory(slug: string) {
   await connectDB();
   return Category.findOne({ slug, isActive: true }).lean<ICategory>();
+}
+
+/**
+ * The category's trail from the top of the tree (… → Shoes → Boots → Chelsea Boots)
+ * and its direct children, so a category page can be browsed further down the tree
+ * instead of dead-ending.
+ */
+async function getTrailAndChildren(category: ICategory) {
+  await connectDB();
+  const all = await Category.find({ isActive: true })
+    .select("_id name slug parent")
+    .sort({ order: 1, name: 1 })
+    .lean<{ _id: unknown; name: string; slug: string; parent?: unknown }[]>();
+
+  const trail: { name: string; slug: string }[] = [];
+  let parentId = category.parent ? String(category.parent) : "";
+  while (parentId) {
+    const parent = all.find((item) => String(item._id) === parentId);
+    if (!parent) break;
+    trail.unshift({ name: parent.name, slug: parent.slug });
+    parentId = parent.parent ? String(parent.parent) : "";
+  }
+
+  const children = all
+    .filter((item) => String(item.parent ?? "") === String(category._id))
+    .map((item) => ({ name: item.name, slug: item.slug }));
+
+  return { trail, children };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -50,7 +79,8 @@ export default async function CategoryPage({ params, searchParams }: Params) {
 
   const page = Math.max(1, Number(query.page ?? 1) || 1);
 
-  const [result, allCategories, facetsAgg] = await Promise.all([
+  const [{ trail, children }, result, allCategories, facetsAgg] = await Promise.all([
+    getTrailAndChildren(category),
     listProducts({
       category: slug,
       sizes: toArray(query.sizes),
@@ -90,8 +120,30 @@ export default async function CategoryPage({ params, searchParams }: Params) {
         eyebrow="Category"
         title={category.name}
         description={category.description || `Our complete ${category.name.toLowerCase()} selection.`}
-        breadcrumb={[{ label: "Shop", href: "/shop" }, { label: category.name }]}
+        breadcrumb={[
+          { label: "Shop", href: "/shop" },
+          ...trail.map((crumb) => ({ label: crumb.name, href: `/categories/${crumb.slug}` })),
+          { label: category.name },
+        ]}
       />
+      {children.length ? (
+        <div className="border-b border-line/70 bg-ivory-deep/40">
+          <div className="container-x flex flex-wrap items-center gap-2 py-3">
+            <span className="text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted">
+              In {category.name}
+            </span>
+            {children.map((child) => (
+              <Link
+                key={child.slug}
+                href={`/categories/${child.slug}`}
+                className="border border-line bg-ivory px-2.5 py-1 text-[11.5px] text-ink-soft transition-colors hover:border-brown hover:text-ink"
+              >
+                {child.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="container-x pb-24 pt-10">
         <Suspense fallback={<Skeleton className="mb-8 h-10 w-full" />}>
           <ProductFilters

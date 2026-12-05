@@ -51,8 +51,33 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
   const [busy, setBusy] = useState(false);
 
   const roots = categories.filter((category) => !category.parent);
-  // Roots followed by their subcategories, in the same order the table shows them.
-  const ordered = roots.flatMap((root) => [root, ...categories.filter((category) => category.parent === root._id)]);
+
+  /**
+   * The whole tree, flattened depth-first, with the depth of every row. The admin used
+   * to render root + one level only, so a sub-subcategory existed in the database but
+   * never appeared here — and "New subcategory" was only offered on roots.
+   */
+  const walk = (parentId: string, depth: number): { category: AdminCategory; depth: number }[] =>
+    categories
+      .filter((category) => (category.parent ?? "") === parentId)
+      .flatMap((category) => [{ category, depth }, ...walk(category._id, depth + 1)]);
+
+  const ordered = walk("", 0);
+  const flat = ordered.map((row) => row.category);
+  const depthOf = (category: AdminCategory) => ordered.find((row) => row.category._id === category._id)?.depth ?? 0;
+  /** Every category that is not itself or one of its own descendants — a valid parent. */
+  const parentOptions = (current?: AdminCategory) => {
+    if (!current) return flat;
+    const descendants = new Set<string>();
+    const collect = (id: string) => {
+      for (const child of categories.filter((category) => (category.parent ?? "") === id)) {
+        descendants.add(child._id);
+        collect(child._id);
+      }
+    };
+    collect(current._id);
+    return flat.filter((category) => category._id !== current._id && !descendants.has(category._id));
+  };
 
   function startCreate(parentId = "") {
     setEditing(null);
@@ -152,26 +177,30 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
 
       <div className="border border-line bg-white/70">
         <MobileList
-          items={ordered}
+          items={flat}
           primary={(category: AdminCategory) => (
-            <div className={cn("flex min-w-0 items-center gap-2", category.parent && "pl-4")}>
-              {category.parent ? <span className="text-line">↳</span> : null}
+            <div
+              className="flex min-w-0 items-center gap-2"
+              style={{ paddingLeft: depthOf(category) * 14 }}
+            >
+              {depthOf(category) > 0 ? <span className="text-line">↳</span> : null}
               <span className="truncate text-[12.5px]">{category.name}</span>
+              {depthOf(category) >= 2 ? (
+                <span className="shrink-0 text-[9px] uppercase tracking-[0.1em] text-muted">L{depthOf(category) + 1}</span>
+              ) : null}
             </div>
           )}
           actions={(category: AdminCategory) => (
             <div className="flex items-center gap-1">
-              {!category.parent ? (
-                <button
-                  type="button"
-                  onClick={() => startCreate(category._id)}
-                  title="Add subcategory"
-                  aria-label="Add subcategory"
-                  className="-m-1 p-2.5 text-muted hover:text-brown"
-                >
-                  <Plus size={15} />
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => startCreate(category._id)}
+                title="Add subcategory"
+                aria-label="Add subcategory"
+                className="-m-1 p-2.5 text-muted hover:text-brown"
+              >
+                <Plus size={15} />
+              </button>
               <button type="button" onClick={() => startEdit(category)} aria-label="Edit" className="-m-1 p-2.5 text-muted hover:text-ink">
                 <Pencil size={15} />
               </button>
@@ -242,15 +271,15 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
                 </td>
               </tr>
             ) : (
-              roots.flatMap((root) => {
-                const children = categories.filter((category) => category.parent === root._id);
-                return [root, ...children];
-              }).map((category) => (
+              ordered.map(({ category, depth }) => (
                 <tr key={category._id} className="border-b border-line/60 hover:bg-[#faf8f4]">
                   <td className="px-3 py-2.5">
-                    <div className={cn("flex items-center gap-2", category.parent && "pl-5")}>
-                      {category.parent ? <span className="text-line">↳</span> : null}
+                    <div className="flex items-center gap-2" style={{ paddingLeft: depth * 18 }}>
+                      {depth > 0 ? <span className="text-line">↳</span> : null}
                       <span className="text-[12.5px]">{category.name}</span>
+                      {depth >= 2 ? (
+                        <span className="text-[9px] uppercase tracking-[0.1em] text-muted">L{depth + 1}</span>
+                      ) : null}
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
@@ -287,17 +316,15 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center justify-end gap-1">
-                      {!category.parent ? (
-                        <button
-                          type="button"
-                          onClick={() => startCreate(category._id)}
-                          title="Add subcategory"
-                          aria-label="Add subcategory"
-                          className="-m-1 p-2.5 text-muted hover:text-brown sm:p-1.5"
-                        >
-                          <Plus size={13} />
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => startCreate(category._id)}
+                        title="Add subcategory"
+                        aria-label="Add subcategory"
+                        className="-m-1 p-2.5 text-muted hover:text-brown sm:p-1.5"
+                      >
+                        <Plus size={13} />
+                      </button>
                       <button type="button" onClick={() => startEdit(category)} aria-label="Edit" className="-m-1 p-2.5 text-muted hover:text-ink sm:m-0 sm:p-1.5">
                         <Pencil size={13} />
                       </button>
@@ -390,12 +417,12 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
               }}
             >
               <option value="">None — top-level category</option>
-              {roots
-                .filter((root) => root._id !== editing?._id)
-                .filter((root) => form.section === "both" || root.section === form.section || root.section === "both")
-                .map((root) => (
-                  <option key={root._id} value={root._id}>{root.name}</option>
-                ))}
+              {parentOptions(editing ?? undefined).map((option) => (
+                <option key={option._id} value={option._id}>
+                  {"— ".repeat(depthOf(option))}
+                  {option.name}
+                </option>
+              ))}
             </select>
           </AdminField>
           <AdminField label="Display order">

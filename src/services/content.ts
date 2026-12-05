@@ -19,7 +19,13 @@ import {
   type ITestimonial,
 } from "@/models";
 import { unstable_cache } from "next/cache";
-import type { HeroSlideData, NavDropdownCategory, NavDropdownCollection, NavLink } from "@/types";
+import type {
+  HeroSlideData,
+  NavCategoryNode,
+  NavDropdownCategory,
+  NavDropdownCollection,
+  NavLink,
+} from "@/types";
 
 /**
  * Shell data (navigation, mega-menu, hero, homepage sections, collections,
@@ -158,24 +164,33 @@ export async function getMenuData(): Promise<{
     const byCategory: Record<string, number> = {};
     for (const row of counts) byCategory[String(row._id)] = row.count;
 
-    const childrenOf = (id: string) =>
+    /**
+     * The whole category tree, to any depth. The mega menu used to stop at one level,
+     * which silently hid everything below a subcategory; each level is now built
+     * recursively and a parent's count includes everything underneath it.
+     */
+    const childrenOf = (parentId?: string): (NavCategoryNode & { productCount: number })[] =>
       categories
-        .filter((category) => String(category.parent ?? "") === id)
-        .map((child) => ({ _id: String(child._id), name: child.name, slug: child.slug }));
+        .filter((category) => String(category.parent ?? "") === (parentId ?? ""))
+        .map((category) => {
+          const kids = childrenOf(String(category._id));
+            const own = byCategory[String(category._id)] ?? 0;
+          return {
+            _id: String(category._id),
+            name: category.name,
+            slug: category.slug,
+            section: category.section,
+            productCount: own + kids.reduce((sum, kid) => sum + kid.productCount, 0),
+            children: kids,
+          };
+        });
 
     return {
-      categories: categories
-        .filter((category) => !category.parent)
-        .map((category) => ({
-          _id: String(category._id),
-          name: category.name,
-          slug: category.slug,
-          image: category.image,
-          description: category.description,
-          productCount: byCategory[String(category._id)] ?? 0,
-          section: category.section,
-          children: childrenOf(String(category._id)),
-        })),
+      categories: childrenOf(undefined).map((node) => ({
+        ...node,
+        image: categories.find((category) => String(category._id) === node._id)?.image,
+        description: categories.find((category) => String(category._id) === node._id)?.description,
+      })),
       collections: collections.map((collection) => ({
         _id: String(collection._id),
         name: collection.name,

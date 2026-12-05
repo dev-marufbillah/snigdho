@@ -8,6 +8,16 @@ export interface NavLink {
   layout?: "auto" | "mega" | "list" | "plain";
 }
 
+/** One level of the category tree (parent → sub → sub-sub …). */
+export interface NavCategoryNode {
+  _id: string;
+  name: string;
+  slug: string;
+  productCount?: number;
+  section?: "men" | "women" | "both";
+  children?: NavCategoryNode[];
+}
+
 /** A category rendered inside the Shop mega menu (with its photo). */
 export interface NavDropdownCategory {
   _id: string;
@@ -16,8 +26,11 @@ export interface NavDropdownCategory {
   image?: string;
   description?: string;
   productCount: number;
-  /** Subcategories, rendered under the parent in the mega menu. */
-  children?: { _id: string; name: string; slug: string }[];
+  /**
+   * Subcategories, rendered under the parent in the mega menu. Nested to any depth:
+   * `children` of a child are its own subcategories, and so on.
+   */
+  children?: NavCategoryNode[];
   /** men / women / both — used to keep each shop's menu to its own categories. */
   section?: "men" | "women" | "both";
 }

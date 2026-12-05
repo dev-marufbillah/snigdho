@@ -386,3 +386,39 @@ Verified at 360/390 px: icon order `Search → Cart → Account`, 0 overflow, ac
 opens with "Notifications"; desktop nav order on /shop, /men and /women all read
 Home · Shop · Men's Fashion · Women's Fashion · Collections · About · Contact;
 e2e 76 pass · 0 fail; test orders wiped to 0.
+
+## Category tree: every level, everywhere (2026-11-27)
+
+The mega menu only ever printed **one** level of subcategories, so
+`Women's Shoes → Boots → Chelsea Boots` silently stopped at Boots. The admin could not
+create that third level either, and `/categories/<slug>` could not show it. Fixed end to end:
+
+**Data + services**
+- `getMenuData()` builds the category tree recursively, to any depth, and each parent's
+  product count includes everything underneath it.
+- `buildProductFilter({ category })` loads the tree once and matches the slug's whole
+  subtree in `category`, `categories`, `subcategories` and the legacy
+  `category`+`subcategory` pair (with ancestors), so a piece filed at depth 3 shows up on
+  its own page *and* on every page above it.
+
+**Storefront**
+- Desktop mega menu: a left column of the shop's categories, then **one column per level**
+  of the drill-down — Shoes | Boots | Chelsea Boots appear side by side. Resting state
+  still shows four photo tiles. Category column scrolls past 24rem.
+- Mobile drawer: the same tree, expandable at every level (level 1 open, deeper on tap).
+- Category pages: breadcrumb now walks the full trail (Shop → Women's Shoes → Boots →
+  Chelsea Boots) and an "In <category>" strip links the direct children.
+
+**Admin**
+- Categories table is fully recursive (depth badges `L3`…, indented), "Add subcategory"
+  on every row, and the parent dropdown lists any category except itself/descendants.
+- Product form: one subcategory select per level, so a product can be filed at any depth.
+
+**Menu positioning**
+- Dropdowns are now `fixed` at the measured bottom edge of the nav row instead of hanging
+  off their own trigger. Previously "Shop" (2 lines) and "Men's Fashion" sat at different
+  heights, so panels opened at mismatched heights and could hang off-screen at 1280px.
+
+Verified: mega menu depth 3 at 1280px; drawer depth 2 at 360px; `/categories/boots` shows
+the product filed under Chelsea Boots, breadcrumb + child chips correct; admin table shows
+`↳ Chelsea Boots L3`; e2e 76 pass · 0 fail; 13 routes × 360/390/768 → 0 overflow.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell, ChevronDown, Heart, HelpCircle, LogIn, LogOut, MapPin, Menu, Package,
   Search, ShoppingBag, Truck, User, UserPlus, X,
@@ -13,7 +13,7 @@ import { useIsSignedIn } from "@/components/account/SessionSync";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { useCartCount, useCart } from "@/store/cart";
 import { cn } from "@/lib/utils";
-import type { NavLink, NavDropdownCategory, NavDropdownCollection } from "@/types";
+import type { NavCategoryNode, NavLink, NavDropdownCategory, NavDropdownCollection } from "@/types";
 
 export function Header({
   nav,
@@ -46,6 +46,14 @@ export function Header({
   const pathname = usePathname();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  /**
+   * Bottom edge of the nav row, in viewport pixels. Every dropdown starts here, so
+   * the Shop / Men's / Women's panels all open on the same line — previously each one
+   * hung off its own trigger and the shorter label opened ~13px higher, on top of the
+   * announcement bar.
+   */
+  const [menuTop, setMenuTop] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpenState, setSearchOpenState] = useState(false);
   const searchOpen = searchOpenProp ?? searchOpenState;
@@ -145,6 +153,20 @@ export function Header({
    * Home / About / Contact and other plain links have nothing to expand, so they
    * never open a panel (and never show a chevron).
    */
+  useEffect(() => {
+    const measure = () => {
+      const row = navRef.current;
+      if (row) setMenuTop(Math.round(row.getBoundingClientRect().bottom));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+    };
+  }, []);
+
   const hasMenu = (item: NavLink) => {
     if (item.url === "/" || item.url === "/about" || item.url === "/contact") return false;
     return menuKind(item) !== "simple" || Boolean(item.children?.length);
@@ -239,11 +261,21 @@ export function Header({
             {/* Centre nav sits over the ivory half of the hero, not over the photo. */}
             {/* Labels like "Women's Fashion" used to wrap to two lines and push the row
                 taller — keep them on one line and let the gap shrink instead. */}
-            <nav aria-label="Primary" className="hidden flex-1 items-center justify-center gap-4 pr-[9vw] lg:flex xl:gap-7">
+            {/*
+              `relative` here (not on each item) is what lets the mega menu hang from one
+              shared top edge: the panel used to be positioned against its own trigger,
+              which sat at a different height for "Shop" than for "Men's Fashion" — so the
+              left shops' panels opened ~13px higher and clipped into the nav bar. All
+              panels now start on the same line, under the whole nav row.
+            */}
+            <nav
+              aria-label="Primary"
+              ref={navRef}
+              className="relative hidden flex-1 items-center justify-center gap-4 pr-[9vw] lg:flex xl:gap-7"
+            >
               {nav.map((item) => (
                 <div
                   key={item.label}
-                  className="relative"
                   onMouseEnter={() => setOpenDropdown(hasMenu(item) ? item.label : null)}
                   onMouseLeave={() => setOpenDropdown(null)}
                 >
@@ -269,14 +301,21 @@ export function Header({
                   </Link>
 
                   {hasMenu(item) ? (
+                    /*
+                      Fixed to the viewport, not to the trigger: every panel then opens
+                      on one shared line under the nav row and can never hang off the
+                      left/right edge of the screen.
+                    */
                     <div
+                      style={{ top: menuTop }}
                       className={cn(
-                        "absolute left-1/2 top-full -translate-x-1/2 pt-4 transition-all duration-300",
+                        "fixed inset-x-0 z-50 whitespace-normal px-4 pt-4 transition-all duration-300",
                         openDropdown === item.label
                           ? "pointer-events-auto translate-y-0 opacity-100"
                           : "pointer-events-none -translate-y-1 opacity-0",
                       )}
                     >
+                      <div className="flex justify-center">
                       <NavMegaMenu
                         kind={menuKind(item)}
                         categories={categoriesFor(item)}
@@ -285,6 +324,7 @@ export function Header({
                         browseHref={browseHref(item)}
                         onNavigate={() => setOpenDropdown(null)}
                       />
+                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -476,6 +516,10 @@ export function Header({
                 >
                   {item.label}
                 </Link>
+                {/* Full category tree for the shop items — every level, expandable. */}
+                {menuKind(item) !== "collections" && categoriesFor(item).length ? (
+                  <MobileCategoryTree nodes={categoriesFor(item)} onNavigate={() => setMobileOpen(false)} />
+                ) : null}
                 {item.children?.length ? (
                   <div className="pb-2 pl-3">
                     {/* Skip a child that is just the parent again ("Women's Fashion → Women's Fashion"). */}
@@ -556,5 +600,69 @@ function ProfileLink({
       <Icon size={14} strokeWidth={1.5} />
       {label}
     </Link>
+  );
+}
+
+/**
+ * The drawer's category tree: level 1 collapsed by default, then any number of
+ * sub-levels underneath — the same contract as the desktop mega menu.
+ */
+function MobileCategoryTree({
+  nodes,
+  onNavigate,
+  depth = 0,
+}: {
+  nodes: NavCategoryNode[];
+  onNavigate: () => void;
+  depth?: number;
+}) {
+  return (
+    <ul className={cn("space-y-0.5", depth === 0 ? "pb-2 pl-3" : "pl-3")}>
+      {nodes.map((node) => (
+        <li key={node._id}>
+          <MobileCategoryNode node={node} onNavigate={onNavigate} depth={depth} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MobileCategoryNode({
+  node,
+  onNavigate,
+  depth,
+}: {
+  node: NavCategoryNode;
+  onNavigate: () => void;
+  depth: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const hasKids = Boolean(node.children?.length);
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <Link
+          href={`/categories/${node.slug}`}
+          onClick={onNavigate}
+          className={cn("flex-1 py-1.5", depth === 0 ? "text-[13.5px] text-ink-soft" : "text-[12.5px] text-muted")}
+        >
+          {node.name}
+        </Link>
+        {hasKids ? (
+          <button
+            type="button"
+            aria-label={`Show ${node.name} subcategories`}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="p-1.5 text-muted"
+          >
+            <ChevronDown size={13} strokeWidth={1.6} className={cn("transition-transform", open && "rotate-180")} />
+          </button>
+        ) : null}
+      </div>
+      {hasKids && open ? (
+        <MobileCategoryTree nodes={node.children!} onNavigate={onNavigate} depth={depth + 1} />
+      ) : null}
+    </>
   );
 }
