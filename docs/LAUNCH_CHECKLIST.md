@@ -50,6 +50,9 @@ the catalogue is 12 demo products, and customer-facing email still needs a provi
 
 ## Already done and verified (so you do not re-ask for it)
 
+- Contact form: inline field errors for short/invalid input (no more toast-only), keyless delivery
+  to the owner's Gmail via FormSubmit (verified live: `delivery.shop = "emailed"`), and the admin
+  thread now shows a "Mail delivery" note for every message.
 - Mobile: whole site at 360 / 390 / 768 px, **0 overflow**, on 20+ routes.
 - Mobile menu: accordion with the full category tree to any depth, tappable rows.
 - Two named shops (**Men's Fashion** / **Women's Fashion**) with their own cats, subs and
