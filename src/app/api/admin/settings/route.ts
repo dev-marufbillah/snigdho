@@ -5,7 +5,7 @@ import { hasPermission } from "@/lib/permissions";
 import { siteSettingsSchema } from "@/lib/validations";
 import { fail, ok, parseBody, guard } from "@/lib/api";
 import { logActivity } from "@/lib/auth/activity";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export const GET = guard(async () => {
   const admin = await getCurrentAdmin();
@@ -30,6 +30,13 @@ export const PUT = guard(async (request: Request) => {
   );
 
   await logActivity({ actor: admin, action: "settings.update", entity: "SiteSettings" });
+  /*
+   * Settings are read through `unstable_cache(..., { tags: ["site-settings"], revalidate: 300 })`
+   * for the storefront shell. `revalidatePath("/")` alone left that cache entry alive, so a new
+   * WhatsApp number / phone / announcement could take up to five minutes to appear — the admin
+   * looked broken. Dropping the tag makes the change visible on the next request.
+   */
+  revalidateTag("site-settings");
   revalidatePath("/");
   revalidatePath("/admin/settings");
   return ok({ updated: true });
