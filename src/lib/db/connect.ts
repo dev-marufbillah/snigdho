@@ -19,7 +19,18 @@ const cached: MongooseCache = global.__mongooseCache ?? { conn: null, promise: n
 if (!global.__mongooseCache) global.__mongooseCache = cached;
 
 export async function connectDB(): Promise<typeof mongoose> {
-  if (cached.conn) return cached.conn;
+  /*
+   * A warm lambda can hold a cached `conn` whose socket has already been dropped by Atlas
+   * (idle timeout, network blip). Returning it blindly makes the next query throw
+   * "Client must be connected before running operations", which surfaced as a bare
+   * "Application error" page. Only reuse a connection that is actually open; otherwise pool
+   * a fresh one.
+   */
+  if (cached.conn && mongoose.connection.readyState === 1) return cached.conn;
+  if (cached.conn && mongoose.connection.readyState !== 1) {
+    cached.conn = null;
+    cached.promise = null;
+  }
 
   if (!cached.promise) {
     mongoose.set("strictQuery", true);
@@ -36,7 +47,12 @@ export async function connectDB(): Promise<typeof mongoose> {
     cached.promise = null;
     throw error;
   }
-  return cached.conn;
+  if (mongoose.connection.readyState !== 1) {
+    // Connected object without a live socket — start over on the next call.
+    cached.conn = null;
+    cached.promise = null;
+  }
+  return cached.conn ?? mongoose;
 }
 
 export function isDbConnected(): boolean {

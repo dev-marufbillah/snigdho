@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const b = await chromium.launch();
+const p = await b.newPage();
+await p.goto("https://snigdho-eight.vercel.app/admin/login");
+await p.fill('input[type="email"]', "admin@snigdho.com");
+await p.fill('input[type="password"]', "Snigdho@Admin2026");
+await p.click('button[type="submit"]');
+await p.waitForTimeout(4000);
+const cookies = await p.context().cookies();
+console.log(cookies.map(c => `${c.name}=${c.value}`).join("; "));
+await b.close();
