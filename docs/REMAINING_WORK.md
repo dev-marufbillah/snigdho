@@ -488,10 +488,16 @@ youtube / instagram". Added `components/shared/SocialIcons.tsx` with a proper Ti
 Verified on `/` at 1366px: four distinct icons, `aria-label="tiktok"` link now renders one
 TikTok path; e2e 76 · 0.
 
-## Nav caret, and a launch checklist (2026-11-27)
+## Nav caret: hidden until you need it (2026-11-27)
 
-- The bare `ChevronDown` beside Shop / Men's / Women's / Collections read as a stray tick.
-  It now sits in a 15px hairline capsule that fills with ink and flips when its panel is
-  open (`group-hover/nav` for the resting hover), and rotates on a 300ms brand easing.
+The boxed capsule caret was rejected — it added clutter to every row. The caret is now
+**invisible at rest** and only appears on hover / while its panel is open:
+
+- Absolutely positioned **centred under the label** (`left-1/2 -translate-x-1/2`,
+  `bottom-[3px]`), so it never shifts the nav or needs extra width.
+- Resting: `opacity-0 translate-y-1` · hover: fades in and rises to `translate-y-0` ·
+  its panel open: stays visible and **flips 180°** (300ms, brand easing).
+- No box, no border, 1.5px stroke — just the thin mark the design had before.
+
 - `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
   orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.

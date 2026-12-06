@@ -292,28 +292,30 @@ export function Header({
                     href={item.url}
                     data-active={isActive(item.url)}
                     className={cn(
-                      "link-underline group/nav flex items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
+                      "link-underline group/nav relative flex items-center whitespace-nowrap py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
                       isActive(item.url) && "text-ink",
                     )}
                   >
                     {item.label}
                     {hasMenu(item) ? (
                       /*
-                        A hairline capsule around the caret: the bare chevron read as a
-                        stray tick next to the label. It fills with the ink colour and
-                        flips when its panel is open, so the row states its own behaviour.
+                        The caret stays out of the way at rest and only appears when the
+                        row is hovered or its panel is open — no box, no border, just the
+                        thin mark sliding in beside the label. It keeps its own space so
+                        the nav never shifts.
                       */
-                      <span
+                      <ChevronDown
                         aria-hidden
+                        size={12}
+                        strokeWidth={1.5}
                         className={cn(
-                          "nav-caret ml-0.5 flex h-[15px] w-[15px] items-center justify-center rounded-full border border-line/90 transition-all duration-300",
+                          // Centred under the word, rising out of the label's baseline.
+                          "absolute bottom-[3px] left-1/2 -translate-x-1/2 transition-all duration-300 ease-out",
                           openDropdown === item.label
-                            ? "rotate-180 border-ink/40 bg-ink text-ivory"
-                            : "text-ink-soft/70 group-hover/nav:border-ink/30 group-hover/nav:text-ink",
+                            ? "rotate-180 text-ink opacity-100"
+                            : "translate-y-1 text-ink-soft opacity-0 group-hover/nav:translate-y-0 group-hover/nav:opacity-100",
                         )}
-                      >
-                        <ChevronDown size={9} strokeWidth={2} />
-                      </span>
+                      />
                     ) : null}
                   </Link>
 
