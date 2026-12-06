@@ -142,14 +142,49 @@ async function main() {
     { name: "Hoodies", slug: "hoodies", image: "/images/products/hoodie-1.jpg", description: "Everyday fleece with a refined cut." },
     { name: "Sweatshirts", slug: "sweatshirts", image: "/images/products/hoodie-1.jpg", description: "Heavyweight cotton essentials." },
     { name: "Cardigans", slug: "cardigans", image: "/images/products/cardigan-1.jpg", description: "Layer-ready button-ups." },
-    { name: "Accessories", slug: "accessories", image: "/images/products/scarf-1.jpg", description: "Scarves, caps and finishing touches." },
+    /*
+     * Accessories used to be one shared bucket. They are split per shop now: a watch or a belt
+     * belongs to one wardrobe, not both, and Cosmetics only ever belongs to Women's Fashion.
+     */
+    { name: "Accessories", slug: "accessories", section: "both", image: "/images/products/scarf-1.jpg", description: "Scarves, caps and finishing touches." },
+    { name: "Watches", slug: "mens-watches", section: "men", parent: "accessories", image: "/images/products/mens-watch-chrono.jpg", description: "Steel chronographs and leather-strap dress watches." },
+    { name: "Belts & Wallets", slug: "mens-belts-wallets", section: "men", parent: "accessories", image: "/images/products/scarf-1.jpg", description: "Full-grain leather, made to age well." },
+    { name: "Watches", slug: "womens-watches", section: "women", parent: "accessories", image: "/images/products/womens-watch-rose.jpg", description: "Mesh bands, mother-of-pearl dials." },
+    { name: "Sunglasses", slug: "womens-sunglasses", section: "women", parent: "accessories", image: "/images/products/womens-sunglasses-tortoise.jpg", description: "Cat-eye and oversized frames with UV400 lenses." },
+    { name: "Cosmetics", slug: "womens-cosmetics", section: "women", image: "/images/products/lipstick-set.jpg", description: "Lip, cheek, eye and fragrance — the finishing touches." },
+    { name: "Lips", slug: "cosmetics-lips", section: "women", parent: "womens-cosmetics", image: "/images/products/lipstick-set.jpg", description: "Matte, satin and gloss." },
+    { name: "Face", slug: "cosmetics-face", section: "women", parent: "womens-cosmetics", image: "/images/products/blush-palette.jpg", description: "Blush, highlighter and palettes." },
+    { name: "Eyes", slug: "cosmetics-eyes", section: "women", parent: "womens-cosmetics", image: "/images/products/eyeshadow-palette.jpg", description: "Neutral palettes for every day." },
+    { name: "Fragrance", slug: "cosmetics-fragrance", section: "women", parent: "womens-cosmetics", image: "/images/products/perfume-bottle.jpg", description: "Eau de parfum, softly layered." },
+  ];
+
+  /** Parent categories are created first so a child can point at its parent's `_id`. */
+  const CATEGORY_ORDER = [
+    "accessories", "womens-cosmetics",
+    "mens-watches", "mens-belts-wallets",
+    "womens-watches", "womens-sunglasses",
+    "cosmetics-lips", "cosmetics-face", "cosmetics-eyes", "cosmetics-fragrance",
   ];
 
   const categoryIds: Record<string, mongoose.Types.ObjectId> = {};
-  for (const [i, cat] of categorySeed.entries()) {
+  const ordered = [
+    ...categorySeed.filter((cat) => !cat.parent),
+    ...categorySeed.filter((cat) => cat.parent),
+  ];
+  for (const [i, cat] of ordered.entries()) {
+    void CATEGORY_ORDER;
     const doc = await Category.findOneAndUpdate(
       { slug: cat.slug },
-      { $set: { ...cat, order: i, isActive: true, showInNav: true } },
+      {
+        $set: {
+          ...cat,
+          parent: cat.parent ? (categoryIds[cat.parent] ?? null) : null,
+          section: cat.section ?? "both",
+          order: i,
+          isActive: true,
+          showInNav: true,
+        },
+      },
       { upsert: true, new: true },
     );
     categoryIds[cat.slug] = doc._id as unknown as mongoose.Types.ObjectId;
@@ -178,7 +213,7 @@ async function main() {
     {
       name: "Camel Wool Overcoat", slug: "camel-wool-overcoat", sku: "SNG-COAT-001",
       category: "coats", images: ["/images/products/coat-1.jpg", "/images/hero-1.jpg"],
-      price: 8900, compareAtPrice: 11500, shortDescription: "A tailored double-faced wool overcoat in warm camel.",
+      price: 8900, compareAtPrice: 11500, section: "women", shortDescription: "A tailored double-faced wool overcoat in warm camel.",
       description:
         "Cut from double-faced Italian wool, this overcoat falls just below the knee with a relaxed shoulder and clean lapel. Fully lined in cupro for a smooth drape, it layers effortlessly over knitwear. Made for Dhaka mornings and winter travel alike.",
       sizes: ["S", "M", "L", "XL"], colors: [{ name: "Camel", hex: "#b08b62" }, { name: "Charcoal", hex: "#3a3a3a" }],
@@ -187,7 +222,7 @@ async function main() {
     {
       name: "Cream Cable Knit Sweater", slug: "cream-cable-knit-sweater", sku: "SNG-SWT-002",
       category: "sweaters", images: ["/images/products/sweater-1.jpg"],
-      price: 3450, compareAtPrice: 4300, shortDescription: "Chunky cable knit in undyed cream merino.",
+      price: 3450, compareAtPrice: 4300, section: "women", shortDescription: "Chunky cable knit in undyed cream merino.",
       description:
         "Hand-finished cable knit in extra-fine merino wool. The relaxed body and slightly dropped shoulder keep it comfortable, while the ribbed cuffs hold their shape season after season.",
       sizes: ["XS", "S", "M", "L"], colors: [{ name: "Cream", hex: "#efe6d6" }, { name: "Oat", hex: "#d8c7ac" }],
@@ -196,7 +231,7 @@ async function main() {
     {
       name: "Suede Winter Jacket", slug: "suede-winter-jacket", sku: "SNG-JKT-003",
       category: "jackets", images: ["/images/products/jacket-1.jpg"],
-      price: 7200, compareAtPrice: 8600, shortDescription: "Buttery suede with a quilted lining.",
+      price: 7200, compareAtPrice: 8600, section: "men", shortDescription: "Buttery suede with a quilted lining.",
       description:
         "A cropped suede jacket with a quilted interior for real warmth without bulk. The collar sits upright or folded, and the matte hardware keeps the look quiet.",
       sizes: ["S", "M", "L"], colors: [{ name: "Espresso", hex: "#4a3527" }, { name: "Sand", hex: "#c2ab8c" }],
@@ -205,7 +240,7 @@ async function main() {
     {
       name: "Heavyweight Fleece Hoodie", slug: "heavyweight-fleece-hoodie", sku: "SNG-HOD-004",
       category: "hoodies", images: ["/images/products/hoodie-1.jpg"],
-      price: 2450, compareAtPrice: 3100, shortDescription: "Brushed-back fleece with a structured hood.",
+      price: 2450, compareAtPrice: 3100, section: "men", shortDescription: "Brushed-back fleece with a structured hood.",
       description:
         "Cut from 420gsm brushed fleece, this hoodie keeps its shape through repeated washing. Double-layer hood, flat drawcords, and a slightly boxy body.",
       sizes: ["S", "M", "L", "XL"], colors: [{ name: "Oatmeal", hex: "#d9cdb8" }, { name: "Ink", hex: "#232323" }],
@@ -214,7 +249,7 @@ async function main() {
     {
       name: "Cashmere Blend Scarf", slug: "cashmere-blend-scarf", sku: "SNG-ACC-005",
       category: "accessories", images: ["/images/products/scarf-1.jpg"],
-      price: 1850, compareAtPrice: 2400, shortDescription: "A generous wrap in soft cashmere blend.",
+      price: 1850, compareAtPrice: 2400, section: "both", shortDescription: "A generous wrap in soft cashmere blend.",
       description:
         "Woven in a 70% wool / 30% cashmere blend with hand-knotted fringe. Long enough to wrap twice, light enough to wear indoors.",
       sizes: ["One Size"], colors: [{ name: "Camel", hex: "#b8946a" }, { name: "Ivory", hex: "#f0e8da" }],
@@ -238,10 +273,105 @@ async function main() {
       sizes: ["S", "M", "L", "XL"], colors: [{ name: "Off White", hex: "#f2eee6" }, { name: "Grey", hex: "#9c9a96" }],
       tags: ["sweatshirt", "cotton", "basic"], featured: false, newArrival: false, bestSeller: false, sold: 41,
     },
+    /* ── Women's Fashion: watches, sunglasses ── */
+    {
+      name: "Rose Mesh Watch", slug: "rose-mesh-watch", sku: "SNG-WAT-101",
+      category: "womens-watches", images: ["/images/products/womens-watch-rose.jpg"],
+      price: 4200, compareAtPrice: 5400, shortDescription: "Rose-gold mesh with a mother-of-pearl dial.",
+      description:
+        "A 32 mm rose-gold case on a fine Milanese mesh band, with a mother-of-pearl dial that catches light the way linen does at dusk. Sapphire-coated glass, 3 ATM water resistance and a fold-over clasp that sits flat on the wrist.",
+      sizes: ["One Size"], colors: [{ name: "Rose Gold", hex: "#c9a08a" }],
+      tags: ["watch", "mesh", "accessory"], section: "women", featured: true, newArrival: true, bestSeller: false, sold: 41,
+    },
+    {
+      name: "Ivory Leather Strap Watch", slug: "ivory-leather-strap-watch", sku: "SNG-WAT-102",
+      category: "womens-watches", images: ["/images/products/womens-watch-ivory.jpg"],
+      price: 2900, compareAtPrice: 3600, shortDescription: "Slim ivory leather strap, brushed steel case.",
+      description:
+        "Minimal by design: a 30 mm brushed-steel case, a clean white dial with applied indices, and a slim ivory leather strap that softens with wear. Japanese quartz movement, 3 ATM.",
+      sizes: ["One Size"], colors: [{ name: "Ivory", hex: "#efe6d9" }, { name: "Tan", hex: "#b98a5e" }],
+      tags: ["watch", "minimal", "accessory"], section: "women", featured: false, newArrival: true, bestSeller: false, sold: 27,
+    },
+    {
+      name: "Tortoise Cat-Eye Sunglasses", slug: "tortoise-cat-eye-sunglasses", sku: "SNG-SUN-101",
+      category: "womens-sunglasses", images: ["/images/products/womens-sunglasses-tortoise.jpg"],
+      price: 1650, compareAtPrice: 2200, shortDescription: "Gradient lenses in a warm tortoise frame.",
+      description:
+        "A gently lifted cat-eye in hand-polished tortoise acetate, with gradient brown lenses and UV400 protection. Light enough to forget you are wearing them, structured enough to hold their shape.",
+      sizes: ["One Size"], colors: [{ name: "Tortoise", hex: "#8a5a2b" }],
+      tags: ["sunglasses", "cat-eye", "accessory"], section: "women", featured: true, newArrival: true, bestSeller: false, sold: 58,
+    },
+    {
+      name: "Black Oversized Sunglasses", slug: "black-oversized-sunglasses", sku: "SNG-SUN-102",
+      category: "womens-sunglasses", images: ["/images/products/womens-sunglasses-black.jpg"],
+      price: 1850, compareAtPrice: 2400, shortDescription: "Square black frames, grey UV400 lenses.",
+      description:
+        "Oversized square acetate frames in deep black with smoke-grey lenses. Comes with a hard case and a microfibre pouch — the pair that lives in your bag all summer.",
+      sizes: ["One Size"], colors: [{ name: "Black", hex: "#1c1a18" }],
+      tags: ["sunglasses", "oversized", "accessory"], section: "women", featured: false, newArrival: false, bestSeller: true, sold: 72,
+    },
+
+    /* ── Women's Fashion: cosmetics ── */
+    {
+      name: "Velvet Matte Lip Trio", slug: "velvet-matte-lip-trio", sku: "SNG-COS-201",
+      category: "cosmetics-lips", images: ["/images/products/lipstick-set.jpg"],
+      price: 1450, compareAtPrice: 1900, shortDescription: "Three matte shades — brick, rose and nude.",
+      description:
+        "A trio of weightless matte lipsticks in brick red, dusty rose and warm nude. Eight-hour colour that does not dry the lips, in slim gold cases that are easy to carry.",
+      sizes: ["One Size"], colors: [{ name: "Trio Set", hex: "#8a2b2b" }],
+      tags: ["makeup", "lipstick", "cosmetics"], section: "women", featured: true, newArrival: true, bestSeller: true, sold: 164,
+    },
+    {
+      name: "Rose Glow Blush & Highlighter", slug: "rose-glow-blush-highlighter", sku: "SNG-COS-202",
+      category: "cosmetics-face", images: ["/images/products/blush-palette.jpg"],
+      price: 1250, compareAtPrice: 1650, shortDescription: "Blush, blush-pink and champagne glow in one compact.",
+      description:
+        "Three finely milled powders — a soft rose blush, a deeper peach and a champagne highlighter — in a cream compact with a gold rim. Buildable, blendable, no chalky finish.",
+      sizes: ["One Size"], colors: [{ name: "Rose Glow", hex: "#e6a6a0" }],
+      tags: ["makeup", "blush", "highlighter", "cosmetics"], section: "women", featured: false, newArrival: true, bestSeller: false, sold: 89,
+    },
+    {
+      name: "Nine-Shade Neutral Eye Palette", slug: "nine-shade-neutral-eye-palette", sku: "SNG-COS-203",
+      category: "cosmetics-eyes", images: ["/images/products/eyeshadow-palette.jpg"],
+      price: 1950, compareAtPrice: 2500, shortDescription: "Nine earth tones, matte and shimmer.",
+      description:
+        "Every neutral you actually use: nine pressed shadows from pale sand to deep espresso, in alternating matte and finely milled shimmer. Talc-free, with a mirror in the lid.",
+      sizes: ["One Size"], colors: [{ name: "Neutral", hex: "#a8876a" }],
+      tags: ["makeup", "eyeshadow", "palette", "cosmetics"], section: "women", featured: true, newArrival: false, bestSeller: true, sold: 121,
+    },
+    {
+      name: "Amber Oud Eau de Parfum", slug: "amber-oud-eau-de-parfum", sku: "SNG-COS-204",
+      category: "cosmetics-fragrance", images: ["/images/products/perfume-bottle.jpg"],
+      price: 3800, compareAtPrice: 4600, shortDescription: "Warm amber, oud and a whisper of vanilla.",
+      description:
+        "A 50 ml eau de parfum built on amber and oud, softened with vanilla and a little rose. Opens warm and stays close to the skin — an evening scent rather than a loud one.",
+      sizes: ["50 ml"], colors: [{ name: "Amber", hex: "#b8813c" }],
+      tags: ["fragrance", "perfume", "oud", "cosmetics"], section: "women", featured: true, newArrival: true, bestSeller: false, sold: 46,
+    },
+
+    /* ── Men's Fashion: watches and leather ── */
+    {
+      name: "Navy Dial Chronograph", slug: "navy-dial-chronograph", sku: "SNG-WAT-001",
+      category: "mens-watches", images: ["/images/products/mens-watch-chrono.jpg"],
+      price: 7500, compareAtPrice: 9200, shortDescription: "Steel chronograph with a deep navy dial.",
+      description:
+        "A 41 mm steel chronograph with a sunray navy dial, three counters and a solid link bracelet with a safety clasp. 5 ATM water resistance, mineral crystal, and quiet proportions that work with a shirt cuff or a t-shirt.",
+      sizes: ["One Size"], colors: [{ name: "Steel / Navy", hex: "#22334d" }],
+      tags: ["watch", "chronograph", "steel"], section: "men", featured: true, newArrival: true, bestSeller: true, sold: 63,
+    },
+    {
+      name: "Leather Strap Dress Watch", slug: "leather-strap-dress-watch", sku: "SNG-WAT-002",
+      category: "mens-watches", images: ["/images/products/mens-watch-leather.jpg"],
+      price: 3950, compareAtPrice: 4900, shortDescription: "Slim rose-gold case on a tan leather strap.",
+      description:
+        "A 38 mm rose-gold case, cream dial and a tan leather strap with a quick-release pin, so you can swap it for a black one in seconds. Slim enough to disappear under a cuff.",
+      sizes: ["One Size"], colors: [{ name: "Tan", hex: "#a9703f" }, { name: "Black", hex: "#232323" }],
+      tags: ["watch", "dress", "leather"], section: "men", featured: false, newArrival: true, bestSeller: false, sold: 38,
+    },
     {
       name: "Ribbed Wool Beanie", slug: "ribbed-wool-beanie", sku: "SNG-ACC-008",
       category: "accessories", images: ["/images/products/scarf-1.jpg"],
-      price: 950, compareAtPrice: 1250, shortDescription: "Fine rib wool beanie with a folded cuff.",
+      price: 950, compareAtPrice: 1250, section: "both", shortDescription: "Fine rib wool beanie with a folded cuff.",
       description:
         "A compact ribbed beanie in lambswool. Folded cuff, snug fit, and a shade range that pairs with every coat in the collection.",
       sizes: ["One Size"], colors: [{ name: "Camel", hex: "#b8946a" }, { name: "Ink", hex: "#232323" }],
@@ -270,6 +400,7 @@ async function main() {
       name: seed.name,
       slug: seed.slug,
       sku: seed.sku,
+      section: ((seed as { section?: string }).section ?? "both") as "men" | "women" | "both",
       shortDescription: seed.shortDescription,
       description: seed.description,
       price: seed.price,
@@ -397,6 +528,8 @@ async function main() {
         { label: "Dresses", url: "/categories/dresses" },
         { label: "Knitwear", url: "/categories/sweaters" },
         { label: "Women's Shoes", url: "/categories/womens-shoes" },
+        { label: "Accessories", url: "/categories/accessories" },
+        { label: "Cosmetics", url: "/categories/womens-cosmetics" },
       ],
     },
     {
