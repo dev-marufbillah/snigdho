@@ -487,3 +487,11 @@ youtube / instagram". Added `components/shared/SocialIcons.tsx` with a proper Ti
 
 Verified on `/` at 1366px: four distinct icons, `aria-label="tiktok"` link now renders one
 TikTok path; e2e 76 · 0.
+
+## Nav caret, and a launch checklist (2026-11-27)
+
+- The bare `ChevronDown` beside Shop / Men's / Women's / Collections read as a stray tick.
+  It now sits in a 15px hairline capsule that fills with ink and flips when its panel is
+  open (`group-hover/nav` for the resting hover), and rotates on a 300ms brand easing.
+- `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
+  orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.

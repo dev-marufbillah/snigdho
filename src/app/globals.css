@@ -330,3 +330,12 @@ html.snigdho-intro-locked body {
     transition: none !important;
   }
 }
+
+/* Nav caret: a hairline capsule that fills in when its panel is open. The icon inside
+   stays crisp by snapping its rotation to 180° once, not continuously. */
+.nav-caret {
+  will-change: transform;
+}
+.nav-caret svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}

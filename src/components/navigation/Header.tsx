@@ -292,20 +292,28 @@ export function Header({
                     href={item.url}
                     data-active={isActive(item.url)}
                     className={cn(
-                      "link-underline flex items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
+                      "link-underline group/nav flex items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-medium tracking-wide text-ink-soft transition-colors hover:text-ink",
                       isActive(item.url) && "text-ink",
                     )}
                   >
                     {item.label}
                     {hasMenu(item) ? (
-                      <ChevronDown
-                        size={13}
-                        strokeWidth={1.6}
+                      /*
+                        A hairline capsule around the caret: the bare chevron read as a
+                        stray tick next to the label. It fills with the ink colour and
+                        flips when its panel is open, so the row states its own behaviour.
+                      */
+                      <span
+                        aria-hidden
                         className={cn(
-                          "transition-transform duration-300",
-                          openDropdown === item.label && "rotate-180",
+                          "nav-caret ml-0.5 flex h-[15px] w-[15px] items-center justify-center rounded-full border border-line/90 transition-all duration-300",
+                          openDropdown === item.label
+                            ? "rotate-180 border-ink/40 bg-ink text-ivory"
+                            : "text-ink-soft/70 group-hover/nav:border-ink/30 group-hover/nav:text-ink",
                         )}
-                      />
+                      >
+                        <ChevronDown size={9} strokeWidth={2} />
+                      </span>
                     ) : null}
                   </Link>
 
