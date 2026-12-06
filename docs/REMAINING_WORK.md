@@ -27,7 +27,7 @@ Live: **https://snigdho-eight.vercel.app** · repo `dev-marufbillah/snigdho` · 
 | # | Item | What I need | Time once given |
 | --- | --- | --- | --- |
 | 1 | ~~**Cloudinary**~~ ✅ **DONE 28 Nov** | cloud name `s6gf4zkf`, keys set as Vercel env vars, redeployed | verified: `/api/config/public` → `storage: cloudinary`, real upload → `res.cloudinary.com/...` 200, next/image optimizer 200 |
-| 2 | **Email provider** (you said: later) | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
+| 2 | **Email provider** — only needed now for *customer* mail (acknowledgement, admin replies). Shop alerts are keyless ✅ | `RESEND_API_KEY` (resend.com, free 100/day) or `SMTP_*` | 5 min: env var + redeploy + test reset mail |
 | 3 | **Real catalogue** (you: admin yourself — tooling now ready) | nothing — add by hand at `/admin/products`, or bulk-load with **Admin → Products → Import CSV** (`/admin/products/import`). Template: workspace `snigdho-product-template.csv`, 3-row example: `snigdho-product-example.csv`, guide: `docs/CSV_IMPORT.md` | your pace |
 | 4 | **Domain** (later) | a domain name | 10 min: `add_project_domain` + DNS |
 | 5 | **SSLCommerz LIVE** — test mode is already working (see `docs/PAYMENTS.md`) | your merchant store id + password, then `SSLCOMMERZ_LIVE=true` | 30 min incl. a real ৳10 test |
@@ -501,6 +501,33 @@ The boxed capsule caret was rejected — it added clutter to every row. The care
 
 - `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
   orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.
+
+## Keyless delivery to the owner's Gmail (2026-11-27, later same day)
+
+You said no API keys, no paid provider — the enquiry just has to land in the Gmail.
+So the shop alert now goes through **FormSubmit**, a keyless relay:
+
+- `src/lib/email.ts` → `contactInbox()` = `CONTACT_INBOX` || `ADMIN_ALERT_EMAIL` || `mrusalauddin76@gmail.com`;
+  a **FormSubmit branch runs before the SMTP branch**, only when the recipient is that inbox.
+  It posts `_subject`, `_template=table`, `_captcha=false`, `ReplyTo` and a flattened plain-text
+  body to `https://formsubmit.co/ajax/<inbox>` with `Origin`/`Referer` set to the site — without
+  those headers FormSubmit answers “open this page through a web server”.
+- `services/contact.ts` → `shopInbox()` ignores **placeholder** addresses from seed data
+  (`hello@snigdho.com` etc., see `isPlaceholderEmail`) so an enquiry can never be routed to a
+  mailbox nobody owns; it falls through to the owner's Gmail.
+- Every message now stores `deliveryNote` (`shop emailed · customer failed: …`), shown in the
+  admin thread as “Mail delivery — …”, so the inbox tells the truth about what left.
+- **One manual step:** FormSubmit mails a one-time *Activate Form* link to that Gmail. Until it is
+  clicked the relay answers “This form needs Activation”. Deliberate: the site never claims a mail
+  that did not leave.
+- Customer acknowledgement + admin replies still need a real provider (`RESEND_API_KEY` / `SMTP_*`)
+  — a relay can only deliver to the address that owns the form.
+
+**Form validation, same session:** the customer saw only a toast (“Please check the highlighted
+fields”) for a short message. `ContactForm.tsx` now mirrors the API rules (name ≥2, valid email,
+subject ≥2, message ≥10) with an inline error under each field — shown while typing and always
+after a failed submit; the message rule even counts the remaining characters. No request is made
+until the form is valid (verified: 0 POSTs on invalid submit, inline “8 more characters”).
 
 ## Contact form actually delivers (2026-11-27)
 

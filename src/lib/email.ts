@@ -13,10 +13,50 @@ import "server-only";
  */
 import { optionalEnv } from "@/lib/env";
 
-export type SendResult = { sent: boolean; provider: "resend" | "smtp" | "none"; error?: string };
+export type SendResult = { sent: boolean; provider: "resend" | "smtp" | "formsubmit" | "none"; error?: string };
+
+/**
+ * The shop's enquiry inbox. Defaults to the owner's Gmail so a fresh deploy can receive
+ * contact messages with **zero API keys** — see the FormSubmit note below.
+ */
+export function contactInbox(): string {
+  return (optionalEnv("CONTACT_INBOX") || optionalEnv("ADMIN_ALERT_EMAIL") || "mrusalauddin76@gmail.com").toLowerCase();
+}
+
+/**
+ * FormSubmit relay: no API key, no DNS. It forwards a POST of JSON to a verified address,
+ * which makes it the right tool for "just send the contact form to my Gmail". One HTML
+ * mail is made from the subject/message pair; everything else stays plain text.
+ */
+function htmlToPlain(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Placeholder addresses from seed data (`hello@snigdho.com`, `admin@snigdho.com`, …) are not
+ * real mailboxes. Never route a customer enquiry there — fall back to the owner's inbox.
+ */
+export function isPlaceholderEmail(address: string): boolean {
+  const domain = address.toLowerCase().split("@")[1] ?? "";
+  return !domain || /(^|\.)(snigdho\.com|example\.(com|org)|test\.com|localhost)$/.test(domain);
+}
+
+function formsubmitEnabled(): boolean {
+  return optionalEnv("FORMSUBMIT_ENABLED") !== "false" && Boolean(contactInbox());
+}
 
 export function emailConfigured(): boolean {
-  return Boolean(optionalEnv("RESEND_API_KEY") || optionalEnv("SMTP_HOST"));
+  return Boolean(optionalEnv("RESEND_API_KEY") || optionalEnv("SMTP_HOST") || formsubmitEnabled());
 }
 
 function fromAddress(): string {
@@ -77,6 +117,47 @@ export async function sendEmail(input: {
       return { sent: true, provider: "resend" };
     } catch (error) {
       return { sent: false, provider: "resend", error: error instanceof Error ? error.message : "network error" };
+    }
+  }
+
+  /*
+   * No provider keys? Fall back to FormSubmit, which relays the message to `contactInbox()`
+   * after the owner clicks its one-time activation link. It is a *relay*, not an inbox we
+   * own: it accepts a plain message (no HTML template, no `reply_to`), so the text is
+   * flattened and the customer's address is written into the body for replying.
+   */
+  if (formsubmitEnabled() && input.to.toLowerCase() === contactInbox()) {
+    try {
+      const endpoint = optionalEnv("FORMSUBMIT_ENDPOINT") || `https://formsubmit.co/ajax/${contactInbox()}`;
+      /*
+       * FormSubmit refuses a request that looks like it came from a local file ("open this page
+       * through a web server"), so the call has to carry the site as its origin — a server-side
+       * fetch has none by default.
+       */
+      const site = (optionalEnv("SITE_URL") || optionalEnv("NEXT_PUBLIC_SITE_URL") || "https://snigdho-eight.vercel.app").replace(/\/$/, "");
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Origin: site,
+          Referer: `${site}/contact`,
+        },
+        body: JSON.stringify({
+          _subject: input.subject,
+          _template: "table",
+          _captcha: "false",
+          ReplyTo: input.replyTo ?? "",
+          message: `${htmlToPlain(input.html)}${input.replyTo ? `\n\n— reply directly to: ${input.replyTo}` : ""}`,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { success?: string | boolean; message?: string };
+      if (data.success === "false" || data.success === false) {
+        return { sent: false, provider: "formsubmit", error: data.message ?? "FormSubmit rejected the message" };
+      }
+      return { sent: true, provider: "formsubmit" };
+    } catch (error) {
+      return { sent: false, provider: "formsubmit", error: error instanceof Error ? error.message : "network error" };
     }
   }
 

@@ -23,6 +23,8 @@ interface Message {
   subject: string;
   message: string;
   status: Status;
+  /** "emailed · failed: …" — what happened when we tried to notify the shop and customer. */
+  deliveryNote?: string;
   replies: Reply[];
   createdAt: string;
 }
@@ -269,6 +271,19 @@ export function MessagesTable() {
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-soft">{active.message}</p>
               </div>
 
+              {active.deliveryNote ? (
+                <p
+                  className={cn(
+                    "border-l-2 px-3 py-2 text-[10.5px] leading-relaxed",
+                    active.deliveryNote.includes("failed")
+                      ? "border-amber-500 bg-amber-50/60 text-amber-900"
+                      : "border-emerald-500 bg-emerald-50/60 text-emerald-900",
+                  )}
+                >
+                  Mail delivery — {active.deliveryNote}
+                </p>
+              ) : null}
+
               {active.replies.length ? (
                 <div className="space-y-2">
                   {active.replies.map((sent, index) => (
@@ -297,7 +312,7 @@ export function MessagesTable() {
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="text-[10.5px] text-muted">
-                  Needs email configured (RESEND_API_KEY / SMTP_HOST) to actually send.
+                  Sent through RESEND_API_KEY, SMTP_HOST or the keyless FormSubmit relay.
                 </p>
                 <button
                   type="button"

@@ -103,11 +103,15 @@ export const env = {
   },
   email: {
     get enabled() {
-      return Boolean(optional("RESEND_API_KEY") || optional("SMTP_HOST"));
+      return Boolean(optional("RESEND_API_KEY") || optional("SMTP_HOST") || optional("CONTACT_INBOX") || optional("ADMIN_ALERT_EMAIL"));
     },
     /** Where operational mail (low stock, new order) goes. */
     get adminTo() {
       return optional("ADMIN_ALERT_EMAIL") || optional("INITIAL_ADMIN_EMAIL", "admin@snigdho.com").toLowerCase();
+    },
+    /** Where contact-form enquiries go. Defaults to the owner's Gmail. */
+    get contactInbox() {
+      return optional("CONTACT_INBOX") || optional("ADMIN_ALERT_EMAIL") || "mrusalauddin76@gmail.com";
     },
   },
   payments: {

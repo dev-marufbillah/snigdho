@@ -1,7 +1,7 @@
 import "server-only";
 import { connectDB } from "@/lib/db/connect";
 import { ContactMessage, SiteSettings } from "@/models";
-import { emailConfigured, sendEmail, wrapEmail } from "@/lib/email";
+import { emailConfigured, isPlaceholderEmail, sendEmail, wrapEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { escapeHtml } from "@/lib/utils";
 
@@ -29,19 +29,28 @@ export type ContactInput = {
   message: string;
 };
 
-/** The address the shop reads enquiries on — contact setting, else the alert inbox. */
+/**
+ * The address the shop reads enquiries on.
+ *
+ * `CONTACT_INBOX` (`mrusalauddin76@gmail.com` by default) wins: with no mail provider
+ * configured, the FormSubmit relay needs a *verified* address, so the inbox must be
+ * predictable. A value set in the admin settings is used when no env var is given.
+ */
 async function shopInbox(): Promise<string> {
+  const fromEnv = process.env.CONTACT_INBOX || process.env.ADMIN_ALERT_EMAIL;
+  if (fromEnv) return fromEnv.toLowerCase();
+  // Anything set in SiteSettings that is not a mailbox we control is ignored (see isPlaceholderEmail).
   try {
     await connectDB();
     const settings = await SiteSettings.findOne({})
       .select("seo.email store.email contactEmail")
       .lean<{ seo?: { email?: string }; store?: { email?: string }; contactEmail?: string }>();
     const configured = settings?.contactEmail || settings?.store?.email || settings?.seo?.email;
-    if (configured) return configured;
+    if (configured && !isPlaceholderEmail(configured)) return configured.toLowerCase();
   } catch {
-    // fall through to the env default
+    // fall through to the default
   }
-  return env.email.adminTo;
+  return env.email.contactInbox;
 }
 
 function row(label: string, value: string) {
@@ -101,6 +110,13 @@ export async function receiveContactMessage(input: ContactInput) {
     const ack = contactAckEmail(input);
     const sentCustomer = await sendEmail({ to: input.email, subject: ack.subject, html: ack.html, replyTo: inbox });
     delivery.customer = sentCustomer.sent ? "emailed" : `failed: ${sentCustomer.error ?? "unknown"}`;
+
+    /*
+     * Keep the outcome on the record. FormSubmit answers "activation pending" until the owner
+     * clicks their one-time link, so the inbox has to say so instead of implying a mail left.
+     */
+    const note = `shop ${delivery.shop} · customer ${delivery.customer}`.slice(0, 600);
+    await ContactMessage.updateOne({ _id: stored._id }, { $set: { deliveryNote: note } }).catch(() => {});
   }
 
   return { id: String(stored._id), delivery };
@@ -118,7 +134,7 @@ export async function replyToContactMessage(id: string, reply: string) {
   }>();
   if (!found) return { ok: false as const, error: "Message not found." };
   if (!emailConfigured()) {
-    return { ok: false as const, error: "Email is not configured (RESEND_API_KEY or SMTP_HOST), so the reply cannot be sent." };
+    return { ok: false as const, error: "Email is not configured (RESEND_API_KEY, SMTP_HOST or the FormSubmit relay), so the reply cannot be sent." };
   }
 
   const mail = contactReplyEmail({

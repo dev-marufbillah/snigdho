@@ -910,6 +910,8 @@ export interface IContactMessage {
   status: ContactStatus;
   /** Admin note — what was answered, by whom, when. */
   replyNote?: string;
+  /** Where the notification mail stands — proof of delivery, or the relay's own error. */
+  deliveryNote?: string;
   repliedAt?: Date | null;
   replies: { subject: string; body: string; sentAt: Date; to: string }[];
   createdAt: Date;
@@ -924,6 +926,7 @@ const contactMessageSchema = new Schema<IContactMessage>(
     message: { type: String, required: true, maxlength: 4000 },
     status: { type: String, enum: ["new", "read", "replied", "closed"], default: "new", index: true },
     replyNote: { type: String, maxlength: 2000 },
+    deliveryNote: { type: String, maxlength: 600 },
     repliedAt: { type: Date, default: null },
     replies: [
       {

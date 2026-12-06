@@ -7,7 +7,7 @@ ticked off without guesswork._
 `https://snigdho-eight.vercel.app` — browsing, cart, COD checkout, order tracking,
 notifications, invoices, the whole admin panel and the SEO basics all work. What is *not*
 ready is the money path and the content: online payment is still in SSLCommerz **test mode**,
-the catalogue is 12 demo products, and nothing sends real email yet.
+the catalogue is 12 demo products, and customer-facing email still needs a provider (shop alerts now reach the owner's Gmail keylessly through FormSubmit).
 
 ---
 
@@ -16,7 +16,7 @@ the catalogue is 12 demo products, and nothing sends real email yet.
 | # | What | Why it blocks launch | Where |
 |---|------|----------------------|-------|
 | 1 | **Turn on live online payment** | Checkout currently offers "bKash / Card / Nagad" with an amber **Test mode** badge — a real customer would not be charged. | Vercel env: `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_LIVE=true`. Apply for a merchant account at sslcommerz.com (1–3 days). Details: `docs/PAYMENTS.md` |
-| 2 | **Real email delivery** | Order confirmations, status updates, the invoice mail **and the contact form** are written but only *sent* if a provider is configured. Without it, customers get nothing by email and contact replies cannot leave. | Vercel env: `RESEND_API_KEY` (or `SMTP_HOST` + user/pass) and a verified `EMAIL_FROM` domain. Code: `src/lib/email.ts`. Set `ADMIN_ALERT_EMAIL` to the inbox that should receive enquiries. |
+| 2 | **Real email delivery** | Shop alerts for contact enquiries now arrive **keylessly** via FormSubmit — one-time **Activate Form** click in the Gmail is all that is left (`CONTACT_INBOX`, default `mrusalauddin76@gmail.com`). Order confirmations, status updates, invoice mail, the customer acknowledgement and admin replies still need a provider. | Click the activation link, then add Vercel env `RESEND_API_KEY` (or `SMTP_HOST` + user/pass) and a verified `EMAIL_FROM` domain. Code: `src/lib/email.ts` (provider chain: Resend → FormSubmit relay → SMTP). |
 | 3 | **Replace the demo catalogue** | 12 demo products with placeholder copy/prices. Category tree is `18` nodes with sub-sub-categories — everything is editable. | Admin → Products, or bulk via `docs/CSV_IMPORT.md` |
 | 4 | **Real contact + social + policy details** | Footer still shows the demo phone `+8801302393194`, `hello@snigdho.com`, `House 12, Road 5, Gulshan 1`, and social URLs point at `facebook.com/snigdho` etc. A shop must publish a return address. | Admin → Footer, Admin → Pages (privacy / terms / shipping / return) |
 | 5 | **Delivery charge + free-shipping threshold** | Banner says "Free delivery over ৳3,000" and checkout adds a delivery fee — confirm both numbers are yours. | Admin → Shipping, Admin → Store settings |
