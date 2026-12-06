@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connectDB } from "@/lib/db/connect";
 import { Category, Product } from "@/models";
-import { getCategories } from "@/services/content";
 import { listProducts } from "@/services/products";
 import Link from "next/link";
 import { ProductFilters } from "@/components/products/ProductFilters";
@@ -48,7 +47,18 @@ async function getTrailAndChildren(category: ICategory) {
     .filter((item) => String(item.parent ?? "") === String(category._id))
     .map((item) => ({ name: item.name, slug: item.slug }));
 
-  return { trail, children };
+  /** This category, its children, and its siblings — the branch, not the whole catalogue. */
+  const parentKey = String(category.parent ?? "");
+  const branch = all
+    .filter(
+      (item) =>
+        String(item._id) === String(category._id) ||
+        String(item.parent ?? "") === String(category._id) ||
+        (parentKey !== "" && String(item.parent ?? "") === parentKey),
+    )
+    .map((item) => ({ name: item.name, slug: item.slug }));
+
+  return { trail, children, branch };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -79,7 +89,7 @@ export default async function CategoryPage({ params, searchParams }: Params) {
 
   const page = Math.max(1, Number(query.page ?? 1) || 1);
 
-  const [{ trail, children }, result, allCategories, facetsAgg] = await Promise.all([
+  const [{ trail, children, branch }, result, facetsAgg] = await Promise.all([
     getTrailAndChildren(category),
     listProducts({
       category: slug,
@@ -94,7 +104,6 @@ export default async function CategoryPage({ params, searchParams }: Params) {
       page,
       limit: 12,
     }),
-    getCategories(),
     (async () => {
       await connectDB();
       const filter = { status: "published" as const, category: category._id };
@@ -148,7 +157,13 @@ export default async function CategoryPage({ params, searchParams }: Params) {
         <Suspense fallback={<Skeleton className="mb-8 h-10 w-full" />}>
           <ProductFilters
             facets={{
-              categories: allCategories.map((c) => ({ slug: c.slug, name: c.name })),
+              /*
+               * Sidebar category links used to list the WHOLE catalogue — with 28 categories that
+               * became a wall of unrelated shops (Boots, Shirts, Fragrance…) under a single
+               * category page. Show the branch you are standing in: this category, its children
+               * and its siblings under the same parent.
+               */
+              categories: branch.map((c) => ({ slug: c.slug, name: c.name })),
               sizes: facetsAgg.sizes,
               colors: facetsAgg.colors,
               priceRange: facetsAgg.priceRange,
