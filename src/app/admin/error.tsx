@@ -6,10 +6,9 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 /**
  * Admin error boundary.
  *
- * A crash inside a page used to replace the whole panel with Vercel's bare error page — the
- * sidebar vanished and the only way out was editing the URL. This keeps the admin usable inside
- * the shell: the failure is named, the error is logged, and retry / go-to-dashboard stay one click
- * away. `global-error.tsx` still catches anything thrown by a layout above this file.
+ * Sits above the protected shell, so it catches a failure in the sign-in screen or in the
+ * protected layout itself (session lookup, permission map). Page-level crashes are handled one
+ * level in, by `(protected)/error.tsx`, where the sidebar can stay on screen.
  */
 export default function AdminError({
   error,
@@ -33,7 +32,7 @@ export default function AdminError({
           The page hit an error while talking to the database or the API. Your data is untouched —
           retry, and if it keeps failing the reference below points at the exact log line.
         </p>
-        {error.message ? (
+        {error.message && !/Server Components render/i.test(error.message) ? (
           <p className="mt-4 break-words border border-line bg-[#faf8f4] px-3 py-2 text-left text-[11.5px] text-ink-soft">
             {error.message}
           </p>
