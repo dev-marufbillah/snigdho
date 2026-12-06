@@ -1,8 +1,9 @@
 import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
-import { getFooter } from "@/services/settings";
+import { getCachedSiteSettings, getFooter } from "@/services/settings";
 import { SessionSync } from "@/components/account/SessionSync";
+import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import type { FooterData } from "@/types";
 
 /**
@@ -28,7 +29,7 @@ import type { FooterData } from "@/types";
 export const revalidate = 60;
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const footer = await getFooter();
+  const [footer, site] = await Promise.all([getFooter(), getCachedSiteSettings()]);
 
   const footerData: FooterData | null = footer
     ? {
@@ -50,6 +51,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main className="min-h-screen">{children}</main>
       <Footer data={footerData} />
       <CartDrawer />
+      {/* Number lives in Admin → Settings → General, so no redeploy is needed to change it. */}
+      <WhatsAppButton
+        phone={site.phone}
+        number={site.whatsapp?.number}
+        message={site.whatsapp?.message}
+        enabled={site.whatsapp?.enabled ?? true}
+      />
       <SessionSync />
     </Providers>
   );

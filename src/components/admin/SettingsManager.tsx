@@ -18,6 +18,7 @@ export interface SettingsValues {
   colors: { primary: string; secondary: string; accent: string };
   seo: { metaTitle: string; metaDescription: string; ogImage: string; keywords: string; robots: string };
   socials: { facebook: string; instagram: string; youtube: string; tiktok: string };
+  whatsapp: { number: string; enabled: boolean; message: string };
   store: {
     codEnabled: boolean;
     gatewayEnabled: boolean;
@@ -34,6 +35,7 @@ const TABS = [
   ["branding", "Branding"],
   ["seo", "SEO"],
   ["socials", "Social"],
+  ["whatsapp", "WhatsApp"],
   ["store", "Store"],
 ] as const;
 
@@ -174,6 +176,55 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
                   />
                 </AdminField>
               ))}
+            </div>
+          ) : null}
+
+          {tab === "whatsapp" ? (
+            <div className="grid gap-3">
+              <AdminField
+                label="WhatsApp number"
+                hint="The number the green button opens. Any format works — 01712 345678, +88 01712-345678 or 8801712345678. Leave it empty to use the phone number above."
+              >
+                <input
+                  className={adminInput}
+                  value={form.whatsapp.number}
+                  onChange={(event) => setForm({ ...form, whatsapp: { ...form.whatsapp, number: event.target.value } })}
+                  placeholder="+8801712345678"
+                />
+              </AdminField>
+              <AdminField
+                label="Pre-filled message"
+                hint="Already typed in the chat box when a shopper taps the button. Leave empty for the default Banglish greeting."
+              >
+                <textarea
+                  rows={3}
+                  className={adminInput}
+                  maxLength={400}
+                  value={form.whatsapp.message}
+                  onChange={(event) => setForm({ ...form, whatsapp: { ...form.whatsapp, message: event.target.value } })}
+                  placeholder="Assalamu alaikum, ami ekta product somporke jante chai."
+                />
+              </AdminField>
+              <div className="border border-line bg-white px-2 py-1">
+                <AdminToggle
+                  checked={form.whatsapp.enabled}
+                  onChange={(value) => setForm({ ...form, whatsapp: { ...form.whatsapp, enabled: value } })}
+                  label="Show the floating WhatsApp button on the storefront"
+                />
+              </div>
+              <p className="border-l-2 border-[#25D366] bg-[#25D366]/5 px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
+                The button appears bottom-right on every storefront page (not in the admin panel) and
+                opens <span className="font-medium">wa.me</span> — the WhatsApp app on a phone, WhatsApp
+                Web on a desktop. Tap it here to test:{" "}
+                <a
+                  className="underline"
+                  href={`https://wa.me/${form.whatsapp.number.replace(/\D/g, "") || form.phone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  open chat
+                </a>
+              </p>
             </div>
           ) : null}
 

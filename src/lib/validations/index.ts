@@ -318,6 +318,13 @@ export const siteSettingsSchema = z.object({
     youtube: z.string().trim().optional().or(z.literal("")),
     tiktok: z.string().trim().optional().or(z.literal("")),
   }),
+  whatsapp: z
+    .object({
+      number: z.string().trim().max(32).optional().or(z.literal("")),
+      enabled: z.boolean().default(true),
+      message: z.string().trim().max(400).optional().or(z.literal("")),
+    })
+    .default({ enabled: true }),
   store: z.object({
     codEnabled: z.boolean(),
     gatewayEnabled: z.boolean().default(false),

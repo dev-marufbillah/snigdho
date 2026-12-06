@@ -502,6 +502,24 @@ The boxed capsule caret was rejected — it added clutter to every row. The care
 - `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
   orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.
 
+## Floating WhatsApp button (2026-11-27)
+
+Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the
+shop in one tap.
+
+- `components/shared/WhatsAppButton.tsx` — mounts once in `(store)/layout.tsx`, so it covers the
+  home page, shop, products, cart, account and policies but never the admin panel (it also checks
+  `usePathname()`). 52 px disc on a phone, 56 px on desktop; the label slides out on hover/focus.
+- Link is `https://wa.me/<number>?text=<encoded greeting>`: WhatsApp app on a phone, WhatsApp Web on
+  desktop. Numbers are normalised — Bengali digits (০-৯) converted, `+`, spaces, dashes and brackets
+  stripped — then a leading `0` becomes `88…`, so `01712 345678`, `+8801712345678` and Bengali
+  digits all resolve to the same chat.
+- The number is **editable in Admin → Settings → WhatsApp** (`SiteSettings.whatsapp = {number,
+  enabled, message}`): number, the pre-filled greeting and an on/off switch. Empty number falls back
+  to `SiteSettings.phone`. Zod schema extended so the PUT accepts it.
+- Verified locally: saved `01612345678` + a custom greeting in admin → storefront href became
+  `https://wa.me/8801612345678?text=Assalamu%20alaikum!...`; DB write confirmed through the API.
+
 ## Keyless delivery to the owner's Gmail (2026-11-27, later same day)
 
 You said no API keys, no paid provider — the enquiry just has to land in the Gmail.

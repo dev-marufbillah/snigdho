@@ -21,6 +21,7 @@ export const FALLBACK_SITE = {
     robots: "index,follow",
   },
   socials: { facebook: "", instagram: "", youtube: "", tiktok: "" },
+  whatsapp: { number: "", enabled: true, message: "" },
   store: {
     codEnabled: true,
     gatewayEnabled: false,

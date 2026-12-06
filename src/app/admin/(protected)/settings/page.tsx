@@ -35,6 +35,7 @@ export default async function AdminSettingsPage() {
             robots: settings.seo.robots,
           },
           socials: settings.socials,
+          whatsapp: settings.whatsapp,
           store: settings.store,
         }}
       />

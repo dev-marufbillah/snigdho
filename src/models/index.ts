@@ -775,6 +775,8 @@ export interface ISiteSettings {
     robots: string;
   };
   socials: { facebook: string; instagram: string; youtube: string; tiktok: string };
+  /** Floating "Chat on WhatsApp" button. Empty `number` falls back to `phone`. */
+  whatsapp: { number: string; enabled: boolean; message: string };
   store: {
     codEnabled: boolean;
     /**
@@ -825,6 +827,11 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
       instagram: { type: String, default: "" },
       youtube: { type: String, default: "" },
       tiktok: { type: String, default: "" },
+    },
+    whatsapp: {
+      number: { type: String, default: "", trim: true },
+      enabled: { type: Boolean, default: true },
+      message: { type: String, default: "", trim: true, maxlength: 400 },
     },
     store: {
       codEnabled: { type: Boolean, default: true },
