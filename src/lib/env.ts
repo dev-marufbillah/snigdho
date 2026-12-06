@@ -111,7 +111,7 @@ export const env = {
     },
     /** Where contact-form enquiries go. Defaults to the owner's Gmail. */
     get contactInbox() {
-      return optional("CONTACT_INBOX") || optional("ADMIN_ALERT_EMAIL") || "mrusalauddin76@gmail.com";
+      return optional("CONTACT_INBOX") || optional("ADMIN_ALERT_EMAIL") || "marufsalauddin76@gmail.com";
     },
   },
   payments: {

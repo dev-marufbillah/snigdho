@@ -507,7 +507,7 @@ The boxed capsule caret was rejected — it added clutter to every row. The care
 You said no API keys, no paid provider — the enquiry just has to land in the Gmail.
 So the shop alert now goes through **FormSubmit**, a keyless relay:
 
-- `src/lib/email.ts` → `contactInbox()` = `CONTACT_INBOX` || `ADMIN_ALERT_EMAIL` || `mrusalauddin76@gmail.com`;
+- `src/lib/email.ts` → `contactInbox()` = `CONTACT_INBOX` || `ADMIN_ALERT_EMAIL` || `marufsalauddin76@gmail.com`;
   a **FormSubmit branch runs before the SMTP branch**, only when the recipient is that inbox.
   It posts `_subject`, `_template=table`, `_captcha=false`, `ReplyTo` and a flattened plain-text
   body to `https://formsubmit.co/ajax/<inbox>` with `Origin`/`Referer` set to the site — without

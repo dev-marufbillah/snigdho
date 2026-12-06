@@ -20,7 +20,7 @@ export type SendResult = { sent: boolean; provider: "resend" | "smtp" | "formsub
  * contact messages with **zero API keys** — see the FormSubmit note below.
  */
 export function contactInbox(): string {
-  return (optionalEnv("CONTACT_INBOX") || optionalEnv("ADMIN_ALERT_EMAIL") || "mrusalauddin76@gmail.com").toLowerCase();
+  return (optionalEnv("CONTACT_INBOX") || optionalEnv("ADMIN_ALERT_EMAIL") || "marufsalauddin76@gmail.com").toLowerCase();
 }
 
 /**
