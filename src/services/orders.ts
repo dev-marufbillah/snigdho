@@ -232,7 +232,7 @@ export async function getDashboardStats() {
   const [
     revenueAgg, totalOrders, pending, processing, completed, cancelled,
     totalProducts, activeProducts, allOrders, totalCustomers, lowStock, recentOrders,
-    recentCustomers,
+    recentCustomers, newMessages,
   ] = await Promise.all([
     Order.aggregate<{ _id: null; total: number }>([
       { $match: { status: { $in: ["delivered", "shipped", "processing", "confirmed", "pending"] } } },
@@ -250,6 +250,8 @@ export async function getDashboardStats() {
     Product.countDocuments({ $expr: { $lte: ["$stock", "$lowStockThreshold"] }, status: "published" }),
     Order.find({}).sort({ createdAt: -1 }).limit(8).lean(),
     (await import("@/models")).User.find({ role: "customer" }).sort({ createdAt: -1 }).limit(6).lean(),
+    // Contact enquiries the shop has not read yet.
+    (await import("@/models")).ContactMessage.countDocuments({ status: "new" }),
   ]);
 
   // 30-day revenue series for the dashboard chart.
@@ -287,6 +289,7 @@ export async function getDashboardStats() {
     lowStock,
     recentOrders,
     recentCustomers,
+    newMessages,
     series,
     bestSellers,
   };

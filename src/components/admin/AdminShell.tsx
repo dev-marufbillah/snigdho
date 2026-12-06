@@ -7,6 +7,7 @@ import {
   LayoutDashboard, Package, FolderTree, Sparkles, ShoppingCart, Users, Ticket,
   LayoutTemplate, LayoutGrid, Image as ImageIcon, Navigation, FileText, Star, Mail, Truck,
   Settings, ShieldCheck, ScrollText, Menu, X, LogOut, ChevronRight, Store, PanelBottom, Quote,
+  MessageSquare,
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/categories/browser", label: "Category browser", icon: LayoutGrid, permission: "categories:read", group: "Commerce" },
   { href: "/admin/collections", label: "Collections", icon: Sparkles, permission: "categories:read", group: "Commerce" },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket, permission: "coupons:write", group: "Commerce" },
+  { href: "/admin/messages", label: "Messages", icon: MessageSquare, permission: "messages:read", group: "Commerce" },
   { href: "/admin/customers", label: "Customers", icon: Users, permission: "customers:read", group: "Commerce" },
   { href: "/admin/homepage", label: "Homepage", icon: LayoutTemplate, permission: "homepage:write", group: "Content" },
   { href: "/admin/banners", label: "Banners", icon: ImageIcon, permission: "homepage:write", group: "Content" },
@@ -39,6 +41,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/reviews", label: "Reviews", icon: Star, permission: "reviews:write", group: "Content" },
   { href: "/admin/testimonials", label: "Testimonials", icon: Quote, permission: "content:write", group: "Content" },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail, permission: "newsletter:read", group: "Content" },
+
   { href: "/admin/shipping", label: "Shipping", icon: Truck, permission: "shipping:write", group: "Settings" },
   { href: "/admin/settings", label: "Store Settings", icon: Settings, permission: "settings:write", group: "Settings" },
   { href: "/admin/admins", label: "Admin Users", icon: ShieldCheck, permission: "admins:write", group: "Settings" },
@@ -85,7 +88,8 @@ export function AdminShell({
         </button>
       </div>
 
-      <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-4">
+      {/* `hide-scrollbar` + a bottom pad: the last item used to sit under the profile card. */}
+      <nav aria-label="Admin" className="hide-scrollbar flex-1 overflow-y-auto px-3 py-4 pb-20">
         {groups.map((group) => (
           <div key={group} className="mb-5">
             <p className="mb-1.5 px-2 text-[9.5px] font-medium uppercase tracking-[0.22em] text-ivory/35">

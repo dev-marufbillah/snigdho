@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  AlertTriangle, ArrowUpRight, Boxes, CheckCircle2, Clock, Package, ShoppingCart, TrendingUp, Users, XCircle,
+  AlertTriangle, ArrowUpRight, Boxes, CheckCircle2, Clock, MessageSquare, Package, ShoppingCart, TrendingUp, Users, XCircle,
 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/guards";
 import { getDashboardStats } from "@/services/orders";
@@ -59,6 +59,13 @@ export default async function AdminDashboardPage({
         <StatCard label="Cancelled / Returned" value={formatNumber(stats.cancelled)} tone="danger" icon={<XCircle size={15} />} />
         <StatCard label="Products" value={formatNumber(stats.totalProducts)} hint={`${stats.activeProducts} published`} icon={<Package size={15} />} />
         <StatCard label="Customers" value={formatNumber(stats.totalCustomers)} hint="Unique buyers" icon={<Users size={15} />} />
+        <StatCard
+          label="New messages"
+          value={formatNumber(stats.newMessages)}
+          hint={stats.newMessages > 0 ? "From the contact form — reply in Messages" : "Contact form inbox is clear"}
+          tone={stats.newMessages > 0 ? "warning" : undefined}
+          icon={<MessageSquare size={15} />}
+        />
       </div>
 
       {stats.lowStock > 0 ? (

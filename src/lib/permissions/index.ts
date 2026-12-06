@@ -18,6 +18,8 @@ export type Permission =
   | "pages:write"
   | "reviews:write"
   | "newsletter:read"
+  | "messages:read"
+  | "messages:write"
   | "shipping:write"
   | "settings:write"
   | "admins:write"
@@ -42,6 +44,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "pages:write",
     "reviews:write",
     "newsletter:read",
+    "messages:read",
+    "messages:write",
     "shipping:write",
     "settings:write",
     "admins:write",
@@ -65,6 +69,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "pages:write",
     "reviews:write",
     "newsletter:read",
+    "messages:read",
+    "messages:write",
     "shipping:write",
     "settings:write",
     "logs:read",
@@ -82,6 +88,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "coupons:write",
     "reviews:write",
     "newsletter:read",
+    "messages:read",
+    "messages:write",
     "shipping:write",
   ],
   editor: [
@@ -93,6 +101,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "navigation:write",
     "pages:write",
     "reviews:write",
+    "messages:read",
   ],
   order_manager: ["dashboard:view", "orders:read", "orders:write", "customers:read", "products:read"],
 };

@@ -49,11 +49,16 @@ export async function sendEmail(input: {
   subject: string;
   html: string;
   text?: string;
+  /** Set so hitting "reply" in a mail client answers the human, not no-reply@. */
+  replyTo?: string;
 }): Promise<SendResult> {
   const key = optionalEnv("RESEND_API_KEY");
   if (key) {
     try {
-      const response = await fetch("https://api.resend.com/emails", {
+      // `RESEND_BASE_URL` exists so the send path can be pointed at a local stub in
+      // tests — the code that runs in production is then the code that was tested.
+      const base = (optionalEnv("RESEND_BASE_URL") || "https://api.resend.com").replace(/\/$/, "");
+      const response = await fetch(`${base}/emails`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -62,6 +67,7 @@ export async function sendEmail(input: {
           subject: input.subject,
           html: input.html,
           text: input.text ?? input.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+          ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         }),
       });
       if (!response.ok) {
@@ -90,6 +96,7 @@ export async function sendEmail(input: {
       await transport.sendMail({
         from: fromAddress(),
         to: input.to,
+        replyTo: input.replyTo,
         subject: input.subject,
         html: input.html,
         text: input.text,

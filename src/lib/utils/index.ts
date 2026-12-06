@@ -64,3 +64,13 @@ export function toPlainObject<T>(value: unknown): T {
 export function truncate(text: string, max = 120): string {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
+
+/** Escape user text before it is interpolated into an HTML email template. */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

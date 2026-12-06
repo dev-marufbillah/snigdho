@@ -501,3 +501,30 @@ The boxed capsule caret was rejected — it added clutter to every row. The care
 
 - `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
   orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.
+
+## Contact form actually delivers (2026-11-27)
+
+The form returned `201` and showed a green toast, but the handler only wrote to Mongo —
+no email, no admin screen, so enquiries were invisible and nothing arrived anywhere.
+
+**Now**
+- `services/contact.ts` owns the flow: store → email the shop (with `reply-to` set to the
+  customer) → email the customer an acknowledgement quoting their message.
+- `sendEmail()` gained `replyTo` (Resend `reply_to` + SMTP `replyTo`) and honours
+  `RESEND_BASE_URL` so the send path can be exercised against a local stub in tests.
+- The customer is told the truth: `delivery.customer === "emailed"` shows
+  “A copy is on its way to your inbox”, otherwise “Received and saved for the team”.
+- **Admin → Messages** (new, under Commerce): inbox with New / Read / Replied / Closed
+  tabs, search, unread badge, thread view, one-click reply that emails the customer and
+  logs the reply on the thread, close and delete. Opening a message marks it read.
+- Dashboard gained a **New messages** stat card.
+- Permissions: `messages:read` / `messages:write` (super admin, admin, manager; editors
+  read-only).
+
+**Verified** (with `RESEND_BASE_URL` pointed at a local stub, i.e. the production send
+path): a contact POST stored the message and sent **two** mails — “New enquiry — Size
+exchange” → hello@snigdho.com with `reply_to` sadia@example.com, and the acknowledgement
+to sadia@example.com with `reply_to` hello@snigdho.com. An admin reply sent a third mail
+(“Re: Size exchange”) and the thread showed both the original and the reply; the row moved
+to REPLIED. Without mail configured the reply is refused with a clear message instead of
+pretending. e2e 76 · 0.

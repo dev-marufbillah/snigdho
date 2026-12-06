@@ -897,6 +897,52 @@ export const NewsletterSubscriber: Model<INewsletterSubscriber> =
   (mongoose.models.NewsletterSubscriber as Model<INewsletterSubscriber>) ??
   mongoose.model<INewsletterSubscriber>("NewsletterSubscriber", newsletterSchema);
 
+/* ────────────────────────── Contact messages ────────────────────────── */
+export type ContactStatus = "new" | "read" | "replied" | "closed";
+
+export interface IContactMessage {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  status: ContactStatus;
+  /** Admin note — what was answered, by whom, when. */
+  replyNote?: string;
+  repliedAt?: Date | null;
+  replies: { subject: string; body: string; sentAt: Date; to: string }[];
+  createdAt: Date;
+}
+
+const contactMessageSchema = new Schema<IContactMessage>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    phone: { type: String, trim: true, maxlength: 32 },
+    subject: { type: String, required: true, trim: true, maxlength: 200 },
+    message: { type: String, required: true, maxlength: 4000 },
+    status: { type: String, enum: ["new", "read", "replied", "closed"], default: "new", index: true },
+    replyNote: { type: String, maxlength: 2000 },
+    repliedAt: { type: Date, default: null },
+    replies: [
+      {
+        _id: false,
+        subject: { type: String, required: true },
+        body: { type: String, required: true, maxlength: 8000 },
+        to: { type: String, required: true },
+        sentAt: { type: Date, default: Date.now },
+      },
+    ],
+  },
+  { timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
+);
+contactMessageSchema.index({ createdAt: -1 });
+
+export const ContactMessage: Model<IContactMessage> =
+  (mongoose.models.ContactMessage as Model<IContactMessage>) ??
+  mongoose.model<IContactMessage>("ContactMessage", contactMessageSchema);
+
 /* ────────────────────────────── Activity log ────────────────────────────── */
 export interface IActivityLog {
   _id: string;
