@@ -21,6 +21,7 @@ export type Permission =
   | "messages:read"
   | "messages:write"
   | "shipping:write"
+  | "couriers:write"
   | "settings:write"
   | "admins:write"
   | "logs:read";
@@ -47,6 +48,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "messages:read",
     "messages:write",
     "shipping:write",
+    "couriers:write",
     "settings:write",
     "admins:write",
     "logs:read",
@@ -72,6 +74,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "messages:read",
     "messages:write",
     "shipping:write",
+    "couriers:write",
     "settings:write",
     "logs:read",
   ],
@@ -91,6 +94,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "messages:read",
     "messages:write",
     "shipping:write",
+    "couriers:write",
   ],
   editor: [
     "dashboard:view",
@@ -103,7 +107,14 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
     "reviews:write",
     "messages:read",
   ],
-  order_manager: ["dashboard:view", "orders:read", "orders:write", "customers:read", "products:read"],
+  order_manager: [
+    "dashboard:view",
+    "orders:read",
+    "orders:write",
+    "customers:read",
+    "products:read",
+    "couriers:write",
+  ],
 };
 
 export function hasPermission(role: AdminRole | "customer" | undefined, permission: Permission): boolean {

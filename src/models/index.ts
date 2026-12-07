@@ -342,6 +342,19 @@ export interface IOrder {
   paymentMethod: "cod" | "bkash" | "nagad" | "bank" | "card";
   /** Transaction id / reference the shopper typed for a manual payment. */
   paymentRef?: string;
+  /**
+   * Courier hand-over. The admin picks the partner from Admin → Couriers (or types one ad hoc) and
+   * gets a tracking code; the shopper is told about it in the account, not by email yet.
+   */
+  courier?: {
+    /** The Courier document, when the partner is one of the saved ones. */
+    partner?: string;
+    name?: string;
+    trackingCode?: string;
+    trackingUrl?: string;
+    /** When the parcel was handed over. */
+    handedAt?: Date;
+  };
   paymentStatus: "unpaid" | "paid" | "refunded";
   /** Gateway transaction reference / failure reason, shown in the admin. */
   paymentNote?: string;
@@ -394,6 +407,13 @@ const orderSchema = new Schema<IOrder>(
     couponCode: { type: String, uppercase: true, trim: true },
     paymentMethod: { type: String, enum: ["cod", "bkash", "nagad", "bank", "card"], default: "cod" },
     paymentRef: { type: String, trim: true, maxlength: 120 },
+    courier: {
+      partner: { type: Schema.Types.ObjectId, ref: "Courier", default: null },
+      name: { type: String, trim: true, maxlength: 120 },
+      trackingCode: { type: String, trim: true, maxlength: 80 },
+      trackingUrl: { type: String, trim: true, maxlength: 400 },
+      handedAt: { type: Date },
+    },
     paymentStatus: { type: String, enum: ["unpaid", "paid", "refunded"], default: "unpaid" },
     paymentNote: { type: String, maxlength: 500 },
     status: { type: String, enum: ORDER_STATUSES, default: "pending", index: true },
@@ -563,6 +583,54 @@ const heroSlideSchema = new Schema<IHeroSlide>(
 export const HeroSlide: Model<IHeroSlide> =
   (mongoose.models.HeroSlide as Model<IHeroSlide>) ??
   mongoose.model<IHeroSlide>("HeroSlide", heroSlideSchema);
+
+/* ────────────────────────────── Courier partners ────────────────────────────── */
+/**
+ * A courier the shop delivers with — Steadfast, Pathao, Sundarban, RedX, or the owner's own.
+ *
+ * Nothing here is hard-coded: the owner adds a partner once (name, phone, per-delivery charge,
+ * tracking-link pattern) and then picks it per order. `codCharge` is what the courier keeps on a
+ * cash-on-delivery parcel, so the courier bill of an order can be worked out exactly.
+ */
+export interface ICourier {
+  _id: string;
+  name: string;
+  logo?: string;
+  /** Where to send the parcel / who to call, shown on the admin order screen. */
+  phone?: string;
+  website?: string;
+  /** Optional tracking URL with a `{code}` placeholder, e.g. https://steadfast.com.bd/t/{code} */
+  trackingUrlPattern?: string;
+  /** Delivery charge the courier bills (৳). */
+  deliveryCharge: number;
+  /** Extra the courier keeps on a COD parcel (৳ or % — free text, the amount is the truth). */
+  codCharge: number;
+  /** City / zone this partner covers — free text so the owner can note anything. */
+  coverage?: string;
+  notes?: string;
+  isActive: boolean;
+  order: number;
+}
+
+const courierSchema = new Schema<ICourier>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    logo: { type: String, default: "", trim: true },
+    phone: { type: String, default: "", trim: true, maxlength: 40 },
+    website: { type: String, default: "", trim: true, maxlength: 200 },
+    trackingUrlPattern: { type: String, default: "", trim: true, maxlength: 300 },
+    deliveryCharge: { type: Number, default: 0, min: 0 },
+    codCharge: { type: Number, default: 0, min: 0 },
+    coverage: { type: String, default: "", trim: true, maxlength: 200 },
+    notes: { type: String, default: "", trim: true, maxlength: 1000 },
+    isActive: { type: Boolean, default: true, index: true },
+    order: { type: Number, default: 0 },
+  },
+  opts,
+);
+
+export const Courier: Model<ICourier> =
+  (mongoose.models.Courier as Model<ICourier>) ?? mongoose.model<ICourier>("Courier", courierSchema);
 
 /* ────────────────────────────── Banners ────────────────────────────── */
 export interface IBanner {

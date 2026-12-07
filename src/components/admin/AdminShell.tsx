@@ -31,6 +31,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/categories/browser", label: "Category browser", icon: LayoutGrid, permission: "categories:read", group: "Commerce" },
   { href: "/admin/collections", label: "Collections", icon: Sparkles, permission: "categories:read", group: "Commerce" },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket, permission: "coupons:write", group: "Commerce" },
+  { href: "/admin/couriers", label: "Couriers", icon: Truck, permission: "couriers:write", group: "Commerce" },
   { href: "/admin/messages", label: "Messages", icon: MessageSquare, permission: "messages:read", group: "Commerce" },
   { href: "/admin/customers", label: "Customers", icon: Users, permission: "customers:read", group: "Commerce" },
   { href: "/admin/homepage", label: "Homepage", icon: LayoutTemplate, permission: "homepage:write", group: "Content" },

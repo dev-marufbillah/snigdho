@@ -727,3 +727,35 @@ to sadia@example.com with `reply_to` hello@snigdho.com. An admin reply sent a th
 (“Re: Size exchange”) and the thread showed both the original and the reply; the row moved
 to REPLIED. Without mail configured the reply is refused with a clear message instead of
 pretending. e2e 76 · 0.
+
+---
+
+## Couriers — one book, one click (2026-11-27)
+
+The shop had no courier concept at all: parcels left the studio and the only trace was a
+free-text admin note, so “which courier took this, what did it cost” lived in the owner's
+head. The ask was a single admin section that holds every courier account **and** books a
+parcel in one click.
+
+**Now**
+- **Admin → Couriers** (Commerce group, `couriers:write` — super admin, admin, manager,
+  order manager). Three stat tiles (partners / parcels sent / courier spend), partner cards
+  with logo, hotline, per-parcel delivery charge, COD fee, coverage, edit / delete / pause,
+  plus a quick-add row of suggestions (Steadfast, Pathao, Sundarban, RedX, own rider) so the
+  first partner takes one press.
+- **Waiting to go out** — pending / confirmed / processing orders with no courier, each row
+  carrying a button per active partner. One press books the parcel and the row disappears.
+- **Hand-over ledger** — every parcel that has left, newest first: order, customer, courier,
+  clickable tracking, date, courier cost. Month-end settlement needs no other screen.
+- **Order screen** gained a `Courier` panel: the same one-click partner buttons, an optional
+  tracking-code field (blank ⇒ generated from the order number's last 8 digits), the current
+  partner with a “Track parcel” link, and a re-book option if the wrong courier was pressed.
+- `POST /api/admin/orders/[id]/courier` resolves the partner, builds `trackingUrl` from the
+  partner's `trackingUrlPattern` (`{code}` placeholder), moves the order to `shipped`
+  (never backwards from delivered / returned), writes a timeline line
+  (“Handed to Steadfast — 03525858”), logs the activity and notifies the customer.
+- Nothing is seeded — the owner adds his own partners.
+
+**Verified** — Playwright against a production build: added “Steadfast” from the quick-add,
+pressed its button on a pending order, order flipped to SHIPPED with tracking `03525858` and
+the timeline line; the ledger row and the stat tiles updated, and the queue emptied. e2e 77 · 0.

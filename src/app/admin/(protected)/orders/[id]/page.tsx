@@ -5,9 +5,10 @@ import { notFound } from "next/navigation";
 import { Printer } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/guards";
 import { connectDB } from "@/lib/db/connect";
-import { Order, type IOrder } from "@/models";
+import { Courier, Order, type ICourier, type IOrder } from "@/models";
 import { AdminPageHeader, Panel } from "@/components/admin/ui";
 import { OrderStatusPanel } from "@/components/admin/OrderStatusPanel";
+import { HandToCourier } from "@/components/admin/HandToCourier";
 import { StatusPill } from "@/components/account/StatusPill";
 import { formatBDT, formatDateTime } from "@/lib/utils";
 
@@ -20,6 +21,16 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   await connectDB();
   const order = await Order.findById(id).lean<IOrder>();
   if (!order) notFound();
+
+  const partners = await Courier.find({ isActive: true }).sort({ order: 1, name: 1 }).lean<ICourier[]>();
+  const currentCourier = order.courier?.name
+    ? {
+        name: order.courier.name,
+        trackingCode: order.courier.trackingCode ?? "",
+        trackingUrl: order.courier.trackingUrl ?? "",
+        handedAt: order.courier.handedAt ? formatDateTime(order.courier.handedAt) : "—",
+      }
+    : null;
 
   return (
     <div>
@@ -162,12 +173,24 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           </Panel>
         </div>
 
-        <OrderStatusPanel
-          orderId={String(order._id)}
-          currentStatus={order.status}
-          currentPayment={order.paymentStatus}
-          adminNotes={order.adminNotes ?? ""}
-        />
+        <div className="space-y-4">
+          <HandToCourier
+            orderId={String(order._id)}
+            current={currentCourier}
+            couriers={partners.map((partner) => ({
+              _id: String(partner._id),
+              name: partner.name,
+              deliveryCharge: partner.deliveryCharge ?? 0,
+              logo: partner.logo ?? "",
+            }))}
+          />
+          <OrderStatusPanel
+            orderId={String(order._id)}
+            currentStatus={order.status}
+            currentPayment={order.paymentStatus}
+            adminNotes={order.adminNotes ?? ""}
+          />
+        </div>
       </div>
     </div>
   );

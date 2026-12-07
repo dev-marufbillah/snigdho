@@ -415,6 +415,27 @@ export const orderStatusSchema = z.object({
   paymentStatus: z.enum(["unpaid", "paid", "refunded"]).optional(),
 });
 
+export const courierSchema = z.object({
+  name: z.string().trim().min(2, "Give the courier a name.").max(120),
+  logo: z.string().trim().max(500).optional().or(z.literal("")),
+  phone: z.string().trim().max(40).optional().or(z.literal("")),
+  website: z.string().trim().max(200).optional().or(z.literal("")),
+  trackingUrlPattern: z.string().trim().max(300).optional().or(z.literal("")),
+  deliveryCharge: z.coerce.number().min(0).default(0),
+  codCharge: z.coerce.number().min(0).default(0),
+  coverage: z.string().trim().max(200).optional().or(z.literal("")),
+  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+  isActive: z.boolean().default(true),
+  order: z.coerce.number().default(0),
+});
+
+/** Handing a parcel to a courier from Admin → Orders. */
+export const orderCourierSchema = z.object({
+  partner: z.string().trim().optional().or(z.literal("")),
+  name: z.string().trim().max(120).optional().or(z.literal("")),
+  trackingCode: z.string().trim().max(80).optional().or(z.literal("")),
+});
+
 export const orderNotesSchema = z.object({
   adminNotes: z.string().trim().max(4000).optional().or(z.literal("")),
 });
