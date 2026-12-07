@@ -127,6 +127,20 @@ export function CheckoutForm({
   const bankLogoSrc = paymentLogoSrc(logos, "bank");
   const bkashReady = Boolean(manualPayments?.bkash.enabled && manualPayments.bkash.number);
   const nagadReady = Boolean(manualPayments?.nagad.enabled && manualPayments.nagad.number);
+  /*
+   * A switched-off wallet is not shown at all. It used to stay on screen as a greyed "not available
+   * yet" card, which looks like a broken shop — the owner's on/off switch should mean gone, the same
+   * way the bank row disappears until it has an account number.
+   */
+  const showBkash = Boolean(manualPayments?.bkash.enabled && manualPayments.bkash.number);
+  const showNagad = Boolean(manualPayments?.nagad.enabled && manualPayments.nagad.number);
+  /*
+   * Keep the 2 × 2 block tidy: a wallet card and the card/bank block share a row, so when only one
+   * wallet is live the pair becomes wallet + card/bank. Two live wallets means three tiles, and the
+   * card/bank block (which holds two choices) takes the last slot on its own row.
+   */
+  const walletCount = Number(showBkash) + Number(showNagad);
+  const pairLayout = walletCount === 1;
   const bankReady = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
   /** Card and bank transfer are one visual block, so either one being chosen highlights it. */
   const isCardOrBank = method === "card" || method === "bank";
@@ -370,7 +384,8 @@ export function CheckoutForm({
               </span>
             </label>
 
-            {/* bKash */}
+            {/* bKash — only when the owner has it switched on with a number. */}
+            {showBkash ? (
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
@@ -390,14 +405,14 @@ export function CheckoutForm({
                   <BkashLogo height={20} src={bkashLogoSrc} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
-                  {bkashReady
-                    ? "Send the money, then enter the TrxID below."
-                    : "Not available yet — use Cash on Delivery."}
+                  Send the money, then enter the TrxID below.
                 </span>
               </span>
             </label>
+            ) : null}
 
-            {/* Nagad */}
+            {/* Nagad — same rule: switched off means hidden. */}
+            {showNagad ? (
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
@@ -417,12 +432,11 @@ export function CheckoutForm({
                   <NagadLogo height={20} src={nagadLogoSrc} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
-                  {nagadReady
-                    ? "Send the money, then enter the TrxID below."
-                    : "Not available yet — use Cash on Delivery."}
+                  Send the money, then enter the TrxID below.
                 </span>
               </span>
             </label>
+            ) : null}
 
             {/*
               Card and bank transfer share one block, because for the shopper they are the same
@@ -434,6 +448,8 @@ export function CheckoutForm({
             <div
               className={cn(
                 "border p-4 transition-colors",
+                /* Two live wallets fill the row, so this block spans both columns underneath. */
+                !pairLayout && "sm:col-span-2",
                 isCardOrBank ? "border-ink bg-white/60" : "border-line",
               )}
             >

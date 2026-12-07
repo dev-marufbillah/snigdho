@@ -8,6 +8,7 @@ import { AdminField, adminInput, AdminToggle } from "@/components/admin/ui";
 import {
   BankLogo,
   BkashLogo,
+  CardNetworksLogo,
   NagadLogo,
   paymentLogoSrc,
   type PaymentLogos,
@@ -298,131 +299,173 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
           {tab === "payments" ? (
             <div className="space-y-4">
               <p className="border-l-2 border-emerald-500 bg-emerald-50/50 px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-                These are <strong className="font-medium">manual payments</strong> — no gateway approval
-                needed. The shopper sends the money to the number/account below, types the transaction id
-                at checkout, and you verify it under <strong className="font-medium">Orders</strong>{" "}
-                (mark the order paid once the money shows up).
+                <strong className="font-medium">Every method is yours to control.</strong> Switch one off
+                and shoppers stop seeing it at checkout; leave it on and they send the money to the
+                number or account below, then type the transaction id. You confirm the money in{" "}
+                <strong className="font-medium">Orders</strong> and mark the order paid.
               </p>
 
-              {(["bkash", "nagad"] as const).map((wallet) => (
-                <div key={wallet} className="border border-line bg-white/70 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex h-7 items-center border border-line/70 bg-white px-2">
-                      {wallet === "bkash" ? (
-                        <BkashLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "bkash")} />
-                      ) : (
-                        <NagadLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "nagad")} />
-                      )}
-                    </span>
-                    <div className="border border-line bg-white px-2 py-0.5">
-                      <AdminToggle
-                        checked={form.payments[wallet].enabled}
-                        onChange={(value) =>
-                          setForm({
-                            ...form,
-                            payments: { ...form.payments, [wallet]: { ...form.payments[wallet], enabled: value } },
-                          })
-                        }
-                        label={`Accept ${wallet === "bkash" ? "bKash" : "Nagad"}`}
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <AdminField label="Wallet number" hint="Where the shopper sends the money, e.g. 01302393194.">
-                      <input
-                        className={adminInput}
-                        value={form.payments[wallet].number}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            payments: { ...form.payments, [wallet]: { ...form.payments[wallet], number: event.target.value } },
-                          })
-                        }
-                        placeholder="01302393194"
-                      />
-                    </AdminField>
-                    <AdminField label="Account type">
-                      <select
-                        className={adminInput}
-                        value={form.payments[wallet].accountType}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            payments: { ...form.payments, [wallet]: { ...form.payments[wallet], accountType: event.target.value } },
-                          })
-                        }
-                      >
-                        <option value="Personal">Personal</option>
-                        <option value="Agent">Agent</option>
-                        <option value="Merchant">Merchant</option>
-                      </select>
-                    </AdminField>
-                    <AdminField label="Extra note shown at checkout (optional)" className="sm:col-span-2">
-                      <input
-                        className={adminInput}
-                        maxLength={500}
-                        value={form.payments[wallet].instructions}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            payments: { ...form.payments, [wallet]: { ...form.payments[wallet], instructions: event.target.value } },
-                          })
-                        }
-                        placeholder="Send money (not cash out), then copy the TrxID."
-                      />
-                    </AdminField>
-                  </div>
-                </div>
-              ))}
+              <div className="grid gap-3 lg:grid-cols-2">
+                {(["bkash", "nagad"] as const).map((wallet) => {
+                  const label = wallet === "bkash" ? "bKash" : "Nagad";
+                  const logo = paymentLogoSrc(form.payments.logos as PaymentLogos, wallet);
+                  return (
+                    <div key={wallet} className="border border-line bg-white/70 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-9 items-center justify-center border border-line/70 bg-white px-2.5">
+                            {wallet === "bkash" ? <BkashLogo height={17} src={logo} /> : <NagadLogo height={17} src={logo} />}
+                          </span>
+                          <span className="text-[12px] font-medium text-ink">{label}</span>
+                        </div>
+                        <AdminToggle
+                          checked={form.payments[wallet].enabled}
+                          onChange={(value) =>
+                            setForm({
+                              ...form,
+                              payments: { ...form.payments, [wallet]: { ...form.payments[wallet], enabled: value } },
+                            })
+                          }
+                          label={form.payments[wallet].enabled ? "On" : "Off"}
+                        />
+                      </div>
 
-              <div className="border border-line bg-white/70 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex h-7 items-center gap-2 border border-line/70 bg-white px-2">
-                    <BankLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "bank")} />
-                    <span className="text-[11px] uppercase tracking-[0.12em] text-ink-soft">Bank transfer</span>
-                  </span>
-                  <div className="border border-line bg-white px-2 py-0.5">
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <AdminField label={`${label} number`} hint="Where the shopper sends the money.">
+                          <input
+                            className={adminInput}
+                            value={form.payments[wallet].number}
+                            onChange={(event) =>
+                              setForm({
+                                ...form,
+                                payments: { ...form.payments, [wallet]: { ...form.payments[wallet], number: event.target.value } },
+                              })
+                            }
+                            placeholder="01302393194"
+                          />
+                        </AdminField>
+                        <AdminField label="Account type">
+                          <select
+                            className={adminInput}
+                            value={form.payments[wallet].accountType}
+                            onChange={(event) =>
+                              setForm({
+                                ...form,
+                                payments: { ...form.payments, [wallet]: { ...form.payments[wallet], accountType: event.target.value } },
+                              })
+                            }
+                          >
+                            <option value="Personal">Personal</option>
+                            <option value="Agent">Agent</option>
+                            <option value="Merchant">Merchant</option>
+                          </select>
+                        </AdminField>
+                        <AdminField label="Note shown at checkout (optional)" className="sm:col-span-2">
+                          <input
+                            className={adminInput}
+                            maxLength={500}
+                            value={form.payments[wallet].instructions}
+                            onChange={(event) =>
+                              setForm({
+                                ...form,
+                                payments: { ...form.payments, [wallet]: { ...form.payments[wallet], instructions: event.target.value } },
+                              })
+                            }
+                            placeholder="Send Money (not Cash Out), then copy the TrxID."
+                          />
+                        </AdminField>
+                      </div>
+
+                      <p className={cn("mt-2 text-[10.5px] leading-relaxed", form.payments[wallet].number && form.payments[wallet].enabled ? "text-emerald-700" : "text-muted")}>
+                        {form.payments[wallet].enabled
+                          ? form.payments[wallet].number
+                            ? "Live at checkout — shoppers can pay with this."
+                            : "Add a number to make it live at checkout."
+                          : "Hidden from checkout."}
+                      </p>
+                    </div>
+                  );
+                })}
+
+                {/* Bank transfer */}
+                <div className="border border-line bg-white/70 p-4 lg:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-9 items-center justify-center border border-line/70 bg-white px-2.5">
+                        <BankLogo height={17} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "bank")} />
+                      </span>
+                      <span className="text-[12px] font-medium text-ink">Bank transfer</span>
+                    </div>
                     <AdminToggle
                       checked={form.payments.bank.enabled}
                       onChange={(value) =>
                         setForm({ ...form, payments: { ...form.payments, bank: { ...form.payments.bank, enabled: value } } })
                       }
-                      label="Accept bank transfer"
+                      label={form.payments.bank.enabled ? "On" : "Off"}
                     />
                   </div>
-                </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {(
-                    [
-                      ["bankName", "Bank name", "e.g. Dutch-Bangla Bank"],
-                      ["accountName", "Account holder", "Name on the account"],
-                      ["accountNumber", "Account number", "0123456789012"],
-                      ["branch", "Branch", "e.g. Gulshan Branch"],
-                      ["routingNumber", "Routing number (optional)", "e.g. 090261726"],
-                    ] as const
-                  ).map(([key, label, placeholder]) => (
-                    <AdminField key={key} label={label}>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        ["bankName", "Bank name", "e.g. Dutch-Bangla Bank"],
+                        ["accountName", "Account holder", "Name on the account"],
+                        ["accountNumber", "Account number", "0123456789012"],
+                        ["branch", "Branch", "e.g. Gulshan Branch"],
+                        ["routingNumber", "Routing number (optional)", "e.g. 090261726"],
+                      ] as const
+                    ).map(([key, label, placeholder]) => (
+                      <AdminField key={key} label={label}>
+                        <input
+                          className={adminInput}
+                          value={form.payments.bank[key]}
+                          onChange={(event) =>
+                            setForm({ ...form, payments: { ...form.payments, bank: { ...form.payments.bank, [key]: event.target.value } } })
+                          }
+                          placeholder={placeholder}
+                        />
+                      </AdminField>
+                    ))}
+                    <AdminField label="Note shown at checkout (optional)">
                       <input
                         className={adminInput}
-                        value={form.payments.bank[key]}
+                        maxLength={500}
+                        value={form.payments.bank.instructions}
                         onChange={(event) =>
-                          setForm({ ...form, payments: { ...form.payments, bank: { ...form.payments.bank, [key]: event.target.value } } })
+                          setForm({ ...form, payments: { ...form.payments, bank: { ...form.payments.bank, instructions: event.target.value } } })
                         }
-                        placeholder={placeholder}
+                        placeholder="Use your order number as the reference."
                       />
                     </AdminField>
-                  ))}
-                  <AdminField label="Extra note shown at checkout (optional)">
-                    <input
-                      className={adminInput}
-                      maxLength={500}
-                      value={form.payments.bank.instructions}
-                      onChange={(event) =>
-                        setForm({ ...form, payments: { ...form.payments, bank: { ...form.payments.bank, instructions: event.target.value } } })
-                      }
-                      placeholder="Use your order number as the reference."
+                  </div>
+                  <p className={cn("mt-2 text-[10.5px] leading-relaxed", form.payments.bank.enabled && form.payments.bank.accountNumber ? "text-emerald-700" : "text-muted")}>
+                    {form.payments.bank.enabled
+                      ? form.payments.bank.accountNumber
+                        ? "Live at checkout — the account details are shown to shoppers."
+                        : "Add an account number to make it live at checkout."
+                      : "Hidden from checkout."}
+                  </p>
+                </div>
+
+                {/* Card gateway */}
+                <div className="border border-line bg-white/70 p-4 lg:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex h-9 items-center justify-center border border-line/70 bg-white px-3">
+                        <CardNetworksLogo logos={form.payments.logos as PaymentLogos} height={13} />
+                      </span>
+                      <span className="text-[12px] font-medium text-ink">Card — Visa / Mastercard</span>
+                    </div>
+                    <AdminToggle
+                      checked={form.store.gatewayEnabled}
+                      onChange={(value) => setForm({ ...form, store: { ...form.store, gatewayEnabled: value } })}
+                      label={form.store.gatewayEnabled ? "On" : "Off"}
                     />
-                  </AdminField>
+                  </div>
+                  <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+                    Card money moves through the SSLCommerz gateway, so this switch only works once the
+                    merchant credentials are in the server environment. Until then it stays unavailable at
+                    checkout and the wallet / bank transfer methods above carry the shop.
+                  </p>
                 </div>
               </div>
 
@@ -444,11 +487,6 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
                   })
                 }
               />
-
-              <p className="text-[11px] leading-relaxed text-muted">
-                Card payment (Visa / Mastercard) still needs the SSLCommerz merchant account — until then
-                shoppers see it as unavailable and the three methods above carry the shop.
-              </p>
             </div>
           ) : null}
 

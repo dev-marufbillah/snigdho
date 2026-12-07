@@ -628,6 +628,22 @@ Now (`CategoryStrip` in `components/homepage/Sections.tsx`):
 
 Verified screenshots at 1440 / 1024 / 390 px.
 
+### Payments tab rebuilt as a control panel (2026-11-27)
+
+Each method is now its own card with **its logo, its name, an On/Off switch and its own fields**:
+bKash (number, account type, note), Nagad (same), Bank transfer (bank/account/branch/routing/note),
+Card (Visa · Mastercard, wired to `store.gatewayEnabled`). Every card ends with a one-line status —
+"Live at checkout", "Add a number to make it live", or "Hidden from checkout". Brand logos for all of
+them are editable in the same tab (upload or URL, "Official" resets).
+
+Storefront behaviour matches the switches: a wallet that is off, or has no number, is **not rendered
+at all** (it used to linger as a greyed "not available yet" card). The grid stays 2 × 2 — one live
+wallet pairs with the Card/Bank block; two live wallets push that block to a full-width row.
+Verified bKash off → only Nagad + Card/Bank show.
+
+Brand marks stay the real vectors in `public/payments/` (bKash বিকাশ wordmark + bird, Nagad নগদ mark,
+Visa, Mastercard) — nothing redrawn.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the
