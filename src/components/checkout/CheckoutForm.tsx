@@ -143,10 +143,11 @@ export function CheckoutForm({
   const walletCount = Number(showBkash) + Number(showNagad);
 
   /*
-   * Bank transfer shows the moment the owner types an account number — the switch only decides
-   * whether shoppers see it at all, so a half-filled bank card cannot turn into a dead tile.
+   * The switch alone decides: a shop that has turned bank transfer on sees the tile, and if the
+   * account details are not filled in yet the panel below says so gracefully instead of vanishing
+   * (which used to leave a hole in the grid the owner then had to work around).
    */
-  const showBank = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
+  const showBank = Boolean(manualPayments?.bank.enabled);
   /**
    * How many real choices sit above the card tile. Bank slots in right after the wallets — that is
    * the cell the owner pointed at in the screenshot — so an odd count makes the card tile span the
@@ -597,6 +598,12 @@ export function CheckoutForm({
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted">
                 Transfer {formatBDT(payable)} to
               </p>
+              {!bank.accountNumber ? (
+                <p className="mt-2 text-[11.5px] leading-relaxed text-ink-soft">
+                  Our bank account details are being confirmed. Order now and we will send them to you
+                  on WhatsApp straight away — or pay with bKash / Nagad above.
+                </p>
+              ) : null}
               <dl className="mt-2 grid gap-1 text-[12px] sm:grid-cols-2">
                 {[
                   ["Bank", bank.bankName],

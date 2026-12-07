@@ -820,3 +820,17 @@ gone from the homepage · `Jackets` gone from the header menu and /shop but back
 `Quiet Neutrals` gone from /collections · homepage banner gone · unpublished product gone from
 /shop and its URL · switched-off coupon refused · WhatsApp button hidden · announcement bar hidden.
 e2e 77 · 0.
+
+## Bank tile no longer depends on a filled-in account (2026-11-27, last fix)
+
+The owner switched **Bank transfer** on in Admin → Payments and still saw a four-tile grid: the
+tile was gated on `accountNumber`, so a switched-on method could silently stay invisible. That is
+the same broken promise as the greyed-out wallet.
+
+**Now** the switch alone decides. With COD + bKash + Nagad + Bank on, the grid is
+**2 · 2 · card spanning the row** exactly as the owner laid it out, and if the account details are
+still blank the panel under the tile says so in one line ("we will send them on WhatsApp") instead
+of the tile disappearing. Footer reads the same switch.
+
+**Verified** at 1200 px, three states measured: bank off → 2·2; bank on with an empty account →
+2·2 + full-width card; bank on and filled → 2·2 + full-width card. e2e 77 · 0.

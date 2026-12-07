@@ -58,7 +58,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           bkash: Boolean(site.payments?.bkash.enabled && site.payments.bkash.number),
           nagad: Boolean(site.payments?.nagad.enabled && site.payments.nagad.number),
           card: Boolean(site.store.gatewayEnabled),
-          bank: Boolean(site.payments?.bank.enabled && site.payments.bank.accountNumber),
+          bank: Boolean(site.payments?.bank.enabled),
         }}
       />
       <CartDrawer />
