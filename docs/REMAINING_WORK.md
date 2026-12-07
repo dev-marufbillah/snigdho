@@ -644,6 +644,18 @@ Verified bKash off → only Nagad + Card/Bank show.
 Brand marks stay the real vectors in `public/payments/` (bKash বিকাশ wordmark + bird, Nagad নগদ mark,
 Visa, Mastercard) — nothing redrawn.
 
+### Checkout grid: bank fills the empty slot (2026-11-27)
+
+Owner's call: Cash · bKash / Nagad · **Bank** fills the 2 × 2, with the card as a slim full-width
+footnote underneath (it is the only method still waiting on the gateway). Bank transfer appears the
+moment an account number is saved — no switch hunting.
+
+Also fixed a real bug found while testing this: `onSubmit` sent **every** non-COD order to
+`/api/payments/sslcommerz/initiate`, so a bank-transfer order was created and then the shopper was
+dumped on the SSLCommerz sandbox page. Only `paymentMethod === "card"` hands off to the gateway now;
+manual payments go straight to `/order-confirmation`. Verified: bank order → SNG-6783871522
+confirmation page, reference field required and accepted.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

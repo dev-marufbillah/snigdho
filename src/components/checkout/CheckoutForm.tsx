@@ -13,6 +13,7 @@ import { Field, inputClass, Button } from "@/components/ui";
 import { checkoutSchema } from "@/lib/validations";
 import { BD_DISTRICTS } from "@/lib/constants/bd";
 import {
+  BankLogo,
   BkashLogo,
   CardNetworksLogo,
   NagadLogo,
@@ -140,10 +141,14 @@ export function CheckoutForm({
    * card/bank block (which holds two choices) takes the last slot on its own row.
    */
   const walletCount = Number(showBkash) + Number(showNagad);
-  const pairLayout = walletCount === 1;
-  const bankReady = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
-  /** Card and bank transfer are one visual block, so either one being chosen highlights it. */
-  const isCardOrBank = method === "card" || method === "bank";
+  /*
+   * Bank transfer shows the moment the owner types an account number — the switch only decides
+   * whether shoppers see it at all, so a half-filled bank card cannot turn into a dead tile.
+   */
+  const showBank = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
+  /** The card tile always renders (it explains "coming soon"); bank joins it when it is live. */
+  const showCards = true;
+  void walletCount;
   /** Amount the shopper must send for a manual payment (browser estimate; the server re-prices). */
   const payable =
     Math.max(0, (quote?.subtotal ?? 0) - (couponApplied?.discount ?? 0)) + (quote?.shippingCharge ?? 0);
@@ -263,8 +268,13 @@ export function CheckoutForm({
       };
       if (!json.ok || !json.data) throw new Error(json.error ?? "Could not place your order.");
 
-      // Online payment: hand off to the gateway's hosted checkout page.
-      if (values.paymentMethod !== "cod") {
+      /*
+       * Only the card method goes to the gateway. bKash / Nagad / bank are MANUAL payments — the
+       * shopper has already sent the money and typed the reference, so the order is complete: it
+       * belongs on the confirmation page, not on SSLCommerz. This branch used to send every
+       * non-COD method to the hosted checkout, so a bank-transfer order landed on the card page.
+       */
+      if (values.paymentMethod === "card") {
         const payRes = await fetch("/api/payments/sslcommerz/initiate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -439,80 +449,76 @@ export function CheckoutForm({
             ) : null}
 
             {/*
-              Card and bank transfer share one block, because for the shopper they are the same
-              question — "how do I pay from my bank?" — and the owner asked for the three marks
-              (Visa · Mastercard · bank) to sit together. Each still submits its own
-              paymentMethod, and each keeps its own availability: the card needs the SSLCommerz
-              gateway, the bank transfer needs the shop's account details.
+              Tile order is Cash · bKash · Nagad · Card · Bank, and the card tile adapts:
+              a card that is waiting on the gateway is a slim full-width footnote (it closes the grid
+              with no hole whatever is above it), while a live card joins as a normal tile so the row
+              stays full. Bank transfer simply appears once an account number is saved.
             */}
-            <div
-              className={cn(
-                "border p-4 transition-colors",
-                /* Two live wallets fill the row, so this block spans both columns underneath. */
-                !pairLayout && "sm:col-span-2",
-                isCardOrBank ? "border-ink bg-white/60" : "border-line",
-              )}
-            >
-              <span className="inline-flex h-9 items-center justify-center border border-line/70 bg-white px-3">
-                <CardNetworksLogo logos={logos} height={14} bankSrc={bankLogoSrc} />
-              </span>
+            {showBank ? (
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                  method === "bank" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
+                )}
+              >
+                <input
+                  type="radio"
+                  value="bank"
+                  {...register("paymentMethod")}
+                  className="mt-1 accent-[#5b4030]"
+                />
+                <span className="min-w-0">
+                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-3">
+                    <BankLogo height={16} src={bankLogoSrc} />
+                  </span>
+                  <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                    Transfer to our bank account, then enter the reference.
+                  </span>
+                </span>
+              </label>
+            ) : null}
 
-              <div className="mt-3 [&>label:last-child]:border-t [&>label:last-child]:border-line/60 [&>label:last-child]:pt-3">
-                {/* Card */}
-                <label
-                  className={cn(
-                    "flex cursor-pointer items-start gap-3 transition-opacity",
-                    bankReady || onlinePaymentEnabled ? "pb-3" : "",
-                    method === "card" ? "opacity-100" : "opacity-90 hover:opacity-100",
-                    !onlinePaymentEnabled && "cursor-not-allowed opacity-50 hover:opacity-50",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    value="card"
-                    disabled={!onlinePaymentEnabled}
-                    {...register("paymentMethod")}
-                    className="mt-1 accent-[#5b4030]"
-                  />
+            {/*
+              Waiting on the SSLCommerz account: shown as a slim footnote that spans the row, so it
+              never competes with the methods that work today and never leaves a gap.
+            */}
+            {showCards ? (
+              <label
+                className={cn(
+                  "flex items-center gap-3 border transition-colors",
+                  /* Live: a normal tile. Waiting on the gateway: a slim full-width footnote. */
+                  onlinePaymentEnabled
+                    ? "cursor-pointer items-start p-4 hover:border-ink/40"
+                    : "cursor-not-allowed items-center py-3 pl-4 pr-4 opacity-70 sm:col-span-2",
+                  method === "card" ? "border-ink bg-white/60" : "border-line",
+                )}
+              >
+                <input
+                  type="radio"
+                  value="card"
+                  disabled={!onlinePaymentEnabled}
+                  {...register("paymentMethod")}
+                  className="accent-[#5b4030]"
+                />
+                <span className="inline-flex h-8 shrink-0 items-center justify-center border border-line/70 bg-white px-3">
+                  <CardNetworksLogo logos={logos} height={13} />
+                </span>
+                {onlinePaymentEnabled ? (
                   <span className="min-w-0">
-                    <span className="block text-[12.5px] font-medium text-ink">Card</span>
-                    <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">
-                      {onlinePaymentEnabled
-                        ? "Visa or Mastercard through the gateway — card details never touch our site."
-                        : bankReady
-                          ? "Not available yet — use a bank transfer below."
-                          : "Coming soon — use Cash on Delivery or a wallet above."}
+                    <span className="block text-[13px] font-medium">Card</span>
+                    <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                      Pay through the gateway — card details never touch our site.
                     </span>
                   </span>
-                </label>
-
-                {/* Bank transfer — the same block, one line down */}
-                <label
-                  className={cn(
-                    "flex cursor-pointer items-start gap-3 pt-3 transition-opacity",
-                    method === "bank" ? "opacity-100" : "opacity-90 hover:opacity-100",
-                    !bankReady && "cursor-not-allowed opacity-50 hover:opacity-50",
-                    !bankReady && !onlinePaymentEnabled && "hidden",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    value="bank"
-                    disabled={!bankReady}
-                    {...register("paymentMethod")}
-                    className="mt-1 accent-[#5b4030]"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-[12.5px] font-medium text-ink">Bank transfer</span>
-                    <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">
-                      {bankReady
-                        ? "Transfer to our bank account, then enter the reference."
-                        : "Not available yet."}
-                    </span>
+                ) : (
+                  <span className="min-w-0 text-[11.5px] leading-relaxed text-muted">
+                    <span className="font-medium text-ink">Card</span> — coming soon. Use Cash on
+                    Delivery, a wallet or a bank transfer above.
                   </span>
-                </label>
-              </div>
-            </div>
+                )}
+              </label>
+            ) : null}
+
           </div>
 
           {onlinePaymentEnabled && onlinePaymentTestMode ? (
