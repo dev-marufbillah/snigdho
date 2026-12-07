@@ -566,6 +566,20 @@ Rules kept intact: Card stays disabled until SSLCommerz is configured; the Bank 
 hidden entirely while the shop has no account details (a dead option is worse than no option), and
 appears automatically once Admin → Settings → Payments is filled in — verified both states.
 
+### Staff shortcut on the storefront profile icon (2026-11-27)
+
+Staff sign in at `/admin/login`; that handler now writes **both** cookies — the admin JWT and a
+storefront `snigdho_session` (role `customer`, lifetime capped at the admin 8 h) with `viewerName`
+set. Result: an admin browsing the shop sees a signed-in account menu instead of "Sign in", and the
+first row is **Admin panel** with a role badge (SUPER ADMIN / ADMIN / MANAGER / EDITOR / ORDERS).
+Shoppers never see that row — `useSessionState()` exposes `role` from `/api/auth/session` and
+`Header.tsx` renders the shortcut only when `role !== "customer"`.
+
+It is a shortcut, not a grant: `/admin` is still guarded by middleware + `admin/(protected)/layout`
++ per-route permissions (verified: a customer hitting `/admin/dashboard` lands on `/admin/login`).
+Sign out clears both cookies. Also fixed: admins were previously unable to use `/login` at all
+("Admin accounts must sign in through the admin portal"), so there was no storefront session.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

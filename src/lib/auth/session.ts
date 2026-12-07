@@ -26,6 +26,13 @@ export interface SessionPayload {
   name: string;
   role: AdminRole | "customer";
   scope: "customer" | "admin";
+  /**
+   * Admin sign-in also writes the storefront cookie so a staff member browsing the shop sees
+   * their own account menu (with the "Admin panel" shortcut) instead of looking like a guest.
+   * `viewerName` is the customer-facing label; for staff it is the real name, for shoppers
+   * `name` already is.
+   */
+  viewerName?: string;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -74,11 +81,31 @@ export async function createSession(user: {
       name: user.name,
       role: user.role,
       scope: isAdmin ? "admin" : "customer",
+      viewerName: user.name,
     },
     maxAge,
   );
   const store = await cookies();
   store.set(isAdmin ? ADMIN_COOKIE : CUSTOMER_COOKIE, token, { ...cookieBase, maxAge });
+  /*
+   * A staff sign-in also gets a storefront session, capped at the admin lifetime so it can never
+   * outlive the admin cookie. Without it the shop header still showed "Sign in" to an admin who
+   * had just logged in, and there was no way to reach the dashboard from the storefront.
+   */
+  if (isAdmin) {
+    const viewerToken = signSession(
+      {
+        sub: String(user._id),
+        email: user.email,
+        name: user.name,
+        role: "customer",
+        scope: "customer",
+        viewerName: user.name,
+      },
+      ADMIN_MAX_AGE,
+    );
+    store.set(CUSTOMER_COOKIE, viewerToken, { ...cookieBase, maxAge: ADMIN_MAX_AGE });
+  }
 }
 
 export async function destroySession(scope: "customer" | "admin"): Promise<void> {

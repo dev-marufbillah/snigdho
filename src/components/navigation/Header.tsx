@@ -4,17 +4,26 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Bell, ChevronDown, Heart, HelpCircle, LogIn, LogOut, MapPin, Menu, Package,
-  Search, ShoppingBag, Truck, User, UserPlus, X,
+  Bell, ChevronDown, Heart, HelpCircle, LayoutDashboard, LogIn, LogOut, MapPin, Menu, Package,
+  Search, ShoppingBag, ShieldCheck, Truck, User, UserPlus, X,
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { NavMegaMenu } from "@/components/navigation/NavMegaMenu";
 import { MobileNav } from "@/components/navigation/MobileNav";
-import { useIsSignedIn } from "@/components/account/SessionSync";
+import { useIsSignedIn, useSessionState } from "@/components/account/SessionSync";
 import { SearchPalette } from "@/components/search/SearchPalette";
 import { useCartCount, useCart } from "@/store/cart";
 import { cn } from "@/lib/utils";
 import type { NavLink, NavDropdownCategory, NavDropdownCollection } from "@/types";
+
+/** Human labels for the storefront "Admin panel" badge — the owner's words, not role slugs. */
+const STAFF_ROLE_LABELS: Record<string, string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  manager: "Manager",
+  editor: "Editor",
+  order_manager: "Orders",
+};
 
 export function Header({
   nav,
@@ -44,6 +53,15 @@ export function Header({
 }) {
   const signedIn = useIsSignedIn();
   const isLoggedIn = isLoggedInProp ?? signedIn;
+  /*
+   * Staff only. The role comes from the storefront session, which an admin sign-in also writes —
+   * so an admin browsing the shop gets a direct "Admin panel" entry on the profile icon instead of
+   * having to remember the /admin URL. Shoppers never see it; /admin re-checks the real admin
+   * cookie and permission server-side, so this is a shortcut, not a grant.
+   */
+  const { name: viewerName, role } = useSessionState();
+  const isStaff = signedIn && role !== "customer";
+  const staffRoleLabel = STAFF_ROLE_LABELS[role] ?? "Staff";
   const pathname = usePathname();
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
@@ -132,7 +150,15 @@ export function Header({
     if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      /*
+       * Clear both cookies. An admin sign-in writes a storefront session next to the admin one, and
+       * signing out here used to drop only the customer cookie — so the header kept showing the
+       * account menu as if still signed in.
+       */
+      await Promise.all([
+        fetch("/api/auth/logout", { method: "POST" }),
+        fetch("/api/auth/logout?scope=admin", { method: "POST" }),
+      ]);
       closeProfile();
       router.push("/");
       router.refresh();
@@ -407,7 +433,7 @@ export function Header({
 
                   <div
                     className={cn(
-                      "absolute right-0 top-full w-56 pt-2 transition-all duration-200",
+                      "absolute right-0 top-full w-64 pt-2 transition-all duration-200",
                       profileOpen
                         ? "pointer-events-auto translate-y-0 opacity-100"
                         : "pointer-events-none -translate-y-1 opacity-0",
@@ -417,6 +443,26 @@ export function Header({
                     <div className="border border-line bg-ivory p-1.5 shadow-[0_18px_50px_-24px_rgba(28,25,23,0.45)]">
                       {isLoggedIn ? (
                         <>
+                          {viewerName && !isStaff ? (
+                            <p className="px-3 pb-1 pt-2 text-[10px] uppercase tracking-[0.14em] text-muted">
+                              {viewerName}
+                            </p>
+                          ) : null}
+                          {isStaff ? (
+                            <Link
+                              href="/admin/dashboard"
+                              role="menuitem"
+                              onClick={closeProfile}
+                              className="mb-1 mt-1.5 flex items-center gap-2 border border-line bg-beige/40 px-3 py-2 text-[12.5px] font-medium text-ink transition-colors hover:bg-beige"
+                            >
+                              <LayoutDashboard size={14} strokeWidth={1.5} className="shrink-0" />
+                              <span className="flex-1 whitespace-nowrap">Admin panel</span>
+                              <span className="inline-flex shrink-0 items-center gap-1 border border-brown/30 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-brown">
+                                <ShieldCheck size={9} strokeWidth={2} />
+                                {staffRoleLabel}
+                              </span>
+                            </Link>
+                          ) : null}
                           {/*
                             Notifications now live here instead of in the icon row: the
                             header keeps search · account · bag, and the bell is the first
