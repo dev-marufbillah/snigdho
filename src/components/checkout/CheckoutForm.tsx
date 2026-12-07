@@ -13,7 +13,6 @@ import { Field, inputClass, Button } from "@/components/ui";
 import { checkoutSchema } from "@/lib/validations";
 import { BD_DISTRICTS } from "@/lib/constants/bd";
 import {
-  BankLogo,
   BkashLogo,
   CardNetworksLogo,
   NagadLogo,
@@ -129,6 +128,8 @@ export function CheckoutForm({
   const bkashReady = Boolean(manualPayments?.bkash.enabled && manualPayments.bkash.number);
   const nagadReady = Boolean(manualPayments?.nagad.enabled && manualPayments.nagad.number);
   const bankReady = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
+  /** Card and bank transfer are one visual block, so either one being chosen highlights it. */
+  const isCardOrBank = method === "card" || method === "bank";
   /** Amount the shopper must send for a manual payment (browser estimate; the server re-prices). */
   const payable =
     Math.max(0, (quote?.subtotal ?? 0) - (couponApplied?.discount ?? 0)) + (quote?.shippingCharge ?? 0);
@@ -344,7 +345,11 @@ export function CheckoutForm({
         {/* Payment */}
         <section>
           <h2 className="mb-4 font-serif text-xl">Payment method</h2>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          {/*
+            Four options, but the last one is a grouped block that holds two radio choices
+            (card + bank transfer), so the grid still reads as a tidy 2 × 2.
+          */}
+          <div className="grid items-start gap-2.5 sm:grid-cols-2">
             {/* Cash on Delivery — always first. */}
             <label
               className={cn(
@@ -419,60 +424,79 @@ export function CheckoutForm({
               </span>
             </label>
 
-            {/* Bank transfer */}
-            <label
+            {/*
+              Card and bank transfer share one block, because for the shopper they are the same
+              question — "how do I pay from my bank?" — and the owner asked for the three marks
+              (Visa · Mastercard · bank) to sit together. Each still submits its own
+              paymentMethod, and each keeps its own availability: the card needs the SSLCommerz
+              gateway, the bank transfer needs the shop's account details.
+            */}
+            <div
               className={cn(
-                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
-                method === "bank" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
-                !bankReady && "cursor-not-allowed opacity-60",
+                "border p-4 transition-colors",
+                isCardOrBank ? "border-ink bg-white/60" : "border-line",
               )}
             >
-              <input
-                type="radio"
-                value="bank"
-                disabled={!bankReady}
-                {...register("paymentMethod")}
-                className="mt-1 accent-[#5b4030]"
-              />
-              <span className="min-w-0">
-                <span className="inline-flex h-8 w-fit items-center gap-1">
-                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
-                    <BankLogo height={16} src={bankLogoSrc} />
-                  </span>
-                </span>
-                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
-                  {bankReady ? "Transfer to our bank account, then enter the reference." : "Not available yet."}
-                </span>
+              <span className="inline-flex h-9 items-center justify-center border border-line/70 bg-white px-3">
+                <CardNetworksLogo logos={logos} height={14} bankSrc={bankLogoSrc} />
               </span>
-            </label>
 
-            {/* Card — the only method that needs the SSLCommerz merchant account. */}
-            <label
-              className={cn(
-                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
-                method === "card" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
-                !onlinePaymentEnabled && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <input
-                type="radio"
-                value="card"
-                disabled={!onlinePaymentEnabled}
-                {...register("paymentMethod")}
-                className="mt-1 accent-[#5b4030]"
-              />
-              <span className="min-w-0">
-                {/* Visa + Mastercard in one lockup: the card method accepts both. */}
-                <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-3">
-                  <CardNetworksLogo logos={logos} height={14} />
-                </span>
-                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
-                  {onlinePaymentEnabled
-                    ? "Pay by card through the gateway. Card details never touch our site."
-                    : "Card payment is not enabled yet — use one of the methods above."}
-                </span>
-              </span>
-            </label>
+              <div className="mt-3 [&>label:last-child]:border-t [&>label:last-child]:border-line/60 [&>label:last-child]:pt-3">
+                {/* Card */}
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 transition-opacity",
+                    bankReady || onlinePaymentEnabled ? "pb-3" : "",
+                    method === "card" ? "opacity-100" : "opacity-90 hover:opacity-100",
+                    !onlinePaymentEnabled && "cursor-not-allowed opacity-50 hover:opacity-50",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    value="card"
+                    disabled={!onlinePaymentEnabled}
+                    {...register("paymentMethod")}
+                    className="mt-1 accent-[#5b4030]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[12.5px] font-medium text-ink">Card</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">
+                      {onlinePaymentEnabled
+                        ? "Visa or Mastercard through the gateway — card details never touch our site."
+                        : bankReady
+                          ? "Not available yet — use a bank transfer below."
+                          : "Coming soon — use Cash on Delivery or a wallet above."}
+                    </span>
+                  </span>
+                </label>
+
+                {/* Bank transfer — the same block, one line down */}
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 pt-3 transition-opacity",
+                    method === "bank" ? "opacity-100" : "opacity-90 hover:opacity-100",
+                    !bankReady && "cursor-not-allowed opacity-50 hover:opacity-50",
+                    !bankReady && !onlinePaymentEnabled && "hidden",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    value="bank"
+                    disabled={!bankReady}
+                    {...register("paymentMethod")}
+                    className="mt-1 accent-[#5b4030]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[12.5px] font-medium text-ink">Bank transfer</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted">
+                      {bankReady
+                        ? "Transfer to our bank account, then enter the reference."
+                        : "Not available yet."}
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
 
           {onlinePaymentEnabled && onlinePaymentTestMode ? (

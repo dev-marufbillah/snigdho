@@ -555,6 +555,17 @@ production; it needs `CLOUDINARY_*`. If those keys are missing the editor now te
 paste a URL instead of failing silently. The URL field is the reliable path and was verified
 end-to-end: PUT → Mongo → footer + checkout render the new file → "Official" restores the default.
 
+### Card + bank are one block (2026-11-27, owner correction)
+
+The owner wants Visa, Mastercard and the bank mark **together**. Checkout now renders them as a
+single bordered block holding two radios — Card and Bank transfer — under one lockup
+(`CardNetworksLogo` with `bankSrc`). The footer shows the same three marks in one plate next to
+bKash and Nagad. Each radio still submits its own `paymentMethod` (`card` | `bank`).
+
+Rules kept intact: Card stays disabled until SSLCommerz is configured; the Bank transfer row is
+hidden entirely while the shop has no account details (a dead option is worse than no option), and
+appears automatically once Admin → Settings → Payments is filled in — verified both states.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

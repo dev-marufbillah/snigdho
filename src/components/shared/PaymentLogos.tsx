@@ -131,16 +131,31 @@ export function CardNetworksLogo({
   logos,
   height = 15,
   className,
+  bankSrc,
+  bankHeight,
 }: {
   logos?: PaymentLogos | null;
   height?: number;
   className?: string;
+  /**
+   * Pass a (possibly empty) bank mark to render the third slot. The checkout's card block and the
+   * footer both show all three together — Visa · Mastercard · bank — because that reads as one
+   * question to the shopper: "can I pay from my bank account?".
+   */
+  bankSrc?: string;
+  bankHeight?: number;
 }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ""}`}>
       <VisaLogo height={height} src={paymentLogoSrc(logos, "visa")} />
       <span aria-hidden className="h-4 w-px bg-line" />
       <MastercardLogo height={height + 3} src={paymentLogoSrc(logos, "mastercard")} />
+      {bankSrc !== undefined ? (
+        <>
+          <span aria-hidden className="h-4 w-px bg-line" />
+          <BankLogo height={bankHeight ?? height + 1} src={bankSrc} />
+        </>
+      ) : null}
     </span>
   );
 }

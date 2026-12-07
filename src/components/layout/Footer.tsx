@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Banknote, Facebook, Instagram, Youtube } from "lucide-react";
 import { TikTokIcon } from "@/components/shared/SocialIcons";
 import {
-  BankLogo,
   BkashLogo,
   CardNetworksLogo,
   NagadLogo,
@@ -127,8 +126,17 @@ export function Footer({ data, paymentLogos }: { data: FooterData | null; paymen
             {[
               { key: "bkash", node: <BkashLogo height={16} src={paymentLogoSrc(paymentLogos, "bkash")} />, label: "bKash" },
               { key: "nagad", node: <NagadLogo height={16} src={paymentLogoSrc(paymentLogos, "nagad")} />, label: "Nagad" },
-              { key: "bank", node: <BankLogo height={15} src={paymentLogoSrc(paymentLogos, "bank")} />, label: "Bank transfer" },
-              { key: "cards", node: <CardNetworksLogo logos={paymentLogos} height={13} />, label: "Visa · Mastercard" },
+              {
+                key: "bank-cards",
+                node: (
+                  <CardNetworksLogo
+                    logos={paymentLogos}
+                    height={12}
+                    bankSrc={paymentLogoSrc(paymentLogos, "bank")}
+                  />
+                ),
+                label: "Visa · Mastercard · Bank transfer",
+              },
             ].map((item) => (
               <span
                 key={item.key}
