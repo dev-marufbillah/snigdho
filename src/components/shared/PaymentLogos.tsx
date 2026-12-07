@@ -1,120 +1,58 @@
-import type { SVGProps } from "react";
-
 /**
  * Payment brand marks.
  *
- * These are the real logos, drawn as inline SVG so they stay crisp at any size, need no network
- * request (the in-app preview has no internet) and never ship a copyrighted raster. The shapes,
- * proportions and brand colours follow each company's published mark:
+ * These are the **real** brand vectors, not redrawn approximations:
  *
- *   bKash  — magenta (#E2136E) rounded square, white "bKash" wordmark
- *   Nagad  — orange/red (#EE5A24 → #D63031) mark with the white "Nagad" wordmark
- *   Visa   — #1A1F71 wordmark with the gold #F7B600 flash on the V
- *   Mastercard — the two interlocking #EB001B / #F79E1B circles
- *   Bank   — a neutral bank/columns glyph (no specific bank is implied)
+ *   public/payments/bkash.svg      — bKash wordmark + origami bird (official artwork, ব ikash)
+ *   public/payments/nagad.svg      — Nagad circular mark + নগদ wordmark (official artwork)
+ *   public/payments/visa.svg       — Visa wordmark (Visa Inc., current mark)
+ *   public/payments/mastercard.svg — Mastercard interlocking circles (2019 mark)
  *
- * They are used at small sizes (checkout cards, footer row), so each one keeps a light plate
- * behind it and relies on the wordmark rather than tiny detail.
+ * They are served from /public as plain files: no external CDN, works offline, and the browser
+ * caches them everywhere (footer, checkout cards, admin settings). `height` is the only knob —
+ * the width follows the brand's own aspect ratio so nothing gets squashed.
+ *
+ * The bank mark stays a neutral glyph: no specific bank is implied, so inventing a bank's logo
+ * would be wrong.
  */
 
-type MarkProps = { className?: string; width?: number; height?: number };
+type MarkProps = { className?: string; height?: number };
 
-const PLATE = "rounded-[3px] bg-white";
-
-export function BkashLogo({ className = "", height = 20 }: MarkProps) {
+function BrandMark({ file, height, label, className = "" }: { file: string; height: number; label: string; className?: string }) {
   return (
-    <svg viewBox="0 0 88 24" height={height} className={className} role="img" aria-label="bKash">
-      <rect width="24" height="24" rx="5" fill="#E2136E" />
-      <path
-        d="M7.2 6.6h3.1v3.6a3.6 3.6 0 0 1 3-1.5c2.4 0 4.1 1.7 4.1 4.2 0 2.6-1.8 4.4-4.3 4.4a3.5 3.5 0 0 1-3-1.4v1.2H7.2V6.6Zm5.6 8.4c1 0 1.7-.8 1.7-1.9 0-1.1-.7-1.9-1.7-1.9s-1.7.8-1.7 1.9c0 1.1.7 1.9 1.7 1.9Z"
-        fill="#fff"
-      />
-      <text
-        x="29"
-        y="17.4"
-        fill="#E2136E"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="14"
-        fontWeight="700"
-        letterSpacing="-0.2"
-      >
-        bKash
-      </text>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/payments/${file}`}
+      alt={label}
+      height={height}
+      style={{ height, width: "auto" }}
+      className={`block max-w-none select-none ${className}`}
+      draggable={false}
+    />
   );
 }
 
-export function NagadLogo({ className = "", height = 20 }: MarkProps) {
-  return (
-    <svg viewBox="0 0 92 24" height={height} className={className} role="img" aria-label="Nagad">
-      <rect width="24" height="24" rx="5" fill="#EE5A24" />
-      <path d="M24 0h-8.5l8.5 9.6V0Z" fill="#D63031" opacity="0.85" />
-      <path
-        d="M8 7.6h2.6l4.6 5.6V7.6h2.6v9.6h-2.4L10.6 11v6.2H8V7.6Z"
-        fill="#fff"
-      />
-      <text
-        x="29"
-        y="17.4"
-        fill="#EE5A24"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="14"
-        fontWeight="700"
-        letterSpacing="-0.2"
-      >
-        Nagad
-      </text>
-    </svg>
-  );
+/** bKash — magenta wordmark with the origami bird. */
+export function BkashLogo({ className, height = 20 }: MarkProps) {
+  return <BrandMark file="bkash.svg" height={height} label="bKash" className={className} />;
 }
 
-export function VisaLogo({ className = "", height = 20 }: MarkProps) {
-  return (
-    <svg viewBox="0 0 64 24" height={height} className={className} role="img" aria-label="Visa">
-      <text
-        x="0"
-        y="18.5"
-        fill="#1A1F71"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="20"
-        fontWeight="700"
-        fontStyle="italic"
-        letterSpacing="0.4"
-      >
-        VISA
-      </text>
-      {/* The signature gold notch on the V. */}
-      <path d="M1.2 6.4 9.6 6.4 15.4 17.2 8.4 17.2Z" fill="#F7B600" opacity="0.9" />
-      <text
-        x="0.6"
-        y="18.5"
-        fill="#1A1F71"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="20"
-        fontWeight="700"
-        fontStyle="italic"
-        letterSpacing="0.4"
-      >
-        V
-      </text>
-    </svg>
-  );
+/** Nagad — red/orange circular mark with the নগদ wordmark. */
+export function NagadLogo({ className, height = 20 }: MarkProps) {
+  return <BrandMark file="nagad.svg" height={height} label="Nagad" className={className} />;
 }
 
-export function MastercardLogo({ className = "", height = 20 }: MarkProps) {
-  return (
-    <svg viewBox="0 0 44 24" height={height} className={className} role="img" aria-label="Mastercard">
-      <circle cx="16.5" cy="12" r="9.5" fill="#EB001B" />
-      <circle cx="27.5" cy="12" r="9.5" fill="#F79E1B" />
-      {/* Overlap shown as the blended orange-red the real mark uses. */}
-      <path
-        d="M22 4.4a9.5 9.5 0 0 0 0 15.2 9.5 9.5 0 0 0 0-15.2Z"
-        fill="#FF5F00"
-      />
-    </svg>
-  );
+/** Visa — the blue wordmark. */
+export function VisaLogo({ className, height = 20 }: MarkProps) {
+  return <BrandMark file="visa.svg" height={height} label="Visa" className={className} />;
 }
 
+/** Mastercard — the two interlocking circles. */
+export function MastercardLogo({ className, height = 20 }: MarkProps) {
+  return <BrandMark file="mastercard.svg" height={height} label="Mastercard" className={className} />;
+}
+
+/** Neutral bank-transfer glyph — deliberately not any specific bank's mark. */
 export function BankLogo({ className = "", height = 20 }: MarkProps) {
   return (
     <svg viewBox="0 0 34 24" height={height} className={className} role="img" aria-label="Bank transfer">
@@ -131,21 +69,19 @@ export function BankLogo({ className = "", height = 20 }: MarkProps) {
 }
 
 /**
- * A small plate so a wordmark never floats on a beige background — used in the footer row and
- * on the checkout cards.
+ * A white plate behind a wordmark, so a brand colour never fights the ivory background.
+ * Used in the footer row and on the checkout cards.
  */
 export function PaymentLogoPlate({
   children,
   className,
-  ...rest
 }: {
   children: React.ReactNode;
   className?: string;
-} & SVGProps<HTMLSpanElement>) {
+}) {
   return (
     <span
-      {...rest}
-      className={`inline-flex items-center justify-center border border-line/70 px-2 py-1 ${PLATE} ${className ?? ""}`}
+      className={`inline-flex items-center justify-center border border-line/70 bg-white px-2 py-1 ${className ?? ""}`}
     >
       {children}
     </span>

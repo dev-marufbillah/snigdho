@@ -113,21 +113,21 @@ export function Footer({ data }: { data: FooterData | null }) {
             (coming soon)"). Real marks read faster and make the accepted methods obvious at a
             glance — Cash on Delivery first, then the mobile wallets, then the cards.
           */}
-          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 md:justify-end">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 pr-[74px] md:justify-end md:pr-16">
             <span className="mr-1 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]">
               <Banknote size={12} strokeWidth={1.6} /> Cash on Delivery
             </span>
             {[
-              { key: "bkash", node: <BkashLogo height={14} />, label: "bKash" },
-              { key: "nagad", node: <NagadLogo height={14} />, label: "Nagad" },
-              { key: "bank", node: <BankLogo height={14} />, label: "Bank transfer" },
+              { key: "bkash", node: <BkashLogo height={16} />, label: "bKash" },
+              { key: "nagad", node: <NagadLogo height={16} />, label: "Nagad" },
+              { key: "bank", node: <BankLogo height={15} />, label: "Bank transfer" },
               { key: "visa", node: <VisaLogo height={14} />, label: "Visa" },
-              { key: "mastercard", node: <MastercardLogo height={14} />, label: "Mastercard" },
+              { key: "mastercard", node: <MastercardLogo height={17} />, label: "Mastercard" },
             ].map((item) => (
               <span
                 key={item.key}
                 title={item.label}
-                className="inline-flex h-6 items-center justify-center border border-line/70 bg-white px-1.5"
+                className="inline-flex h-7 items-center justify-center border border-line/70 bg-white px-2"
               >
                 {item.node}
               </span>

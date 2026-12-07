@@ -368,8 +368,8 @@ export function CheckoutForm({
                 className="mt-1 accent-[#5b4030]"
               />
               <span className="min-w-0">
-                <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-2">
-                  <BkashLogo height={14} />
+                <span className="inline-flex h-8 w-fit items-center justify-center border border-line/70 bg-white px-2.5">
+                  <BkashLogo height={20} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
                   {bkashReady
@@ -395,8 +395,8 @@ export function CheckoutForm({
                 className="mt-1 accent-[#5b4030]"
               />
               <span className="min-w-0">
-                <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-2">
-                  <NagadLogo height={14} />
+                <span className="inline-flex h-8 w-fit items-center justify-center border border-line/70 bg-white px-2.5">
+                  <NagadLogo height={20} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
                   {nagadReady
@@ -422,9 +422,9 @@ export function CheckoutForm({
                 className="mt-1 accent-[#5b4030]"
               />
               <span className="min-w-0">
-                <span className="flex h-6 items-center gap-1">
-                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
-                    <BankLogo height={13} />
+                <span className="inline-flex h-8 w-fit items-center gap-1">
+                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
+                    <BankLogo height={16} />
                   </span>
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
@@ -449,15 +449,15 @@ export function CheckoutForm({
                 className="mt-1 accent-[#5b4030]"
               />
               <span className="min-w-0">
-                <span className="flex h-6 flex-wrap items-center gap-1">
-                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
-                    <VisaLogo height={13} />
+                <span className="flex h-8 flex-wrap items-center gap-1.5">
+                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
+                    <VisaLogo height={15} />
                   </span>
-                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
-                    <MastercardLogo height={13} />
+                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
+                    <MastercardLogo height={18} />
                   </span>
-                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
-                    <BankLogo height={13} />
+                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
+                    <BankLogo height={16} />
                   </span>
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
