@@ -348,6 +348,15 @@ export const siteSettingsSchema = z.object({
         routingNumber: z.string().trim().max(40).optional().or(z.literal("")),
         instructions: z.string().trim().max(500).optional().or(z.literal("")),
       }),
+      logos: z
+        .object({
+          bkash: z.string().trim().max(500).optional().or(z.literal("")),
+          nagad: z.string().trim().max(500).optional().or(z.literal("")),
+          visa: z.string().trim().max(500).optional().or(z.literal("")),
+          mastercard: z.string().trim().max(500).optional().or(z.literal("")),
+          bank: z.string().trim().max(500).optional().or(z.literal("")),
+        })
+        .optional(),
     })
     .optional(),
   store: z.object({

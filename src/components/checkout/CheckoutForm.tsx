@@ -12,7 +12,14 @@ import { formatBDT, cn } from "@/lib/utils";
 import { Field, inputClass, Button } from "@/components/ui";
 import { checkoutSchema } from "@/lib/validations";
 import { BD_DISTRICTS } from "@/lib/constants/bd";
-import { BankLogo, BkashLogo, MastercardLogo, NagadLogo, VisaLogo } from "@/components/shared/PaymentLogos";
+import {
+  BankLogo,
+  BkashLogo,
+  CardNetworksLogo,
+  NagadLogo,
+  paymentLogoSrc,
+  type PaymentLogos,
+} from "@/components/shared/PaymentLogos";
 import type { z } from "zod";
 
 type FormValues = z.infer<typeof checkoutSchema>;
@@ -71,6 +78,8 @@ export function CheckoutForm({
       routingNumber: string;
       instructions: string;
     };
+    /** Owner-supplied brand artwork; empty means the official file. */
+    logos?: PaymentLogos;
   };
 }) {
   const router = useRouter();
@@ -113,6 +122,10 @@ export function CheckoutForm({
   const wallet =
     manualPayments && (method === "bkash" || method === "nagad") ? manualPayments[method] : null;
   const bank = manualPayments?.bank;
+  const logos = manualPayments?.logos;
+  const bkashLogoSrc = paymentLogoSrc(logos, "bkash");
+  const nagadLogoSrc = paymentLogoSrc(logos, "nagad");
+  const bankLogoSrc = paymentLogoSrc(logos, "bank");
   const bkashReady = Boolean(manualPayments?.bkash.enabled && manualPayments.bkash.number);
   const nagadReady = Boolean(manualPayments?.nagad.enabled && manualPayments.nagad.number);
   const bankReady = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
@@ -369,7 +382,7 @@ export function CheckoutForm({
               />
               <span className="min-w-0">
                 <span className="inline-flex h-8 w-fit items-center justify-center border border-line/70 bg-white px-2.5">
-                  <BkashLogo height={20} />
+                  <BkashLogo height={20} src={bkashLogoSrc} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
                   {bkashReady
@@ -396,7 +409,7 @@ export function CheckoutForm({
               />
               <span className="min-w-0">
                 <span className="inline-flex h-8 w-fit items-center justify-center border border-line/70 bg-white px-2.5">
-                  <NagadLogo height={20} />
+                  <NagadLogo height={20} src={nagadLogoSrc} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
                   {nagadReady
@@ -424,7 +437,7 @@ export function CheckoutForm({
               <span className="min-w-0">
                 <span className="inline-flex h-8 w-fit items-center gap-1">
                   <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
-                    <BankLogo height={16} />
+                    <BankLogo height={16} src={bankLogoSrc} />
                   </span>
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
@@ -449,16 +462,9 @@ export function CheckoutForm({
                 className="mt-1 accent-[#5b4030]"
               />
               <span className="min-w-0">
-                <span className="flex h-8 flex-wrap items-center gap-1.5">
-                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
-                    <VisaLogo height={15} />
-                  </span>
-                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
-                    <MastercardLogo height={18} />
-                  </span>
-                  <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-2.5">
-                    <BankLogo height={16} />
-                  </span>
+                {/* Visa + Mastercard in one lockup: the card method accepts both. */}
+                <span className="inline-flex h-8 items-center justify-center border border-line/70 bg-white px-3">
+                  <CardNetworksLogo logos={logos} height={14} />
                 </span>
                 <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
                   {onlinePaymentEnabled

@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { Banknote, Facebook, Instagram, Youtube } from "lucide-react";
 import { TikTokIcon } from "@/components/shared/SocialIcons";
-import { BankLogo, BkashLogo, MastercardLogo, NagadLogo, VisaLogo } from "@/components/shared/PaymentLogos";
+import {
+  BankLogo,
+  BkashLogo,
+  CardNetworksLogo,
+  NagadLogo,
+  paymentLogoSrc,
+  type PaymentLogos,
+} from "@/components/shared/PaymentLogos";
 import { Logo } from "@/components/shared/Logo";
 import { NewsletterForm } from "@/components/homepage/NewsletterForm";
 import type { FooterData } from "@/types";
@@ -17,7 +24,7 @@ const socialIcon: Record<string, typeof Facebook | typeof TikTokIcon> = {
   tiktok: TikTokIcon,
 };
 
-export function Footer({ data }: { data: FooterData | null }) {
+export function Footer({ data, paymentLogos }: { data: FooterData | null; paymentLogos?: PaymentLogos }) {
   const columns = data?.columns?.length
     ? data.columns
     : [
@@ -118,11 +125,10 @@ export function Footer({ data }: { data: FooterData | null }) {
               <Banknote size={12} strokeWidth={1.6} /> Cash on Delivery
             </span>
             {[
-              { key: "bkash", node: <BkashLogo height={16} />, label: "bKash" },
-              { key: "nagad", node: <NagadLogo height={16} />, label: "Nagad" },
-              { key: "bank", node: <BankLogo height={15} />, label: "Bank transfer" },
-              { key: "visa", node: <VisaLogo height={14} />, label: "Visa" },
-              { key: "mastercard", node: <MastercardLogo height={17} />, label: "Mastercard" },
+              { key: "bkash", node: <BkashLogo height={16} src={paymentLogoSrc(paymentLogos, "bkash")} />, label: "bKash" },
+              { key: "nagad", node: <NagadLogo height={16} src={paymentLogoSrc(paymentLogos, "nagad")} />, label: "Nagad" },
+              { key: "bank", node: <BankLogo height={15} src={paymentLogoSrc(paymentLogos, "bank")} />, label: "Bank transfer" },
+              { key: "cards", node: <CardNetworksLogo logos={paymentLogos} height={13} />, label: "Visa · Mastercard" },
             ].map((item) => (
               <span
                 key={item.key}

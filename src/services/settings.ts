@@ -34,6 +34,7 @@ export const FALLBACK_SITE = {
       routingNumber: "",
       instructions: "",
     },
+    logos: { bkash: "", nagad: "", visa: "", mastercard: "", bank: "" },
   },
   store: {
     codEnabled: true,
@@ -56,7 +57,20 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
     const { _id: _ignoredId, key: _ignoredKey, ...rest } = doc;
     void _ignoredId;
     void _ignoredKey;
-    return { ...FALLBACK_SITE, ...rest } as SiteSettingsData;
+    /*
+     * Documents saved before `payments.logos` existed have no such key, and a shallow spread of
+     * `rest` would leave `settings.payments.logos` undefined — every logo call site would then
+     * have to guard for it. Merge the one nested group so it is always an object.
+     */
+    return {
+      ...FALLBACK_SITE,
+      ...rest,
+      payments: {
+        ...FALLBACK_SITE.payments,
+        ...(rest.payments ?? {}),
+        logos: { ...FALLBACK_SITE.payments.logos, ...(rest.payments?.logos ?? {}) },
+      },
+    } as SiteSettingsData;
   } catch {
     return FALLBACK_SITE as SiteSettingsData;
   }

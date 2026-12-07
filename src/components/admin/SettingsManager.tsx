@@ -5,7 +5,14 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminField, adminInput, AdminToggle } from "@/components/admin/ui";
-import { BankLogo, BkashLogo, NagadLogo } from "@/components/shared/PaymentLogos";
+import {
+  BankLogo,
+  BkashLogo,
+  NagadLogo,
+  paymentLogoSrc,
+  type PaymentLogos,
+} from "@/components/shared/PaymentLogos";
+import { PaymentLogoEditor } from "@/components/admin/PaymentLogoEditor";
 import { cn } from "@/lib/utils";
 
 export interface SettingsValues {
@@ -32,6 +39,7 @@ export interface SettingsValues {
       routingNumber: string;
       instructions: string;
     };
+    logos: { bkash: string; nagad: string; visa: string; mastercard: string; bank: string };
   };
   store: {
     codEnabled: boolean;
@@ -256,7 +264,11 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
                 <div key={wallet} className="border border-line bg-white/70 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex h-7 items-center border border-line/70 bg-white px-2">
-                      {wallet === "bkash" ? <BkashLogo height={16} /> : <NagadLogo height={16} />}
+                      {wallet === "bkash" ? (
+                        <BkashLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "bkash")} />
+                      ) : (
+                        <NagadLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "nagad")} />
+                      )}
                     </span>
                     <div className="border border-line bg-white px-2 py-0.5">
                       <AdminToggle
@@ -322,7 +334,7 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
               <div className="border border-line bg-white/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex h-7 items-center gap-2 border border-line/70 bg-white px-2">
-                    <BankLogo height={16} />
+                    <BankLogo height={16} src={paymentLogoSrc(form.payments.logos as PaymentLogos, "bank")} />
                     <span className="text-[11px] uppercase tracking-[0.12em] text-ink-soft">Bank transfer</span>
                   </span>
                   <div className="border border-line bg-white px-2 py-0.5">
@@ -369,6 +381,25 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
                   </AdminField>
                 </div>
               </div>
+
+              <PaymentLogoEditor
+                value={form.payments.logos}
+                onChange={(logos) =>
+                  setForm({
+                    ...form,
+                    payments: {
+                      ...form.payments,
+                      logos: {
+                        bkash: logos.bkash ?? "",
+                        nagad: logos.nagad ?? "",
+                        visa: logos.visa ?? "",
+                        mastercard: logos.mastercard ?? "",
+                        bank: logos.bank ?? "",
+                      },
+                    },
+                  })
+                }
+              />
 
               <p className="text-[11px] leading-relaxed text-muted">
                 Card payment (Visa / Mastercard) still needs the SSLCommerz merchant account — until then

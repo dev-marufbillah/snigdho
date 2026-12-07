@@ -796,6 +796,17 @@ export interface ISiteSettings {
       routingNumber: string;
       instructions: string;
     };
+    /**
+     * Brand artwork overrides. Empty string = use the official file shipped in /public/payments,
+     * so these are purely optional and an owner can reset by clearing the field.
+     */
+    logos: {
+      bkash: string;
+      nagad: string;
+      visa: string;
+      mastercard: string;
+      bank: string;
+    };
   };
   store: {
     codEnabled: boolean;
@@ -874,6 +885,13 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
         branch: { type: String, default: "", trim: true },
         routingNumber: { type: String, default: "", trim: true },
         instructions: { type: String, default: "", trim: true, maxlength: 500 },
+      },
+      logos: {
+        bkash: { type: String, default: "", trim: true },
+        nagad: { type: String, default: "", trim: true },
+        visa: { type: String, default: "", trim: true },
+        mastercard: { type: String, default: "", trim: true },
+        bank: { type: String, default: "", trim: true },
       },
     },
     store: {

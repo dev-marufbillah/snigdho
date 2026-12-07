@@ -538,6 +538,23 @@ a TrxID → `422 fieldErrors.paymentRef`; with one → `201` and the order shows
 `paymentRef: 8N7A2K4LQ1`; admin order page renders it. e2e **77 · 0**. Test orders/notifications
 removed and the stock they consumed restored.
 
+### Brand logos are owner-editable (2026-11-27)
+
+The real vectors live in `public/payments/` (`bkash.svg`, `nagad.svg`, `visa.svg`, `mastercard.svg`)
+and are rendered as plain `<img>` — no CDN, no fake redraw. **Admin → Settings → Payments → Brand
+logos** stores an optional override per method in `settings.payments.logos`; empty = official
+artwork, so "Official" is a reset button. Wired through `paymentLogoSrc()` in
+`components/shared/PaymentLogos.tsx`.
+
+Card networks are shown as ONE lockup (`CardNetworksLogo`: Visa | Mastercard in a single plate) on
+the checkout card and in the footer. The bank row stays a neutral glyph until the owner sets a bank
+— no bank's mark is implied — but they can upload their own in the same panel.
+
+**Upload caveat:** the `/api/uploads` route refuses to write to the ephemeral `/public` folder in
+production; it needs `CLOUDINARY_*`. If those keys are missing the editor now tells the owner to
+paste a URL instead of failing silently. The URL field is the reliable path and was verified
+end-to-end: PUT → Mongo → footer + checkout render the new file → "Official" restores the default.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

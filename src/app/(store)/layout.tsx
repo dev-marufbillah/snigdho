@@ -49,7 +49,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <Providers>
       <main className="min-h-screen">{children}</main>
-      <Footer data={footerData} />
+      <Footer data={footerData} paymentLogos={site.payments?.logos} />
       <CartDrawer />
       {/* Number lives in Admin → Settings → General, so no redeploy is needed to change it. */}
       <WhatsAppButton
