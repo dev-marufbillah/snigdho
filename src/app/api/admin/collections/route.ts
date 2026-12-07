@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: collectionSchema,
   updateSchema: collectionSchema.partial(),
   revalidate: ["/", "/collections", "/admin/collections"],
-  tags: ["collections"],
+  tags: ["content:collections", "content:menu"],
   slugField: "slug",
 });
 

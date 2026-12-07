@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: testimonialSchema,
   updateSchema: testimonialSchema.partial(),
   revalidate: ["/", "/admin/homepage"],
-  tags: [],
+  tags: ["content:testimonials"],
 });
 
 export const GET = crud.list;

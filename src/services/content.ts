@@ -91,7 +91,7 @@ async function getCategories_uncached(onlyActive = true): Promise<ICategory[]> {
   }
 }
 
-export async function getCollections(onlyActive = true): Promise<ICollection[]> {
+async function getCollections_uncached(onlyActive = true): Promise<ICollection[]> {
   try {
     await connectDB();
     const query = onlyActive ? { isActive: true } : {};
@@ -101,7 +101,7 @@ export async function getCollections(onlyActive = true): Promise<ICollection[]> 
   }
 }
 
-export async function getBanners(placement?: IBanner["placement"]): Promise<IBanner[]> {
+async function getBanners_uncached(placement?: IBanner["placement"]): Promise<IBanner[]> {
   try {
     await connectDB();
     const query = placement ? { isActive: true, placement } : { isActive: true };
@@ -143,7 +143,7 @@ export async function getPublishedPages(): Promise<IPage[]> {
  * their photos and a real product count, plus the curated collections.
  * Kept in one place so the header, the palette and the category page agree.
  */
-export async function getMenuData(): Promise<{
+async function getMenuData_uncached(): Promise<{
   categories: NavDropdownCategory[];
   collections: NavDropdownCollection[];
 }> {
@@ -205,6 +205,17 @@ export async function getMenuData(): Promise<{
 }
 
 /** Cached readers — one Mongo round trip per minute per key, shared by every page. */
+/**
+ * Every reader below carries a tag that its admin screen invalidates on save, so switching
+ * something off in admin removes it from the storefront immediately instead of waiting for the
+ * one-minute window. `getMenuData` (header mega menu + search palette) is cached too, otherwise
+ * a hidden category or collection kept showing in the dropdown for a minute.
+ */
+export const getMenuData = unstable_cache(getMenuData_uncached, ["menu-data"], {
+  revalidate: SHELL_TTL,
+  tags: ["content:menu"],
+});
+
 export const getNavItems = unstable_cache(getNavItems_uncached, ["nav-items"], {
   revalidate: SHELL_TTL,
   tags: ["content:nav"],
@@ -225,4 +236,15 @@ export const getCategories = unstable_cache(
   async (onlyActive = true) => getCategories_uncached(onlyActive),
   ["categories"],
   { revalidate: SHELL_TTL, tags: ["content:categories"] },
+);
+
+export const getBanners = unstable_cache(
+  async (placement?: IBanner["placement"]) => getBanners_uncached(placement),
+  ["banners"],
+  { revalidate: SHELL_TTL, tags: ["content:sections"] },
+);
+export const getCollections = unstable_cache(
+  async (onlyActive = true) => getCollections_uncached(onlyActive),
+  ["collections"],
+  { revalidate: SHELL_TTL, tags: ["content:collections", "content:menu"] },
 );

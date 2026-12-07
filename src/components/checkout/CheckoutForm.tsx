@@ -141,6 +141,7 @@ export function CheckoutForm({
    * card/bank block (which holds two choices) takes the last slot on its own row.
    */
   const walletCount = Number(showBkash) + Number(showNagad);
+
   /*
    * Bank transfer shows the moment the owner types an account number — the switch only decides
    * whether shoppers see it at all, so a half-filled bank card cannot turn into a dead tile.
@@ -151,9 +152,29 @@ export function CheckoutForm({
    * the cell the owner pointed at in the screenshot — so an odd count makes the card tile span the
    * row rather than leave an empty half.
    */
-  const tilesAboveCard = 1 + walletCount + Number(showBank);
-  /* Including the card tile, an odd total leaves the last cell stranded — then the card spans. */
-  const ragged = (tilesAboveCard + 1) % 2 === 1;
+  const tilesAboveCard = Number(codEnabled) + walletCount + Number(showBank);
+  /**
+   * Two columns, so the card tile alone on the last row (an even number of tiles above it) must
+   * span both columns — that is exactly what the owner asked for. Anything else stays a tile.
+   */
+  const cardSpansRow = tilesAboveCard % 2 === 0;
+
+  /**
+   * If the owner switches Cash on Delivery off, the default form value ("cod") would submit a
+   * method the shop no longer offers. Drop the form onto the first real choice instead, and if the
+   * shop has no method at all say so plainly rather than show an empty grid.
+   */
+  const noMethods = !codEnabled && walletCount === 0 && !showBank && !onlinePaymentEnabled;
+  /** The card tile speaks about the methods that exist, so it must not promise a dead one. */
+  const cardFooterNote = codEnabled
+    ? "coming soon. Use Cash on Delivery, a wallet or a bank transfer."
+    : "coming soon. Use a wallet or a bank transfer above.";
+  useEffect(() => {
+    if (!codEnabled && method === "cod") {
+      const next = showBkash ? "bkash" : showNagad ? "nagad" : showBank ? "bank" : onlinePaymentEnabled ? "card" : "cod";
+      setValue("paymentMethod", next, { shouldValidate: false });
+    }
+  }, [codEnabled, method, showBkash, showNagad, showBank, onlinePaymentEnabled, setValue]);
   /** Amount the shopper must send for a manual payment (browser estimate; the server re-prices). */
   const payable =
     Math.max(0, (quote?.subtotal ?? 0) - (couponApplied?.discount ?? 0)) + (quote?.shippingCharge ?? 0);
@@ -380,11 +401,11 @@ export function CheckoutForm({
           */}
           <div className="grid items-start gap-2.5 sm:grid-cols-2">
             {/* Cash on Delivery — always first. */}
+            {codEnabled ? (
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
                 watch("paymentMethod") === "cod" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
-                !codEnabled && "pointer-events-none opacity-50",
               )}
             >
               <input type="radio" value="cod" {...register("paymentMethod")} className="mt-1 accent-[#5b4030]" />
@@ -398,6 +419,7 @@ export function CheckoutForm({
                 </span>
               </span>
             </label>
+            ) : null}
 
             {/* bKash — only when the owner has it switched on with a number. */}
             {showBkash ? (
@@ -489,7 +511,7 @@ export function CheckoutForm({
                   ? "cursor-pointer items-start p-4 hover:border-ink/40"
                   : "cursor-not-allowed items-center px-4 py-3 opacity-70",
                 method === "card" ? "border-ink bg-white/60" : "border-line",
-                ragged && "sm:col-span-2",
+                cardSpansRow && "sm:col-span-2",
               )}
             >
               <input
@@ -503,22 +525,27 @@ export function CheckoutForm({
                 <CardNetworksLogo logos={logos} height={13} />
               </span>
               {onlinePaymentEnabled ? (
-                <span className="min-w-0">
+                <span className={cn("min-w-0", cardSpansRow && "sm:flex sm:items-baseline sm:gap-2")}>
                   <span className="text-[13px] font-medium">Card</span>
-                  <span className="mt-1 block text-[11.5px] leading-relaxed text-muted">
+                  <span className="mt-1 block text-[11.5px] leading-relaxed text-muted sm:mt-0">
                     Pay through the gateway — card details never touch our site.
                   </span>
                 </span>
               ) : (
                 <span className="min-w-0 text-[11.5px] leading-relaxed text-muted">
-                  <span className="font-medium text-ink">Card</span> — coming soon. Use Cash on Delivery,
-                  a wallet or a bank transfer.
+                  <span className="font-medium text-ink">Card</span> — {cardFooterNote}
                 </span>
               )}
             </label>
 
           </div>
 
+          {noMethods ? (
+            <p role="alert" className="mt-3 border border-amber-300 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-900">
+              No payment method is switched on right now. Please write to us on WhatsApp and we will
+              take your order from there.
+            </p>
+          ) : null}
           {onlinePaymentEnabled && onlinePaymentTestMode ? (
             <p className="mt-3 inline-block border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-800">
               Test mode — no real money moves

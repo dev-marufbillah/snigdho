@@ -50,7 +50,30 @@ function PaymentPlate({
   );
 }
 
-export function Footer({ data, paymentLogos }: { data: FooterData | null; paymentLogos?: PaymentLogos }) {
+/**
+ * Which methods the shop has actually switched on. The footer used to print Cash · bKash · Nagad ·
+ * cards for every visitor, so with a wallet switched off the shop still advertised it. Now the row
+ * is built from the same switches the checkout reads, and a method that is off simply is not there.
+ */
+export type FooterPayments = {
+  cod: boolean;
+  bkash: boolean;
+  nagad: boolean;
+  card: boolean;
+  bank: boolean;
+};
+
+const ALL_PAYMENTS: FooterPayments = { cod: true, bkash: true, nagad: true, card: true, bank: true };
+
+export function Footer({
+  data,
+  paymentLogos,
+  payments = ALL_PAYMENTS,
+}: {
+  data: FooterData | null;
+  paymentLogos?: PaymentLogos;
+  payments?: FooterPayments;
+}) {
   const columns = data?.columns?.length
     ? data.columns
     : [
@@ -153,6 +176,7 @@ export function Footer({ data, paymentLogos }: { data: FooterData | null; paymen
             it readable for screen readers while the logos (which already carry brand names) do the
             talking. Kept clear of the floating WhatsApp button on the right.
           */}
+          {payments.cod || payments.bkash || payments.nagad || payments.card || payments.bank ? (
           <div className="order-1 flex w-full flex-wrap items-center justify-center gap-2.5 md:order-2 md:w-auto md:justify-end md:gap-3 md:pr-24">
             <span className="hidden items-center gap-1.5 text-[9.5px] uppercase tracking-[0.18em] text-muted lg:inline-flex">
               <Banknote size={11} strokeWidth={1.6} aria-hidden />
@@ -160,28 +184,42 @@ export function Footer({ data, paymentLogos }: { data: FooterData | null; paymen
             </span>
 
             <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-              <PaymentPlate label="Cash on Delivery">
-                <span className="inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.12em] text-ink-soft">
-                  <Banknote size={12} strokeWidth={1.7} className="text-brown" aria-hidden />
-                  Cash
-                </span>
-              </PaymentPlate>
+              {payments.cod ? (
+                <PaymentPlate label="Cash on Delivery">
+                  <span className="inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.12em] text-ink-soft">
+                    <Banknote size={12} strokeWidth={1.7} className="text-brown" aria-hidden />
+                    Cash
+                  </span>
+                </PaymentPlate>
+              ) : null}
 
-              <PaymentPlate label="bKash">
-                <BkashLogo height={13} src={paymentLogoSrc(paymentLogos, "bkash")} />
-              </PaymentPlate>
+              {payments.bkash ? (
+                <PaymentPlate label="bKash">
+                  <BkashLogo height={13} src={paymentLogoSrc(paymentLogos, "bkash")} />
+                </PaymentPlate>
+              ) : null}
 
-              <PaymentPlate label="Nagad">
-                <NagadLogo height={13} src={paymentLogoSrc(paymentLogos, "nagad")} />
-              </PaymentPlate>
+              {payments.nagad ? (
+                <PaymentPlate label="Nagad">
+                  <NagadLogo height={13} src={paymentLogoSrc(paymentLogos, "nagad")} />
+                </PaymentPlate>
+              ) : null}
 
-              <span className="mx-0.5 hidden h-5 w-px bg-line sm:block" aria-hidden />
-
-              <PaymentPlate label="Visa, Mastercard and bank transfer" wide>
-                <CardNetworksLogo logos={paymentLogos} height={11} bankSrc={paymentLogoSrc(paymentLogos, "bank")} />
-              </PaymentPlate>
+              {payments.card || payments.bank ? (
+                <>
+                  <span className="mx-0.5 hidden h-5 w-px bg-line sm:block" aria-hidden />
+                  <PaymentPlate label="Visa, Mastercard and bank transfer" wide>
+                    <CardNetworksLogo
+                      logos={paymentLogos}
+                      height={11}
+                      bankSrc={payments.bank ? paymentLogoSrc(paymentLogos, "bank") : undefined}
+                    />
+                  </PaymentPlate>
+                </>
+              ) : null}
             </div>
           </div>
+          ) : null}
         </div>
       </div>
     </footer>

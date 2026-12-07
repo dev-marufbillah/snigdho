@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: homepageSectionSchema,
   updateSchema: homepageSectionSchema.partial(),
   revalidate: ["/", "/admin/homepage"],
-  tags: [],
+  tags: ["content:sections"],
 });
 
 export const GET = crud.getOne;

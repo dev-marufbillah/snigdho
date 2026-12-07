@@ -223,6 +223,11 @@ export async function getProductsByIds(ids: string[], limit = 8): Promise<Produc
 
 async function getProductBySlug_uncached(slug: string): Promise<ProductDetailData | null> {
   await connectDB();
+  /*
+   * `status: "published"` is what makes the admin's publish switch mean something: a product set
+   * back to draft vanishes from the shop, from search and from its own URL in one move.
+   */
+  // `status: "published"` means an unpublished product's URL stops resolving too, not just its card.
   const product = await Product.findOne({ slug: slug.toLowerCase(), status: "published" })
     .populate("category", "name slug")
     .populate("collections", "name slug")

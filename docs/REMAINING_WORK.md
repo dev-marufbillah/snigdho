@@ -786,3 +786,37 @@ footnote span the whole row, which is what forced the hole in the first place.
   first column, so the grid never starts with a half-empty row either.
 - Mobile (390 px): one straight column, bank details block opens under the selected tile, 0 px
   horizontal overflow.
+
+---
+
+## Everything with an on/off switch now really switches off (2026-11-27)
+
+The owner's report: *"admin a je on/off ar button ase, oikhane off korle jeno user site theo o gula
+hide hoye jay."* Audit found the switches meant different things per screen — some hid an item
+instantly, some only acted on the storefront after a cache window, and two were not wired at all.
+
+**Fixed**
+- **Checkout grid composition** — bank took the empty slot but the grid still stranded cells. Rule
+  is now: the card tile spans the row exactly when it alone would be left in the last row
+  (`tiles above it` is even). Verified across all four combinations at 1200 px by measuring every
+  tile's x/width: 5 tiles → 2·2 + full-width card · 4 tiles → 2·2 · 3 tiles → 2 + full-width card.
+- **Cache tags on every content API.** Hero slides, homepage sections, testimonials, banners had
+  `tags: []`, and `getBanners` / `getCollections` / `getMenuData` were not cached readers at all —
+  so a switch-off could take up to a minute to leave the storefront. Now each admin write drops the
+  tag its reader holds (`content:hero`, `content:sections`, `content:testimonials`,
+  `content:categories`, `content:collections`, `content:menu`, `content:nav`).
+- **Cash on Delivery** — the tile no longer lingers greyed when switched off (same rule as the
+  wallets). The form drops onto the first real method instead of submitting `cod`, the footer row
+  stops advertising it, and the checkout subtitle stops promising it.
+- **Footer payment row is built from the live switches** — a wallet or the card/bank lockup that is
+  off is no longer printed for shoppers.
+- **Card footnote copy** follows what exists: it no longer says "use Cash on Delivery" when COD is off.
+- **Admin → Pages** publish switch and **Admin → Coupons** switch confirmed working (coupon API
+  refuses a switched-off code; an unpublished CMS page stops resolving).
+
+**Verified** (real admin session, real PATCH calls, storefront re-read after each):
+hero slide 3→2 with the hidden heading gone · hidden nav item gone from the header · testimonial
+gone from the homepage · `Jackets` gone from the header menu and /shop but back on restore ·
+`Quiet Neutrals` gone from /collections · homepage banner gone · unpublished product gone from
+/shop and its URL · switched-off coupon refused · WhatsApp button hidden · announcement bar hidden.
+e2e 77 · 0.

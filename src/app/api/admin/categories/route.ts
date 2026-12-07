@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: categorySchema,
   updateSchema: categorySchema.partial(),
   revalidate: ["/", "/shop", "/collections", "/admin/categories"],
-  tags: ["categories"],
+  tags: ["content:categories", "content:menu", "content:sections"],
   slugField: "slug",
 });
 

@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: bannerSchema,
   updateSchema: bannerSchema.partial(),
   revalidate: ["/", "/admin/banners"],
-  tags: [],
+  tags: ["content:hero", "content:sections"],
 });
 
 export const GET = crud.list;

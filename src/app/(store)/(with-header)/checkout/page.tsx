@@ -48,7 +48,10 @@ export default async function CheckoutPage({
         <p className="eyebrow text-brown">Almost there</p>
         <h1 className="mt-2 font-serif text-[clamp(1.9rem,4vw,2.8rem)]">Checkout</h1>
         <p className="mt-2 max-w-lg text-sm text-muted">
-          Delivering across Bangladesh. Cash on Delivery available on every order.
+          Delivering across Bangladesh.{" "}
+          {settings.store.codEnabled
+            ? "Cash on Delivery available on every order."
+            : "Pay by bKash, Nagad or bank transfer — we confirm every order by phone."}
         </p>
       </header>
       <CheckoutForm

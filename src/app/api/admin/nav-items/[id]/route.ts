@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: navItemSchema,
   updateSchema: navItemSchema.partial(),
   revalidate: ["/", "/admin/navigation"],
-  tags: ["nav"],
+  tags: ["content:nav", "nav"],
 });
 
 export const GET = crud.getOne;

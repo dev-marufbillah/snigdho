@@ -10,7 +10,7 @@ const crud = createCrud({
   createSchema: heroSlideSchema,
   updateSchema: heroSlideSchema.partial(),
   revalidate: ["/", "/admin/homepage"],
-  tags: [],
+  tags: ["content:hero"],
 });
 
 export const GET = crud.list;

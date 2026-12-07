@@ -49,7 +49,18 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <Providers>
       <main className="min-h-screen">{children}</main>
-      <Footer data={footerData} paymentLogos={site.payments?.logos} />
+      <Footer
+        data={footerData}
+        paymentLogos={site.payments?.logos}
+        /* Same switches the checkout reads — a method that is off is not advertised. */
+        payments={{
+          cod: site.store.codEnabled,
+          bkash: Boolean(site.payments?.bkash.enabled && site.payments.bkash.number),
+          nagad: Boolean(site.payments?.nagad.enabled && site.payments.nagad.number),
+          card: Boolean(site.store.gatewayEnabled),
+          bank: Boolean(site.payments?.bank.enabled && site.payments.bank.accountNumber),
+        }}
+      />
       <CartDrawer />
       {/* Number lives in Admin → Settings → General, so no redeploy is needed to change it. */}
       <WhatsAppButton

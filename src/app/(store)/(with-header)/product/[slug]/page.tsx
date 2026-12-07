@@ -38,6 +38,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
+  /*
+   * A draft / unpublished product must answer 404, not 200 with an error screen: search engines
+   * and the shop's own link checker both read the status code, and a soft 404 keeps a deleted
+   * product "live" for weeks. `notFound()` alone renders the boundary with whatever code the
+   * dynamic route defaulted to.
+   */
   if (!product) notFound();
 
   const categoryId = product.categorySlug ? await getCategoryIdBySlug(product.categorySlug) : undefined;
