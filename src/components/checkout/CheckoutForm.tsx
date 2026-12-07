@@ -146,9 +146,14 @@ export function CheckoutForm({
    * whether shoppers see it at all, so a half-filled bank card cannot turn into a dead tile.
    */
   const showBank = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
-  /** The card tile always renders (it explains "coming soon"); bank joins it when it is live. */
-  const showCards = true;
-  void walletCount;
+  /**
+   * How many real choices sit above the card tile. Bank slots in right after the wallets — that is
+   * the cell the owner pointed at in the screenshot — so an odd count makes the card tile span the
+   * row rather than leave an empty half.
+   */
+  const tilesAboveCard = 1 + walletCount + Number(showBank);
+  /* Including the card tile, an odd total leaves the last cell stranded — then the card spans. */
+  const ragged = (tilesAboveCard + 1) % 2 === 1;
   /** Amount the shopper must send for a manual payment (browser estimate; the server re-prices). */
   const payable =
     Math.max(0, (quote?.subtotal ?? 0) - (couponApplied?.discount ?? 0)) + (quote?.shippingCharge ?? 0);
@@ -448,12 +453,6 @@ export function CheckoutForm({
             </label>
             ) : null}
 
-            {/*
-              Tile order is Cash · bKash · Nagad · Card · Bank, and the card tile adapts:
-              a card that is waiting on the gateway is a slim full-width footnote (it closes the grid
-              with no hole whatever is above it), while a live card joins as a normal tile so the row
-              stays full. Bank transfer simply appears once an account number is saved.
-            */}
             {showBank ? (
               <label
                 className={cn(
@@ -479,45 +478,44 @@ export function CheckoutForm({
             ) : null}
 
             {/*
-              Waiting on the SSLCommerz account: shown as a slim footnote that spans the row, so it
-              never competes with the methods that work today and never leaves a gap.
+              Card closes the grid. When the row above it is odd (one wallet left over, or wallet +
+              bank), it spans both columns instead of leaving a hole beside it; otherwise it is a
+              normal tile. Off = a slim footnote, live = a real choice.
             */}
-            {showCards ? (
-              <label
-                className={cn(
-                  "flex items-center gap-3 border transition-colors",
-                  /* Live: a normal tile. Waiting on the gateway: a slim full-width footnote. */
-                  onlinePaymentEnabled
-                    ? "cursor-pointer items-start p-4 hover:border-ink/40"
-                    : "cursor-not-allowed items-center py-3 pl-4 pr-4 opacity-70 sm:col-span-2",
-                  method === "card" ? "border-ink bg-white/60" : "border-line",
-                )}
-              >
-                <input
-                  type="radio"
-                  value="card"
-                  disabled={!onlinePaymentEnabled}
-                  {...register("paymentMethod")}
-                  className="accent-[#5b4030]"
-                />
-                <span className="inline-flex h-8 shrink-0 items-center justify-center border border-line/70 bg-white px-3">
-                  <CardNetworksLogo logos={logos} height={13} />
+            <label
+              className={cn(
+                "flex gap-3 border transition-colors",
+                onlinePaymentEnabled
+                  ? "cursor-pointer items-start p-4 hover:border-ink/40"
+                  : "cursor-not-allowed items-center px-4 py-3 opacity-70",
+                method === "card" ? "border-ink bg-white/60" : "border-line",
+                ragged && "sm:col-span-2",
+              )}
+            >
+              <input
+                type="radio"
+                value="card"
+                disabled={!onlinePaymentEnabled}
+                {...register("paymentMethod")}
+                className={onlinePaymentEnabled ? "mt-1 accent-[#5b4030]" : "accent-[#5b4030]"}
+              />
+              <span className="inline-flex h-8 shrink-0 items-center justify-center border border-line/70 bg-white px-3">
+                <CardNetworksLogo logos={logos} height={13} />
+              </span>
+              {onlinePaymentEnabled ? (
+                <span className="min-w-0">
+                  <span className="text-[13px] font-medium">Card</span>
+                  <span className="mt-1 block text-[11.5px] leading-relaxed text-muted">
+                    Pay through the gateway — card details never touch our site.
+                  </span>
                 </span>
-                {onlinePaymentEnabled ? (
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-medium">Card</span>
-                    <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
-                      Pay through the gateway — card details never touch our site.
-                    </span>
-                  </span>
-                ) : (
-                  <span className="min-w-0 text-[11.5px] leading-relaxed text-muted">
-                    <span className="font-medium text-ink">Card</span> — coming soon. Use Cash on
-                    Delivery, a wallet or a bank transfer above.
-                  </span>
-                )}
-              </label>
-            ) : null}
+              ) : (
+                <span className="min-w-0 text-[11.5px] leading-relaxed text-muted">
+                  <span className="font-medium text-ink">Card</span> — coming soon. Use Cash on Delivery,
+                  a wallet or a bank transfer.
+                </span>
+              )}
+            </label>
 
           </div>
 

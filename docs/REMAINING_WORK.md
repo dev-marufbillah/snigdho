@@ -765,3 +765,24 @@ order page lists the courier + tracking link, the printable invoice carries
 **Verified** — Playwright against a production build: added “Steadfast” from the quick-add,
 pressed its button on a pending order, order flipped to SHIPPED with tracking `03525858` and
 the timeline line; the ledger row and the stat tiles updated, and the queue emptied. e2e 77 · 0.
+
+---
+
+## Checkout grid: bank takes the empty slot beside the wallets (2026-11-27)
+
+The owner circled the empty half-row under bKash/Nagad and asked for **bank transfer** to sit
+there instead of being pushed to the end of the grid. The old layout also let the card
+footnote span the whole row, which is what forced the hole in the first place.
+
+**Now**
+- Order is **Cash · bKash · Nagad · Bank · Card** — bank always slots in immediately after the
+  wallets, so with both wallets live the grid reads 2 × 2 with no gap.
+- The card tile closes the grid and **spans the row only when the total tile count is odd**
+  (`1 + wallets + bank + card`), so every combination stays composed:
+  both wallets + bank → 5 tiles, card spans; both wallets, no bank → 4 tiles; one wallet +
+  bank → 4; one wallet only → 3, card spans. Verified at 1200 px by measuring every tile's
+  x/width: no cell is ever left stranded.
+- When a wallet is switched off in Admin → Payments, the surviving wallet moves up into the
+  first column, so the grid never starts with a half-empty row either.
+- Mobile (390 px): one straight column, bank details block opens under the selected tile, 0 px
+  horizontal overflow.
