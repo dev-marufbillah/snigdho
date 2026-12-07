@@ -62,9 +62,53 @@ const TABS = [
   ["store", "Store"],
 ] as const;
 
+/**
+ * Fill in anything a saved document is missing.
+ *
+ * The API `$set`s only what the form posts, so a document written by an older dashboard can be
+ * missing whole keys — `whatsapp` once arrived as `{ enabled: true }`, and every `.number.replace()`
+ * on this screen threw "Cannot read properties of undefined (reading 'replace')". The page's error
+ * boundary caught it, so the owner just saw "This screen could not load" instead of Settings.
+ */
+function completeSettings(initial: SettingsValues): SettingsValues {
+  const group = <T extends object>(fallback: T, value: T | undefined): T => ({
+    ...fallback,
+    ...(value ?? {}),
+  });
+  const payments = initial.payments ?? ({} as SettingsValues["payments"]);
+  return {
+    ...initial,
+    colors: group({ primary: "#1c1917", secondary: "#f4efe7", accent: "#5b4030" }, initial.colors),
+    seo: group({ metaTitle: "", metaDescription: "", ogImage: "", keywords: "", robots: "index,follow" }, initial.seo),
+    socials: group({ facebook: "", instagram: "", youtube: "", tiktok: "" }, initial.socials),
+    whatsapp: group({ number: "", enabled: true, message: "" }, initial.whatsapp),
+    payments: {
+      bkash: group({ enabled: true, number: "", accountType: "Personal", instructions: "" }, payments.bkash),
+      nagad: group({ enabled: true, number: "", accountType: "Personal", instructions: "" }, payments.nagad),
+      bank: group(
+        { enabled: false, bankName: "", accountName: "", accountNumber: "", branch: "", routingNumber: "", instructions: "" },
+        payments.bank,
+      ),
+      logos: group({ bkash: "", nagad: "", visa: "", mastercard: "", bank: "" }, payments.logos),
+    },
+    store: group(
+      {
+        codEnabled: true,
+        gatewayEnabled: false,
+        lowStockThreshold: 5,
+        allowGuestCheckout: true,
+        orderPrefix: "SNG",
+        announcement: "",
+        announcementEnabled: true,
+      },
+      initial.store,
+    ),
+  };
+}
+
 export function SettingsManager({ initial }: { initial: SettingsValues }) {
   const router = useRouter();
-  const [form, setForm] = useState<SettingsValues>(initial);
+  const [form, setForm] = useState<SettingsValues>(() => completeSettings(initial));
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("general");
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -241,7 +285,7 @@ export function SettingsManager({ initial }: { initial: SettingsValues }) {
                 Web on a desktop. Tap it here to test:{" "}
                 <a
                   className="underline"
-                  href={`https://wa.me/${form.whatsapp.number.replace(/\D/g, "") || form.phone.replace(/\D/g, "")}`}
+                  href={`https://wa.me/${(form.whatsapp.number ?? "").replace(/\D/g, "") || (form.phone ?? "").replace(/\D/g, "") || "8801302393194"}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

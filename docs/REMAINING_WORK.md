@@ -580,6 +580,26 @@ It is a shortcut, not a grant: `/admin` is still guarded by middleware + `admin/
 Sign out clears both cookies. Also fixed: admins were previously unable to use `/login` at all
 ("Admin accounts must sign in through the admin portal"), so there was no storefront session.
 
+### Settings screen crash: partial settings documents (2026-11-27)
+
+Symptom: `/admin/settings` showed "This screen could not load — Cannot read properties of undefined
+(reading 'replace')". Cause: the saved document's `whatsapp` group was just `{ enabled: true }` — no
+`number`, no `message`. `getSiteSettings()` spread groups shallowly, so the UI got a half-object and
+`form.whatsapp.number.replace(...)` (the wa.me test link) threw.
+
+Three fixes, so it cannot come back:
+1. `services/settings.ts` merges **every** nested group over its fallback (colors, seo, socials,
+   whatsapp, store, payments + bkash/nagad/bank/logos).
+2. `SettingsManager` runs `completeSettings()` on the incoming value, so the form is total even if
+   the API is wrong. The wa.me href is also null-safe.
+3. `PUT /api/admin/settings` now writes one **dotted path per leaf** instead of `$set`-ing whole
+   groups — a save can no longer delete siblings it did not mention (previously saving the WhatsApp
+   tab could wipe `payments.bank`, `logos`, etc.). Verified: save keeps bkash number, logos and store
+   announcement intact.
+
+Data repaired: `whatsapp` = `{ number: "01302393194", enabled: true, message: "Assalamu alaikum, ami
+ekta product somporke jante chai." }`.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

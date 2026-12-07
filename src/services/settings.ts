@@ -58,17 +58,33 @@ export async function getSiteSettings(): Promise<SiteSettingsData> {
     void _ignoredId;
     void _ignoredKey;
     /*
-     * Documents saved before `payments.logos` existed have no such key, and a shallow spread of
-     * `rest` would leave `settings.payments.logos` undefined — every logo call site would then
-     * have to guard for it. Merge the one nested group so it is always an object.
+     * Older documents can be *partial* — the settings API `$set`s whatever the form sent, so a save
+     * made by an older version of the dashboard can leave `whatsapp` as `{ enabled: true }` with no
+     * `number` or `message` key at all. A shallow spread then hands that half-object to the UI, and
+     * the first `settings.whatsapp.number.replace(...)` throws "Cannot read properties of undefined"
+     * — which is exactly how the Store Settings screen died. Merge every nested group over its
+     * fallback so each settings object is always complete.
      */
+    const group = <T extends object>(fallback: T, value: T | undefined): T => ({
+      ...fallback,
+      ...(value ?? {}),
+    });
+    const payments = rest.payments ?? ({} as NonNullable<typeof rest.payments>);
     return {
       ...FALLBACK_SITE,
       ...rest,
+      colors: group(FALLBACK_SITE.colors, rest.colors),
+      seo: group(FALLBACK_SITE.seo, rest.seo),
+      socials: group(FALLBACK_SITE.socials, rest.socials),
+      whatsapp: group(FALLBACK_SITE.whatsapp, rest.whatsapp),
+      store: group(FALLBACK_SITE.store, rest.store),
       payments: {
         ...FALLBACK_SITE.payments,
-        ...(rest.payments ?? {}),
-        logos: { ...FALLBACK_SITE.payments.logos, ...(rest.payments?.logos ?? {}) },
+        ...payments,
+        bkash: group(FALLBACK_SITE.payments.bkash, payments.bkash),
+        nagad: group(FALLBACK_SITE.payments.nagad, payments.nagad),
+        bank: group(FALLBACK_SITE.payments.bank, payments.bank),
+        logos: group(FALLBACK_SITE.payments.logos, payments.logos),
       },
     } as SiteSettingsData;
   } catch {

@@ -23,11 +23,41 @@ export const PUT = guard(async (request: Request) => {
 
   const payload = await parseBody(request, siteSettingsSchema);
   await connectDB();
-  await SiteSettings.findOneAndUpdate(
-    { key: "site" },
-    { $set: { ...payload, key: "site" } },
-    { upsert: true },
-  );
+
+  /*
+   * Merge on the way in. `$set` with a whole nested group replaces it, so a client that sends
+   * `payments: { bkash }` silently deletes `nagad`/`bank`/`logos`, and one that sends
+   * `whatsapp: { enabled }` deletes `number` and `message` — which is what broke the Store Settings
+   * screen. Writing one dotted path per leaf keeps every sibling that the request did not mention.
+   */
+  const $set: Record<string, unknown> = { key: "site" };
+  for (const [key, value] of Object.entries(payload)) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [inner, innerValue] of Object.entries(value as Record<string, unknown>)) {
+        if (innerValue && typeof innerValue === "object" && !Array.isArray(innerValue)) {
+          for (const [leaf, leafValue] of Object.entries(innerValue as Record<string, unknown>)) {
+            $set[`${key}.${inner}.${leaf}`] = leafValue;
+          }
+        } else {
+          $set[`${key}.${inner}`] = innerValue;
+        }
+      }
+    } else {
+      $set[key] = value;
+    }
+  }
+
+  /*
+   * `$set` on a dotted path cannot create a missing parent from nothing on an upsert, and it does
+   * not apply schema defaults to untouched siblings — so fall back to a plain merge for a brand-new
+   * document.
+   */
+  const existing = await SiteSettings.findOne({ key: "site" }).lean();
+  if (!existing) {
+    await SiteSettings.create({ ...payload, key: "site" });
+  } else {
+    await SiteSettings.updateOne({ key: "site" }, { $set });
+  }
 
   await logActivity({ actor: admin, action: "settings.update", entity: "SiteSettings" });
   /*
