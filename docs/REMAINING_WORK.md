@@ -600,6 +600,18 @@ Three fixes, so it cannot come back:
 Data repaired: `whatsapp` = `{ number: "01302393194", enabled: true, message: "Assalamu alaikum, ami
 ekta product somporke jante chai." }`.
 
+### Footer payment row recomposed (2026-11-27)
+
+The row grew one badge at a time and ended up ragged: plates sized to each logo (73px / 52px / 46px /
+130px), a "CASH ON DELIVERY" caption that wrapped onto two lines, and the last plate sitting under
+the floating WhatsApp button on phones.
+
+Now: `PaymentPlate` gives every mark the same 32px height and a minimum width, the caption is a
+single "WE ACCEPT" label (hidden below `lg`), Cash / bKash / Nagad sit together, a hairline separates
+the card lockup (Visa · Mastercard · bank), and the row is centred on its own line on phones with
+`pb-20` so the corner button can never cover it. Desktop keeps one line, right-aligned with
+`md:pr-24`. Verified at 1440 / 768 / 390 / 360 px — no overlap with the WhatsApp button, no wrapping.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

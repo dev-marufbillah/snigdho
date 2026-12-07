@@ -23,6 +23,33 @@ const socialIcon: Record<string, typeof Facebook | typeof TikTokIcon> = {
   tiktok: TikTokIcon,
 };
 
+/**
+ * One payment mark in a uniform white plate. Fixed height and minimum width keep the row optically
+ * even — the old row sized each plate to its own logo, so bKash, Nagad and the card lockup all
+ * ended up different widths and the line looked untidy.
+ */
+function PaymentPlate({
+  label,
+  children,
+  wide = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <span
+      className={[
+        "inline-flex h-7 items-center justify-center border border-line/80 bg-white px-1.5 sm:h-8 sm:px-2.5",
+        wide ? "min-w-[72px] sm:min-w-[86px]" : "min-w-[40px] sm:min-w-[46px]",
+      ].join(" ")}
+    >
+      <span className="sr-only">{label}</span>
+      {children}
+    </span>
+  );
+}
+
 export function Footer({ data, paymentLogos }: { data: FooterData | null; paymentLogos?: PaymentLogos }) {
   const columns = data?.columns?.length
     ? data.columns
@@ -112,40 +139,48 @@ export function Footer({ data, paymentLogos }: { data: FooterData | null; paymen
       </div>
 
       <div className="border-t border-line">
-        <div className="container-x flex flex-col items-center justify-between gap-4 py-5 text-[11.5px] text-muted md:flex-row">
-          <p>{data?.copyright || `© ${new Date().getFullYear()} SNIGDHO FASHION. All rights reserved.`}</p>
+        {/*
+          Phones stack this: copyright, then the payment row centred on its own line with breathing
+          room underneath, so the fixed WhatsApp button in the corner never sits on top of a logo.
+          Desktop keeps one line with the row pinned right, clear of that button via md:pr-16.
+        */}
+        <div className="container-x flex flex-col items-center gap-4 pb-20 pt-5 text-[11.5px] text-muted md:flex-row md:justify-between md:gap-8 md:pb-5 md:pt-6">
+          <p className="order-2 shrink-0 md:order-1">{data?.copyright || `© ${new Date().getFullYear()} SNIGDHO FASHION. All rights reserved.`}</p>
+
           {/*
-            The payment row used to be a line of text ("Cash on Delivery · bKash · Visa / Mastercard
-            (coming soon)"). Real marks read faster and make the accepted methods obvious at a
-            glance — Cash on Delivery first, then the mobile wallets, then the cards.
+            One tidy payment row: three equal plates, each a fixed size, so the marks line up on a
+            common baseline instead of floating at different heights. Visually hidden captions keep
+            it readable for screen readers while the logos (which already carry brand names) do the
+            talking. Kept clear of the floating WhatsApp button on the right.
           */}
-          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 pr-[74px] md:justify-end md:pr-16">
-            <span className="mr-1 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]">
-              <Banknote size={12} strokeWidth={1.6} /> Cash on Delivery
+          <div className="order-1 flex w-full flex-wrap items-center justify-center gap-2.5 md:order-2 md:w-auto md:justify-end md:gap-3 md:pr-24">
+            <span className="hidden items-center gap-1.5 text-[9.5px] uppercase tracking-[0.18em] text-muted lg:inline-flex">
+              <Banknote size={11} strokeWidth={1.6} aria-hidden />
+              We accept
             </span>
-            {[
-              { key: "bkash", node: <BkashLogo height={16} src={paymentLogoSrc(paymentLogos, "bkash")} />, label: "bKash" },
-              { key: "nagad", node: <NagadLogo height={16} src={paymentLogoSrc(paymentLogos, "nagad")} />, label: "Nagad" },
-              {
-                key: "bank-cards",
-                node: (
-                  <CardNetworksLogo
-                    logos={paymentLogos}
-                    height={12}
-                    bankSrc={paymentLogoSrc(paymentLogos, "bank")}
-                  />
-                ),
-                label: "Visa · Mastercard · Bank transfer",
-              },
-            ].map((item) => (
-              <span
-                key={item.key}
-                title={item.label}
-                className="inline-flex h-7 items-center justify-center border border-line/70 bg-white px-2"
-              >
-                {item.node}
-              </span>
-            ))}
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <PaymentPlate label="Cash on Delivery">
+                <span className="inline-flex items-center gap-1.5 text-[9.5px] font-medium uppercase tracking-[0.12em] text-ink-soft">
+                  <Banknote size={12} strokeWidth={1.7} className="text-brown" aria-hidden />
+                  Cash
+                </span>
+              </PaymentPlate>
+
+              <PaymentPlate label="bKash">
+                <BkashLogo height={13} src={paymentLogoSrc(paymentLogos, "bkash")} />
+              </PaymentPlate>
+
+              <PaymentPlate label="Nagad">
+                <NagadLogo height={13} src={paymentLogoSrc(paymentLogos, "nagad")} />
+              </PaymentPlate>
+
+              <span className="mx-0.5 hidden h-5 w-px bg-line sm:block" aria-hidden />
+
+              <PaymentPlate label="Visa, Mastercard and bank transfer" wide>
+                <CardNetworksLogo logos={paymentLogos} height={11} bankSrc={paymentLogoSrc(paymentLogos, "bank")} />
+              </PaymentPlate>
+            </div>
           </div>
         </div>
       </div>
