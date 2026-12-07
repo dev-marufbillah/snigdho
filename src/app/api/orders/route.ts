@@ -27,6 +27,7 @@ export const POST = guard(async (request: Request) => {
       })),
       couponCode: payload.couponCode || undefined,
       paymentMethod: payload.paymentMethod ?? "cod",
+      paymentRef: payload.paymentRef || undefined,
       userId: session?.sub ?? null,
     });
 
@@ -59,6 +60,7 @@ export const POST = guard(async (request: Request) => {
         total: order.total,
         status: order.status,
         paymentMethod: order.paymentMethod,
+        paymentRef: order.paymentRef ?? "",
       },
       { status: 201 },
     );

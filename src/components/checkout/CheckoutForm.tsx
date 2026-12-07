@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2, Tag, Truck } from "lucide-react";
+import { Banknote, Loader2, Tag, Truck } from "lucide-react";
 import { useCart } from "@/store/cart";
 import { formatBDT, cn } from "@/lib/utils";
 import { Field, inputClass, Button } from "@/components/ui";
 import { checkoutSchema } from "@/lib/validations";
 import { BD_DISTRICTS } from "@/lib/constants/bd";
+import { BankLogo, BkashLogo, MastercardLogo, NagadLogo, VisaLogo } from "@/components/shared/PaymentLogos";
 import type { z } from "zod";
 
 type FormValues = z.infer<typeof checkoutSchema>;
@@ -44,6 +45,7 @@ export function CheckoutForm({
   onlinePaymentEnabled = false,
   onlinePaymentTestMode = false,
   paymentNotice,
+  manualPayments,
 }: {
   defaultValues?: Partial<FormValues["customer"]> & Partial<{ address: string; district: string; city: string }>;
   codEnabled: boolean;
@@ -53,6 +55,23 @@ export function CheckoutForm({
   onlinePaymentTestMode?: boolean;
   /** Message shown after returning from a cancelled/failed payment. */
   paymentNotice?: string;
+  /**
+   * Manual payment details from Admin → Settings → Payments. When a wallet is configured the
+   * shopper sends the money himself and types the transaction id — no gateway account needed.
+   */
+  manualPayments?: {
+    bkash: { enabled: boolean; number: string; accountType: string; instructions: string };
+    nagad: { enabled: boolean; number: string; accountType: string; instructions: string };
+    bank: {
+      enabled: boolean;
+      bankName: string;
+      accountName: string;
+      accountNumber: string;
+      branch: string;
+      routingNumber: string;
+      instructions: string;
+    };
+  };
 }) {
   const router = useRouter();
   const { items, clear } = useCart();
@@ -90,6 +109,16 @@ export function CheckoutForm({
   });
 
   const district = watch("shippingAddress.district");
+  const method = watch("paymentMethod");
+  const wallet =
+    manualPayments && (method === "bkash" || method === "nagad") ? manualPayments[method] : null;
+  const bank = manualPayments?.bank;
+  const bkashReady = Boolean(manualPayments?.bkash.enabled && manualPayments.bkash.number);
+  const nagadReady = Boolean(manualPayments?.nagad.enabled && manualPayments.nagad.number);
+  const bankReady = Boolean(manualPayments?.bank.enabled && manualPayments.bank.accountNumber);
+  /** Amount the shopper must send for a manual payment (browser estimate; the server re-prices). */
+  const payable =
+    Math.max(0, (quote?.subtotal ?? 0) - (couponApplied?.discount ?? 0)) + (quote?.shippingCharge ?? 0);
 
   /**
    * The schema validates `items` (the cart lives in a store, not in the form), so the
@@ -302,54 +331,223 @@ export function CheckoutForm({
         {/* Payment */}
         <section>
           <h2 className="mb-4 font-serif text-xl">Payment method</h2>
-          <div className="space-y-2.5">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {/* Cash on Delivery — always first. */}
             <label
               className={cn(
                 "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
-                watch("paymentMethod") === "cod" ? "border-ink bg-white/60" : "border-line",
+                watch("paymentMethod") === "cod" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
                 !codEnabled && "pointer-events-none opacity-50",
               )}
             >
-              <input type="radio" value="cod" {...register("paymentMethod")} className="mt-0.5 accent-[#5b4030]" />
-              <span>
-                <span className="block text-[13px] font-medium">Cash on Delivery</span>
-                <span className="block text-[11.5px] text-muted">Pay in cash when your order arrives.</span>
+              <input type="radio" value="cod" {...register("paymentMethod")} className="mt-1 accent-[#5b4030]" />
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <Banknote size={15} strokeWidth={1.7} className="text-brown" />
+                  <span className="text-[13px] font-medium">Cash on Delivery</span>
+                </span>
+                <span className="mt-1 block text-[11.5px] leading-relaxed text-muted">
+                  Pay the rider in cash when the parcel reaches you.
+                </span>
               </span>
             </label>
+
+            {/* bKash */}
             <label
               className={cn(
-                "flex items-start gap-3 border p-4 transition-colors",
-                watch("paymentMethod") === "bkash" ? "border-ink bg-white/60" : "border-line",
-                !onlinePaymentEnabled && "pointer-events-none opacity-50",
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                method === "bkash" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
+                !bkashReady && "cursor-not-allowed opacity-60",
               )}
             >
               <input
                 type="radio"
                 value="bkash"
+                disabled={!bkashReady}
+                {...register("paymentMethod")}
+                className="mt-1 accent-[#5b4030]"
+              />
+              <span className="min-w-0">
+                <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-2">
+                  <BkashLogo height={14} />
+                </span>
+                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                  {bkashReady
+                    ? "Send the money, then enter the TrxID below."
+                    : "Not available yet — use Cash on Delivery."}
+                </span>
+              </span>
+            </label>
+
+            {/* Nagad */}
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                method === "nagad" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
+                !nagadReady && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <input
+                type="radio"
+                value="nagad"
+                disabled={!nagadReady}
+                {...register("paymentMethod")}
+                className="mt-1 accent-[#5b4030]"
+              />
+              <span className="min-w-0">
+                <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-2">
+                  <NagadLogo height={14} />
+                </span>
+                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                  {nagadReady
+                    ? "Send the money, then enter the TrxID below."
+                    : "Not available yet — use Cash on Delivery."}
+                </span>
+              </span>
+            </label>
+
+            {/* Bank transfer */}
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                method === "bank" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
+                !bankReady && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <input
+                type="radio"
+                value="bank"
+                disabled={!bankReady}
+                {...register("paymentMethod")}
+                className="mt-1 accent-[#5b4030]"
+              />
+              <span className="min-w-0">
+                <span className="flex h-6 items-center gap-1">
+                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
+                    <BankLogo height={13} />
+                  </span>
+                </span>
+                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                  {bankReady ? "Transfer to our bank account, then enter the reference." : "Not available yet."}
+                </span>
+              </span>
+            </label>
+
+            {/* Card — the only method that needs the SSLCommerz merchant account. */}
+            <label
+              className={cn(
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors",
+                method === "card" ? "border-ink bg-white/60" : "border-line hover:border-ink/40",
+                !onlinePaymentEnabled && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <input
+                type="radio"
+                value="card"
                 disabled={!onlinePaymentEnabled}
                 {...register("paymentMethod")}
-                className="mt-0.5 accent-[#5b4030]"
+                className="mt-1 accent-[#5b4030]"
               />
-              <span>
-                <span className="block text-[13px] font-medium">bKash · Card · Nagad</span>
-                <span className="block text-[11.5px] text-muted">
-                  {onlinePaymentEnabled
-                    ? "Pay securely on the gateway page. Your order is confirmed automatically once payment succeeds."
-                    : "Online payment is not configured for this store yet."}
-                </span>
-                {onlinePaymentEnabled && onlinePaymentTestMode ? (
-                  <span className="mt-1.5 inline-block border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-800">
-                    Test mode — no real money moves
+              <span className="min-w-0">
+                <span className="flex h-6 flex-wrap items-center gap-1">
+                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
+                    <VisaLogo height={13} />
                   </span>
-                ) : null}
+                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
+                    <MastercardLogo height={13} />
+                  </span>
+                  <span className="flex h-6 items-center justify-center border border-line/70 bg-white px-1.5">
+                    <BankLogo height={13} />
+                  </span>
+                </span>
+                <span className="mt-2 block text-[11.5px] leading-relaxed text-muted">
+                  {onlinePaymentEnabled
+                    ? "Pay by card through the gateway. Card details never touch our site."
+                    : "Card payment is not enabled yet — use one of the methods above."}
+                </span>
               </span>
             </label>
           </div>
+
+          {onlinePaymentEnabled && onlinePaymentTestMode ? (
+            <p className="mt-3 inline-block border border-amber-300 bg-amber-50 px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.1em] text-amber-800">
+              Test mode — no real money moves
+            </p>
+          ) : null}
           {paymentNotice ? (
             <p className="mt-3 border-l-2 border-brown bg-white/60 px-3 py-2 text-[11.5px] text-ink-soft">
               {paymentNotice}
             </p>
           ) : null}
+          {/* Manual payment: where to send the money, and the field for the transaction id. */}
+          {wallet && method !== "cod" ? (
+            <div className="mt-3 border border-line bg-[#faf8f4] p-4">
+              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted">
+                Send {formatBDT(payable)} to
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <p className="font-serif text-2xl tracking-wide">{wallet.number}</p>
+                <p className="text-[11.5px] text-muted">
+                  {method === "bkash" ? "bKash" : "Nagad"} · {wallet.accountType || "Personal"} account
+                </p>
+              </div>
+              <ol className="mt-3 space-y-1 text-[11.5px] leading-relaxed text-ink-soft">
+                <li>1. Open {method === "bkash" ? "bKash" : "Nagad"} and choose <strong>Send Money</strong>.</li>
+                <li>2. Send <strong>{formatBDT(payable)}</strong> to the number above.</li>
+                <li>3. Copy the <strong>TrxID</strong> from the confirmation SMS and paste it below.</li>
+              </ol>
+              {wallet.instructions ? (
+                <p className="mt-2 border-l-2 border-brown/40 pl-2 text-[11.5px] text-muted">{wallet.instructions}</p>
+              ) : null}
+              <Field
+                label="Transaction ID (TrxID) *"
+                htmlFor="paymentRef"
+                error={errors.paymentRef?.message}
+                className="mt-3"
+              >
+                <input
+                  id="paymentRef"
+                  className={inputClass}
+                  placeholder="e.g. 8N7A2K4LQ1"
+                  {...register("paymentRef")}
+                />
+              </Field>
+            </div>
+          ) : null}
+
+          {method === "bank" && bank ? (
+            <div className="mt-3 border border-line bg-[#faf8f4] p-4">
+              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted">
+                Transfer {formatBDT(payable)} to
+              </p>
+              <dl className="mt-2 grid gap-1 text-[12px] sm:grid-cols-2">
+                {[
+                  ["Bank", bank.bankName],
+                  ["Account name", bank.accountName],
+                  ["Account number", bank.accountNumber],
+                  ["Branch", bank.branch],
+                  ["Routing number", bank.routingNumber],
+                ]
+                  .filter(([, value]) => Boolean(value))
+                  .map(([label, value]) => (
+                    <div key={label} className="flex gap-2">
+                      <dt className="text-muted">{label}:</dt>
+                      <dd className="font-medium text-ink">{value}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-ink-soft">
+                Use your order number as the transfer reference, then paste the bank reference below.
+              </p>
+              {bank.instructions ? (
+                <p className="mt-1 text-[11.5px] text-muted">{bank.instructions}</p>
+              ) : null}
+              <Field label="Transfer reference *" htmlFor="paymentRef" error={errors.paymentRef?.message} className="mt-3">
+                <input id="paymentRef" className={inputClass} placeholder="e.g. FT2601ABCD12" {...register("paymentRef")} />
+              </Field>
+            </div>
+          ) : null}
+
           <input type="hidden" {...register("items")} />
           {errors.items ? (
             <p role="alert" className="mt-2 text-[11px] text-red-700">
@@ -458,7 +656,15 @@ export function CheckoutForm({
               <Loader2 size={15} className="animate-spin" /> Placing order…
             </>
           ) : (
-            "Place Order — Cash on Delivery"
+            method === "cod"
+              ? "Place Order — Cash on Delivery"
+              : method === "bkash"
+                ? "I have paid — Place Order"
+                : method === "nagad"
+                  ? "I have paid — Place Order"
+                  : method === "bank"
+                    ? "I have transferred — Place Order"
+                    : "Pay by card — Place Order"
           )}
         </Button>
         <p className="mt-3 text-center text-[10.5px] leading-relaxed text-muted">

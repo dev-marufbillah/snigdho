@@ -15,7 +15,8 @@ const STATUS_LABEL: Record<string, string> = {
 const PAYMENT_LABEL: Record<string, string> = {
   cod: "Cash on Delivery",
   bkash: "bKash",
-  card: "Card / Online",
+  nagad: "Nagad",
+  card: "Card / Bank",
 };
 
 const PAYMENT_STATE: Record<string, string> = {

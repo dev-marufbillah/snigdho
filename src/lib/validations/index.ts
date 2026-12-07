@@ -325,6 +325,31 @@ export const siteSettingsSchema = z.object({
       message: z.string().trim().max(400).optional().or(z.literal("")),
     })
     .default({ enabled: true }),
+  payments: z
+    .object({
+      bkash: z.object({
+        enabled: z.boolean().default(true),
+        number: z.string().trim().max(32).optional().or(z.literal("")),
+        accountType: z.string().trim().max(40).optional().or(z.literal("")),
+        instructions: z.string().trim().max(500).optional().or(z.literal("")),
+      }),
+      nagad: z.object({
+        enabled: z.boolean().default(true),
+        number: z.string().trim().max(32).optional().or(z.literal("")),
+        accountType: z.string().trim().max(40).optional().or(z.literal("")),
+        instructions: z.string().trim().max(500).optional().or(z.literal("")),
+      }),
+      bank: z.object({
+        enabled: z.boolean().default(false),
+        bankName: z.string().trim().max(120).optional().or(z.literal("")),
+        accountName: z.string().trim().max(120).optional().or(z.literal("")),
+        accountNumber: z.string().trim().max(60).optional().or(z.literal("")),
+        branch: z.string().trim().max(120).optional().or(z.literal("")),
+        routingNumber: z.string().trim().max(40).optional().or(z.literal("")),
+        instructions: z.string().trim().max(500).optional().or(z.literal("")),
+      }),
+    })
+    .optional(),
   store: z.object({
     codEnabled: z.boolean(),
     gatewayEnabled: z.boolean().default(false),
@@ -364,8 +389,16 @@ export const checkoutSchema = z.object({
     )
     .min(1, "Your cart is empty"),
   couponCode: z.string().trim().max(30).optional().or(z.literal("")),
-  paymentMethod: z.enum(["cod", "bkash", "card"]).default("cod"),
-});
+  paymentMethod: z.enum(["cod", "bkash", "nagad", "bank", "card"]).default("cod"),
+  /** Manual payments carry the transaction id the shopper was sent to copy. */
+  paymentRef: z.string().trim().max(120).optional().or(z.literal("")),
+}).refine(
+  (value) =>
+    value.paymentMethod === "cod" ||
+    value.paymentMethod === "card" ||
+    Boolean(value.paymentRef && value.paymentRef.trim().length >= 4),
+  { path: ["paymentRef"], message: "Enter the transaction ID from your payment." },
+);
 
 export const orderStatusSchema = z.object({
   status: z.enum(["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]),

@@ -55,6 +55,7 @@ export default async function CheckoutPage({
         codEnabled={settings.store.codEnabled}
         onlinePaymentEnabled={isPaymentConfigured() && settings.store.gatewayEnabled}
         onlinePaymentTestMode={paymentMode() === "test"}
+        manualPayments={settings.payments}
         paymentNotice={paymentNotice}
         defaultValues={{
           name: user?.name,

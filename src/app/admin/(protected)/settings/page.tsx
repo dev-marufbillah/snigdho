@@ -36,6 +36,7 @@ export default async function AdminSettingsPage() {
           },
           socials: settings.socials,
           whatsapp: settings.whatsapp,
+          payments: settings.payments,
           store: settings.store,
         }}
       />

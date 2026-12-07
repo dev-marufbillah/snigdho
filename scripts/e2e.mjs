@@ -351,13 +351,37 @@ check("receipt contains the total and the ordered item", receiptHtml.includes("T
   );
   check("checkout preselects Cash on Delivery", payment.length === 1 && payment[0] === "cod", JSON.stringify(payment));
 
-  const gatewayRow = await page.evaluate(() => {
-    const label = [...document.querySelectorAll("label")].find((l) => /bKash|Card|Nagad/i.test(l.textContent ?? ""));
-    if (!label) return "absent";
-    const radio = label.querySelector('input[type="radio"]');
-    return radio?.disabled ? "disabled" : "selectable";
+  /*
+   * bKash / Nagad / bank are manual payments now: they are offered whenever the shop has put a
+   * wallet number in Admin → Settings → Payments, and the shopper must type a transaction id.
+   * Only the card gateway stays gated behind SSLCommerz credentials.
+   */
+  const paymentRow = await page.evaluate(() => {
+    const labelFor = (name) =>
+      [...document.querySelectorAll("label")].find((l) =>
+        new RegExp(name, "i").test(l.textContent ?? ""),
+      );
+    const read = (label) => {
+      if (!label) return "absent";
+      const radio = label.querySelector('input[type="radio"]');
+      return radio?.disabled ? "disabled" : "selectable";
+    };
+    return {
+      card: read(labelFor("Visa|Card")),
+      bkash: read(labelFor("bKash")),
+      requiresTrxId: Boolean(document.querySelector("#paymentRef")) || /TrxID/i.test(document.body.innerText),
+    };
   });
-  check("online payment is not selectable in COD mode", gatewayRow !== "selectable", gatewayRow);
+  check(
+    "card payment stays unavailable without gateway credentials",
+    paymentRow.card !== "selectable",
+    JSON.stringify(paymentRow),
+  );
+  check(
+    "manual bKash / Nagad is offered and asks for a transaction id",
+    paymentRow.bkash === "selectable" || paymentRow.requiresTrxId,
+    JSON.stringify(paymentRow),
+  );
 
   await page.locator('button:has-text("Place Order")').first().click();
   await page.waitForTimeout(6000);

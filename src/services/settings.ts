@@ -22,6 +22,19 @@ export const FALLBACK_SITE = {
   },
   socials: { facebook: "", instagram: "", youtube: "", tiktok: "" },
   whatsapp: { number: "", enabled: true, message: "" },
+  payments: {
+    bkash: { enabled: true, number: "", accountType: "Personal", instructions: "" },
+    nagad: { enabled: true, number: "", accountType: "Personal", instructions: "" },
+    bank: {
+      enabled: false,
+      bankName: "",
+      accountName: "",
+      accountNumber: "",
+      branch: "",
+      routingNumber: "",
+      instructions: "",
+    },
+  },
   store: {
     codEnabled: true,
     gatewayEnabled: false,

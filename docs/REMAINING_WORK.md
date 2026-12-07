@@ -502,6 +502,42 @@ The boxed capsule caret was rejected — it added clutter to every row. The care
 - `docs/LAUNCH_CHECKLIST.md` — the remaining work, grouped P0 (must fix before taking real
   orders), P1 (before announcing), P2 (nice to have), with the exact command/file for each.
 
+## Policies, payment logos and manual payments (2026-11-27)
+
+**Policy pages.** The footer, sitemap and Admin → Pages all linked to the bare slug
+(`/shipping-policy`, `/return-refund-policy`, `/privacy-policy`, `/terms-conditions`) but the routes
+only existed under `/p/…`, so all four 404'd. Four real routes now exist at the bare slugs, and the
+copy was replaced with launch-ready text in `scripts/_pages.ts` (delivery charges and timelines,
+7-day exchange window, COD, refund routes, what data is collected, consumer-rights framing) —
+still editable in Admin → Pages. `/p/<slug>` remains the generic CMS route.
+
+**Payment logos.** `components/shared/PaymentLogos.tsx` holds bKash, Nagad, Visa, Mastercard and a
+neutral bank glyph as inline SVG — crisp at any size, no network request, no invented wordmarks.
+They replaced the footer's plain "Cash on Delivery · bKash · Visa / Mastercard (coming soon)" line
+with a real payment row, and they label the checkout cards.
+
+**Manual payments (no gateway account needed).** `SiteSettings.payments` =
+`{ bkash, nagad, bank }` with `{ enabled, number/account…, accountType, instructions }`, editable in
+**Admin → Settings → Payments**. Checkout now offers four separate cards:
+
+| Method | What happens |
+| --- | --- |
+| Cash on Delivery | unchanged |
+| bKash | shop's number is shown, the shopper sends the money and types the TrxID |
+| Nagad | same for Nagad |
+| Bank transfer | bank name / account / branch / routing shown, shopper types the transfer reference |
+| Card (Visa · Mastercard) | still gated behind SSLCommerz (`gatewayEnabled`) |
+
+Enforcement: zod (`checkoutSchema.refine` → `paymentRef` required for bkash/nagad/bank, min 4 chars)
+and `services/orders.ts` (method must be enabled in settings, reference must exist). The order stores
+`paymentRef`; **Admin → Orders → detail** shows "Transaction ID … — check this against the wallet SMS,
+then mark the order paid". `paymentMethod` enum extended to `bank`, and invoice labels updated.
+
+**Verified:** checkout offers bKash + Nagad + bank + COD, bank disabled until filled in; POST without
+a TrxID → `422 fieldErrors.paymentRef`; with one → `201` and the order shows `paymentMethod: bkash`,
+`paymentRef: 8N7A2K4LQ1`; admin order page renders it. e2e **77 · 0**. Test orders/notifications
+removed and the stock they consumed restored.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

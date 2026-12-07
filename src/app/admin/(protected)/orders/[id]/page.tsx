@@ -92,7 +92,16 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 <div>
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-muted">Payment</dt>
                   <dd className="capitalize">
-                    {order.paymentMethod === "cod" ? "cash on delivery" : "online"} ·{" "}
+                    {order.paymentMethod === "cod"
+                      ? "cash on delivery"
+                      : order.paymentMethod === "bkash"
+                        ? "bKash"
+                        : order.paymentMethod === "nagad"
+                          ? "Nagad"
+                          : order.paymentMethod === "bank"
+                            ? "bank transfer"
+                            : "card / online"}{" "}
+                    ·{" "}
                     <span
                       className={
                         order.paymentStatus === "paid"
@@ -105,6 +114,15 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                       {order.paymentStatus}
                     </span>
                   </dd>
+                  {order.paymentRef ? (
+                    <dd className="mt-1 text-[11.5px]">
+                      <span className="text-muted">Transaction ID: </span>
+                      <span className="font-medium tracking-wide text-ink">{order.paymentRef}</span>
+                      <span className="ml-1 text-[10.5px] text-muted">
+                        — check this against the {order.paymentMethod === "bank" ? "bank statement" : "wallet SMS"}, then mark the order paid.
+                      </span>
+                    </dd>
+                  ) : null}
                   {order.paymentNote ? (
                     <dd className="mt-0.5 text-[11px] leading-relaxed text-muted">{order.paymentNote}</dd>
                   ) : null}

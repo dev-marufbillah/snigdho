@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Facebook, Instagram, Youtube } from "lucide-react";
+import { Banknote, Facebook, Instagram, Youtube } from "lucide-react";
 import { TikTokIcon } from "@/components/shared/SocialIcons";
+import { BankLogo, BkashLogo, MastercardLogo, NagadLogo, VisaLogo } from "@/components/shared/PaymentLogos";
 import { Logo } from "@/components/shared/Logo";
 import { NewsletterForm } from "@/components/homepage/NewsletterForm";
 import type { FooterData } from "@/types";
@@ -105,11 +106,33 @@ export function Footer({ data }: { data: FooterData | null }) {
       </div>
 
       <div className="border-t border-line">
-        <div className="container-x flex flex-col items-center justify-between gap-3 py-5 text-[11.5px] text-muted md:flex-row">
+        <div className="container-x flex flex-col items-center justify-between gap-4 py-5 text-[11.5px] text-muted md:flex-row">
           <p>{data?.copyright || `© ${new Date().getFullYear()} SNIGDHO FASHION. All rights reserved.`}</p>
-          <p className="tracking-wide">
-            {data?.paymentNote || "Cash on Delivery · bKash · Visa / Mastercard (coming soon)"}
-          </p>
+          {/*
+            The payment row used to be a line of text ("Cash on Delivery · bKash · Visa / Mastercard
+            (coming soon)"). Real marks read faster and make the accepted methods obvious at a
+            glance — Cash on Delivery first, then the mobile wallets, then the cards.
+          */}
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 md:justify-end">
+            <span className="mr-1 inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]">
+              <Banknote size={12} strokeWidth={1.6} /> Cash on Delivery
+            </span>
+            {[
+              { key: "bkash", node: <BkashLogo height={14} />, label: "bKash" },
+              { key: "nagad", node: <NagadLogo height={14} />, label: "Nagad" },
+              { key: "bank", node: <BankLogo height={14} />, label: "Bank transfer" },
+              { key: "visa", node: <VisaLogo height={14} />, label: "Visa" },
+              { key: "mastercard", node: <MastercardLogo height={14} />, label: "Mastercard" },
+            ].map((item) => (
+              <span
+                key={item.key}
+                title={item.label}
+                className="inline-flex h-6 items-center justify-center border border-line/70 bg-white px-1.5"
+              >
+                {item.node}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

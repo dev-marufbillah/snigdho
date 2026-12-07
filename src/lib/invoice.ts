@@ -29,7 +29,13 @@ export function renderInvoiceHtml(order: IOrder, settings?: { storeName?: string
     .join("");
 
   const paymentLabel =
-    order.paymentMethod === "cod" ? "Cash on Delivery" : order.paymentMethod === "bkash" ? "bKash" : "Card / Online";
+    order.paymentMethod === "cod"
+      ? "Cash on Delivery"
+      : order.paymentMethod === "bkash"
+        ? "bKash"
+        : order.paymentMethod === "nagad"
+          ? "Nagad"
+          : "Card / Bank";
 
   return `<!doctype html>
 <html lang="en">

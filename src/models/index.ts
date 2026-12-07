@@ -339,7 +339,9 @@ export interface IOrder {
   shippingCharge: number;
   total: number;
   couponCode?: string;
-  paymentMethod: "cod" | "bkash" | "card";
+  paymentMethod: "cod" | "bkash" | "nagad" | "bank" | "card";
+  /** Transaction id / reference the shopper typed for a manual payment. */
+  paymentRef?: string;
   paymentStatus: "unpaid" | "paid" | "refunded";
   /** Gateway transaction reference / failure reason, shown in the admin. */
   paymentNote?: string;
@@ -390,7 +392,8 @@ const orderSchema = new Schema<IOrder>(
     shippingCharge: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
     couponCode: { type: String, uppercase: true, trim: true },
-    paymentMethod: { type: String, enum: ["cod", "bkash", "card"], default: "cod" },
+    paymentMethod: { type: String, enum: ["cod", "bkash", "nagad", "bank", "card"], default: "cod" },
+    paymentRef: { type: String, trim: true, maxlength: 120 },
     paymentStatus: { type: String, enum: ["unpaid", "paid", "refunded"], default: "unpaid" },
     paymentNote: { type: String, maxlength: 500 },
     status: { type: String, enum: ORDER_STATUSES, default: "pending", index: true },
@@ -777,6 +780,23 @@ export interface ISiteSettings {
   socials: { facebook: string; instagram: string; youtube: string; tiktok: string };
   /** Floating "Chat on WhatsApp" button. Empty `number` falls back to `phone`. */
   whatsapp: { number: string; enabled: boolean; message: string };
+  /**
+   * Offline / manual payments. No gateway approval needed: the shopper sends the money to this
+   * number or account, types the transaction id at checkout, and the shop verifies it in admin.
+   */
+  payments: {
+    bkash: { enabled: boolean; number: string; accountType: string; instructions: string };
+    nagad: { enabled: boolean; number: string; accountType: string; instructions: string };
+    bank: {
+      enabled: boolean;
+      bankName: string;
+      accountName: string;
+      accountNumber: string;
+      branch: string;
+      routingNumber: string;
+      instructions: string;
+    };
+  };
   store: {
     codEnabled: boolean;
     /**
@@ -832,6 +852,29 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
       number: { type: String, default: "", trim: true },
       enabled: { type: Boolean, default: true },
       message: { type: String, default: "", trim: true, maxlength: 400 },
+    },
+    payments: {
+      bkash: {
+        enabled: { type: Boolean, default: true },
+        number: { type: String, default: "", trim: true },
+        accountType: { type: String, default: "Personal", trim: true },
+        instructions: { type: String, default: "", trim: true, maxlength: 500 },
+      },
+      nagad: {
+        enabled: { type: Boolean, default: true },
+        number: { type: String, default: "", trim: true },
+        accountType: { type: String, default: "Personal", trim: true },
+        instructions: { type: String, default: "", trim: true, maxlength: 500 },
+      },
+      bank: {
+        enabled: { type: Boolean, default: false },
+        bankName: { type: String, default: "", trim: true },
+        accountName: { type: String, default: "", trim: true },
+        accountNumber: { type: String, default: "", trim: true },
+        branch: { type: String, default: "", trim: true },
+        routingNumber: { type: String, default: "", trim: true },
+        instructions: { type: String, default: "", trim: true, maxlength: 500 },
+      },
     },
     store: {
       codEnabled: { type: Boolean, default: true },

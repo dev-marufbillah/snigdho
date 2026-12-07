@@ -13,7 +13,8 @@ export interface CreateOrderInput {
   shippingAddress: { district: string; city: string; area?: string; address: string; note?: string };
   items: CartLineInput[];
   couponCode?: string;
-  paymentMethod: "cod" | "bkash" | "card";
+  paymentMethod: "cod" | "bkash" | "nagad" | "bank" | "card";
+  paymentRef?: string;
   userId?: string | null;
 }
 
@@ -43,8 +44,26 @@ export async function createOrder(input: CreateOrderInput): Promise<IOrder> {
   }
   // Server-side mirror of the checkout UI: while the shop is COD-only, no order may
   // arrive with an online method even if a stale tab still offers the radio button.
-  if (input.paymentMethod !== "cod" && !settings.store.gatewayEnabled) {
-    throw new OrderError("Online payment is not available yet — please choose Cash on Delivery.", 400);
+  /*
+   * bKash / Nagad / bank are MANUAL payments: the shopper sends the money to the number or account
+   * in Admin → Settings → Payments and types the transaction id. They need no gateway account, only
+   * a reference we can check. The card gateway is the only method that still needs SSLCommerz.
+   */
+  const manual = input.paymentMethod === "bkash" || input.paymentMethod === "nagad" || input.paymentMethod === "bank";
+  const manualConfig =
+    input.paymentMethod === "bkash" || input.paymentMethod === "nagad" || input.paymentMethod === "bank"
+      ? settings.payments?.[input.paymentMethod]
+      : undefined;
+  if (manual) {
+    if (!manualConfig?.enabled) {
+      throw new OrderError("That payment method is not available right now — please choose another.", 400);
+    }
+    if (!input.paymentRef?.trim()) {
+      throw new OrderError("Please enter the transaction id from your payment.", 400);
+    }
+  }
+  if (input.paymentMethod === "card" && !settings.store.gatewayEnabled) {
+    throw new OrderError("Card payment is not available yet — please choose another method.", 400);
   }
 
   const { lines, subtotal } = await priceCart(input.items);
@@ -164,6 +183,7 @@ export async function createOrder(input: CreateOrderInput): Promise<IOrder> {
       total,
       couponCode,
       paymentMethod: input.paymentMethod,
+      paymentRef: input.paymentRef?.trim() || undefined,
       paymentStatus: "unpaid",
       status: "pending",
       statusHistory: [{ status: "pending", note: "Order placed", at: new Date() }],
