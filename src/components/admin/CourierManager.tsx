@@ -189,7 +189,7 @@ export function CourierManager({
   return (
     <div className="space-y-8">
       {/* ── Ledger summary ── */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <Stat label="Couriers" value={String(couriers.length)} note={`${couriers.filter((c) => c.isActive).length} active`} />
         <Stat label="Parcels sent" value={String(totals.parcels)} note="handed over so far" />
         <Stat label="Courier spend" value={formatBDT(totals.spend)} note="on those parcels" />
@@ -348,7 +348,38 @@ export function CourierManager({
               Nothing waiting — every open order already has a courier.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto border border-line bg-white/70">
+            <>
+            <ul className="mt-4 divide-y divide-line/60 border border-line bg-white/70 sm:hidden">
+              {pending.map((parcel) => (
+                <li key={parcel.orderId} className="p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/admin/orders/${parcel.orderId}`} className="text-[12.5px] font-medium hover:text-brown">
+                      {parcel.orderNumber}
+                    </Link>
+                    <span className="text-[12px] font-medium">{formatBDT(parcel.total)}</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    {parcel.customer} · {parcel.city}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {couriers
+                      .filter((courier) => courier.isActive)
+                      .map((courier) => (
+                        <button
+                          key={courier._id}
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => handOver(parcel, courier)}
+                          className="border border-line bg-white px-2.5 py-1.5 text-[10.5px] uppercase tracking-[0.1em] text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
+                        >
+                          {busyId === `${parcel.orderId}:${courier._id}` ? "Sending…" : `→ ${courier.name}`}
+                        </button>
+                      ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 hidden overflow-x-auto border border-line bg-white/70 sm:block">
               <table className="w-full min-w-[720px] text-left text-[12px]">
                 <thead className="border-b border-line text-[10px] uppercase tracking-[0.12em] text-muted">
                   <tr>
@@ -392,6 +423,7 @@ export function CourierManager({
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
       ) : null}
@@ -409,7 +441,26 @@ export function CourierManager({
             Nothing handed over yet. Open an order and use “Hand to courier”.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto border border-line bg-white/70">
+          <>
+          <ul className="mt-4 divide-y divide-line/60 border border-line bg-white/70 sm:hidden">
+            {shipments.map((shipment) => (
+              <li key={shipment.orderId} className="p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <Link href={`/admin/orders/${shipment.orderId}`} className="text-[12.5px] font-medium hover:text-brown">
+                    {shipment.orderNumber}
+                  </Link>
+                  <span className="text-[12px] font-medium">{formatBDT(shipment.deliveryCharge)}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {shipment.customer} · {formatDate(shipment.handedAt)}
+                </p>
+                <p className="mt-1 text-[11px] text-ink-soft">
+                  {shipment.courier} · {shipment.trackingCode}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 hidden overflow-x-auto border border-line bg-white/70 sm:block">
             <table className="w-full min-w-[720px] text-left text-[12px]">
               <thead className="border-b border-line text-[10px] uppercase tracking-[0.12em] text-muted">
                 <tr>
@@ -455,6 +506,7 @@ export function CourierManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -591,8 +643,8 @@ export function CourierManager({
 
 function Stat({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="border border-line bg-white/70 px-4 py-3">
-      <p className="text-[9.5px] uppercase tracking-[0.16em] text-muted">{label}</p>
+    <div className="border border-line bg-white/70 px-3 py-2.5 sm:px-4 sm:py-3">
+      <p className="text-[8.5px] uppercase tracking-[0.12em] text-muted sm:text-[9.5px] sm:tracking-[0.16em]">{label}</p>
       <p className="mt-1 font-serif text-xl">{value}</p>
       <p className="text-[10.5px] text-muted">{note}</p>
     </div>

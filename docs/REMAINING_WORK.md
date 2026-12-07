@@ -756,6 +756,12 @@ parcel in one click.
   (“Handed to Steadfast — 03525858”), logs the activity and notifies the customer.
 - Nothing is seeded — the owner adds his own partners.
 
+**Follow-up (same day)** — the courier is now visible outside admin too: **/track-order**
+shows a “Courier · consignment” strip with a “Track with Steadfast” deep link, the account
+order page lists the courier + tracking link, the printable invoice carries
+`Courier: Steadfast · 03525858`, and the couriers screen collapses to cards on a phone
+(0 px overflow at 390 px — the queue and the ledger each get a tap-friendly card layout).
+
 **Verified** — Playwright against a production build: added “Steadfast” from the quick-add,
 pressed its button on a pending order, order flipped to SHIPPED with tracking `03525858` and
 the timeline line; the ledger row and the stat tiles updated, and the queue emptied. e2e 77 · 0.

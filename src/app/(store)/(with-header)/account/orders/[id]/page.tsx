@@ -34,6 +34,25 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           <h2 className="font-serif text-2xl">{order.orderNumber}</h2>
           <p className="mt-1 text-[11.5px] text-muted">Placed {formatDateTime(order.createdAt)}</p>
           <p className="mt-0.5 text-[11.5px] text-muted">Tracking ref: {order.trackingCode}</p>
+          {order.courier?.name ? (
+            <p className="mt-0.5 text-[11.5px] text-muted">
+              Courier: <span className="text-ink-soft">{order.courier.name}</span>
+              {order.courier.trackingCode ? ` · ${order.courier.trackingCode}` : ""}
+              {order.courier.trackingUrl ? (
+                <>
+                  {" · "}
+                  <a
+                    href={order.courier.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-brown underline decoration-line underline-offset-2"
+                  >
+                    track
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         <div className="text-right">
           <StatusPill status={order.status} />

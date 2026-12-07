@@ -67,6 +67,7 @@ export const GET = guard(async (_request: Request, context: Params) => {
       <div><strong>${escapeHtml(order.orderNumber)}</strong></div>
       <div>${formatDate(order.createdAt)}</div>
       <div>Payment: ${order.paymentMethod.toUpperCase()} · ${order.paymentStatus}</div>
+      ${order.courier?.name ? `<div>Courier: <strong>${escapeHtml(order.courier.name)}</strong>${order.courier.trackingCode ? ` · ${escapeHtml(order.courier.trackingCode)}` : ""}</div>` : ""}
     </div>
     <div>
       <h2>Deliver to</h2>

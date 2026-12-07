@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Package, Search } from "lucide-react";
+import { ArrowUpRight, Loader2, Package, Search } from "lucide-react";
 import { formatBDT, formatDate } from "@/lib/utils";
 import { OrderTimeline } from "@/components/account/OrderTimeline";
 import { Field, inputClass, Button } from "@/components/ui";
@@ -11,6 +11,7 @@ interface TrackedOrder {
   status: string;
   statusHistory: { status: string; note?: string; at: string }[];
   trackingCode: string;
+  courier: { name: string; trackingCode: string; trackingUrl: string } | null;
   total: number;
   createdAt: string;
   items: { name: string; quantity: number; size: string; color: string }[];
@@ -115,6 +116,32 @@ export default function TrackOrderPage() {
             <p className="mt-4 flex items-center gap-2 text-[11.5px] text-muted">
               <Package size={13} /> {order.estimatedDelivery}
             </p>
+
+            {order.courier ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-line bg-beige/40 px-3 py-2.5">
+                <p className="text-[11.5px] text-ink-soft">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-muted">Courier</span>{" "}
+                  <span className="font-medium">{order.courier.name}</span>
+                  {order.courier.trackingCode ? (
+                    <>
+                      {" · "}
+                      <span className="text-muted">Consignment</span>{" "}
+                      <span className="font-medium tracking-wide text-ink">{order.courier.trackingCode}</span>
+                    </>
+                  ) : null}
+                </p>
+                {order.courier.trackingUrl ? (
+                  <a
+                    href={order.courier.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10.5px] uppercase tracking-[0.12em] text-brown hover:underline"
+                  >
+                    Track with {order.courier.name} <ArrowUpRight size={11} />
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
 
             <ul className="mt-5 space-y-2 border-t border-line pt-4 text-[12.5px]">
               {order.items.map((item, i) => (

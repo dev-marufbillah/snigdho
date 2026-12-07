@@ -21,6 +21,13 @@ export const POST = guard(async (request: Request) => {
     status: order.status,
     statusHistory: order.statusHistory,
     trackingCode: order.trackingCode,
+    courier: order.courier?.name
+      ? {
+          name: order.courier.name,
+          trackingCode: order.courier.trackingCode ?? "",
+          trackingUrl: order.courier.trackingUrl ?? "",
+        }
+      : null,
     total: order.total,
     createdAt: order.createdAt,
     items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, size: i.size, color: i.color })),
