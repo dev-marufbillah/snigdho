@@ -612,6 +612,22 @@ the card lockup (Visa · Mastercard · bank), and the row is centred on its own 
 `pb-20` so the corner button can never cover it. Desktop keeps one line, right-aligned with
 `md:pr-24`. Verified at 1440 / 768 / 390 / 360 px — no overlap with the WhatsApp button, no wrapping.
 
+### Category strip: no orphan card, no empty half-row (2026-11-27)
+
+The homepage "Shop by Category" grid rendered up to 24 tiles **plus** an appended "View all" card, so
+on a 6-column desktop grid that lone card sat on a fresh row with five empty slots next to it.
+
+Now (`CategoryStrip` in `components/homepage/Sections.tsx`):
+- the section's own `limit` is honoured (Admin → Homepage → Featured Categories; DB value set to 12);
+- the tile count is rounded down to a **full desktop row** (6) — or a full tablet row (3) when there
+  are too few — so no half-empty last row;
+- the trailing "View all" card is gone; the "ALL CATEGORIES (+N)" link in the heading already does
+  the job;
+- categories **with** a photograph sort first, slugs are de-duplicated, and a tile with no image is a
+  warm gradient block instead of a washed-out card with the name printed twice.
+
+Verified screenshots at 1440 / 1024 / 390 px.
+
 ## Floating WhatsApp button (2026-11-27)
 
 Every storefront page now carries a green WhatsApp button, bottom-right, that opens a chat with the

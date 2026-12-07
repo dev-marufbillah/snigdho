@@ -28,24 +28,56 @@ function SectionShell({
   return <section className={cn("container-x py-16 md:py-24", className)}>{children}</section>;
 }
 
-/** Categories shown inline before the strip collapses into "View all". */
-const STRIP_MAX = 24;
+/**
+ * Fallback cap when the homepage section has no `limit` of its own. The strip used to render up to
+ * 24 tiles *and* a "view all" card, so on a 6-column grid that card sat alone on a fresh row with
+ * five empty slots beside it — the ragged block the owner reported. 12 = two clean desktop rows.
+ */
+const STRIP_FALLBACK_LIMIT = 12;
 
 export function CategoryStrip({
   categories,
+  limit,
   eyebrow = "Browse",
   title = "Shop by Category",
   subtitle = "Layers for every occasion — from structured coats to everyday knitwear.",
 }: {
   categories: CategoryCardData[];
+  /** Homepage section limit from Admin → Homepage. */
+  limit?: number;
   eyebrow?: string;
   title?: string;
   subtitle?: string;
 }) {
   if (!categories.length) return null;
-  // Admin controls how many appear here (limit). Anything beyond that is one tap away.
-  const visible = categories.slice(0, STRIP_MAX);
-  const hiddenCount = Math.max(0, categories.length - visible.length);
+
+  /*
+   * Two things matter for how this grid reads:
+   *
+   *  1. No duplicate tiles, and categories that actually have a photograph come first — a tile with
+   *     no image falls back to a warm block, so a row of them looks broken.
+   *  2. Never leave a hole. The grid is 3 wide on tablet and 6 on desktop, so the number of tiles is
+   *     rounded down to a full desktop row (or a full tablet row below that). Otherwise the last row
+   *     ends half-empty — and the "view all" card this strip used to append always landed alone with
+   *     five blank slots beside it. The "All categories (+N)" link in the heading covers that job.
+   */
+  const seen = new Set<string>();
+  const ordered = [...categories]
+    .filter((category) => {
+      const key = category.slug || category._id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image)));
+
+  const cap = Math.max(1, limit ?? STRIP_FALLBACK_LIMIT);
+  const fullRows = (tiles: number, columns: number) => tiles - (tiles % columns);
+  let count = fullRows(Math.min(ordered.length, cap), 6);
+  if (count === 0) count = fullRows(Math.min(ordered.length, cap), 3);
+  if (count === 0) count = Math.min(ordered.length, cap);
+  const visible = ordered.slice(0, count);
+  const hiddenCount = Math.max(0, ordered.length - visible.length);
 
   return (
     <SectionShell>
@@ -107,18 +139,6 @@ export function CategoryStrip({
           </Link>
         ))}
 
-        <Link
-          href="/categories"
-          className="group flex aspect-[4/5] flex-col items-center justify-center gap-2 border border-line bg-ivory-deep px-3 text-center transition-colors hover:border-ink"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-ivory">
-            <ArrowRight size={15} />
-          </span>
-          <span className="text-[11px] uppercase tracking-[0.16em] text-ink">
-            {hiddenCount > 0 ? `+${hiddenCount} more` : "View all"}
-          </span>
-          <span className="text-[10.5px] text-muted">{categories.length} categories</span>
-        </Link>
       </div>
     </SectionShell>
   );
@@ -132,9 +152,13 @@ function CategoryTileImage({
   mobile?: boolean;
 }) {
   if (!category.image) {
+    /*
+     * No photograph in the admin yet. A warm neutral block reads as "this tile has no art" instead
+     * of a washed-out card with the name printed twice (the gradient overlay below prints it).
+     */
     return (
-      <div className="flex h-full items-center justify-center bg-ivory-deep">
-        <span className="font-serif text-lg text-muted">{category.name}</span>
+      <div className="flex h-full items-center justify-center bg-[linear-gradient(150deg,#efe7da_0%,#e7ddcc_55%,#ded2be_100%)]">
+        <span aria-hidden className="h-px w-8 bg-brown/25" />
       </div>
     );
   }
@@ -418,6 +442,7 @@ export function HomeSection({
         <CategoryStrip
           eyebrow={section.subtitle || "Browse"}
           title={section.title || "Shop by Category"}
+          limit={section.limit}
           categories={
             section.categories?.length
               ? data.categories.filter((c) => section.categories.map(String).includes(c._id))
