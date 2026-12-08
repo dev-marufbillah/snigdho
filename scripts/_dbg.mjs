@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+const CHROME="/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
+const b=await chromium.launch({executablePath:CHROME,args:["--no-sandbox"]});
+const p=await (await b.newContext({viewport:{width:1366,height:768}})).newPage();
+p.on("console",m=>console.log("CONSOLE:",m.type(),m.text().slice(0,300)));
+p.on("pageerror",e=>console.log("PAGEERROR:",String(e).slice(0,400)));
+p.on("requestfailed",r=>console.log("REQFAIL:",r.url().slice(0,120), r.failure()?.errorText));
+p.on("response",r=>{ if(r.url().includes("/api/products")) console.log("RESP:",r.status(),r.url().slice(0,160)); });
+await p.goto("http://localhost:3000/shop",{waitUntil:"load"}); await p.waitForTimeout(1200);
+console.log("classes:", await p.evaluate(()=>[...document.querySelectorAll("div")].map(d=>d.className).filter(c=>typeof c==="string"&&c.includes("catalogue")).join("|")));
+await p.locator("aside button[aria-label='Brown']").first().click(); await p.waitForTimeout(2500);
+console.log("after classes:", await p.evaluate(()=>[...document.querySelectorAll("div")].map(d=>d.className).filter(c=>typeof c==="string"&&c.includes("catalogue")).join("|")));
+console.log("body text tail:", (await p.evaluate(()=>document.body.innerText)).slice(-400).replace(/\n+/g," | "));
+await b.close();

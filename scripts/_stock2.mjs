@@ -1,0 +1,10 @@
+import mongoose from "mongoose";
+import fs from "fs";
+const uri=fs.readFileSync(".env.local","utf8").match(/MONGODB_URI=(.+)/)[1].trim().replace(/^"|"$/g,"");
+await mongoose.connect(uri);
+const db=mongoose.connection.db;
+const p=await db.collection("products").findOne({slug:"cashmere-blend-scarf"});
+const variants=p.variants.map(v=>({...v,stock:20}));
+await db.collection("products").updateOne({_id:p._id},{$set:{variants,stock:40}});
+console.log("ok", variants.map(v=>v.color+":"+v.stock).join(","));
+await mongoose.disconnect();

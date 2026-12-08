@@ -3,7 +3,7 @@ import { listProducts, type ProductQuery } from "@/services/products";
 
 /**
  * GET /api/products — public catalogue feed used by client components.
- * Supports q, category, collection, tag, sort, minPrice, maxPrice, page, limit.
+ * Supports q, category, collection, tag, sort, sizes, colors, minPrice, maxPrice, page, limit.
  */
 export const GET = guard(async (request: Request) => {
   const url = new URL(request.url);
@@ -19,6 +19,8 @@ export const GET = guard(async (request: Request) => {
     sort: (params.sort as ProductQuery["sort"] | undefined) ?? undefined,
     minPrice: params.minPrice ? Number(params.minPrice) : undefined,
     maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+    sizes: params.sizes ? params.sizes.split(",").filter(Boolean) : undefined,
+    colors: params.colors ? params.colors.split(",").filter(Boolean) : undefined,
     onSale: params.onSale === "true" ? true : undefined,
     inStock: params.inStock === "true" ? true : undefined,
     bestSeller: params.bestSeller === "true" ? true : undefined,

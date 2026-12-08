@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { listProducts } from "@/services/products";
 import { getCategories } from "@/services/content";
-import { ProductFilters } from "@/components/products/ProductFilters";
-import { ProductGrid } from "@/components/products/ProductCard";
-import { Pagination } from "@/components/products/Pagination";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
+import { Skeleton } from "@/components/ui";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Product } from "@/models";
 import { connectDB } from "@/lib/db/connect";
@@ -87,27 +85,20 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
         breadcrumb={[{ label: "Shop" }]}
       />
       <div className="container-x pb-24">
+        {/* Filters + grid are one client shell: a filter change fetches the grid instead of
+            reloading the route, so the visitor never gets thrown back to the top of the page. */}
         <Suspense fallback={<FiltersSkeleton />}>
-          <ProductFilters facets={facets} total={result.total} />
+          <CatalogueBrowser
+            facets={facets}
+            initialProducts={result.products}
+            initialTotal={result.total}
+            initialPage={result.page}
+            initialTotalPages={result.totalPages}
+            basePath="/shop"
+            emptyTitle="No products match these filters"
+            emptyDescription="Try removing a filter or searching for something else."
+          />
         </Suspense>
-        <div className="lg:pl-72">
-          {result.products.length ? (
-            <>
-              <ProductGrid products={result.products} />
-              <Pagination
-                page={result.page}
-                totalPages={result.totalPages}
-                basePath="/shop"
-                searchParams={params}
-              />
-            </>
-          ) : (
-            <EmptyState
-              title="No products match these filters"
-              description="Try removing a filter or searching for something else."
-            />
-          )}
-        </div>
       </div>
     </>
   );

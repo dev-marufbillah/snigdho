@@ -2,29 +2,74 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Server-rendered pagination that preserves the current query string. */
+/**
+ * Pagination that preserves the current query string.
+ *
+ * Two modes: plain links (server pages, works without JS) and — when `onNavigate` is given — real
+ * buttons that let the client shell swap only the grid, so paging never reloads the route.
+ */
 export function Pagination({
   page,
   totalPages,
   basePath,
   searchParams,
+  onNavigate,
+  onPrefetch,
 }: {
   page: number;
   totalPages: number;
-  basePath: string;
-  searchParams: Record<string, string | string[] | undefined>;
+  basePath?: string;
+  searchParams?: Record<string, string | string[] | undefined>;
+  onNavigate?: (page: number) => void;
+  onPrefetch?: (page: number) => void;
 }) {
   if (totalPages <= 1) return null;
 
   const href = (target: number) => {
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(searchParams)) {
+    for (const [key, value] of Object.entries(searchParams ?? {})) {
       if (key === "page" || value === undefined) continue;
       params.set(key, Array.isArray(value) ? value.join(",") : value);
     }
     if (target > 1) params.set("page", String(target));
     const query = params.toString();
+    if (!basePath) return query ? `?${query}` : "";
     return query ? `${basePath}?${query}` : basePath;
+  };
+
+  /* One place decides link vs button, so both paths stay in sync. */
+  const Item = ({
+    target,
+    label,
+    current,
+    className,
+    children,
+  }: {
+    target: number;
+    label?: string;
+    current?: boolean;
+    className: string;
+    children: React.ReactNode;
+  }) => {
+    if (onNavigate) {
+      return (
+        <button
+          type="button"
+          onClick={() => onNavigate(target)}
+          onMouseEnter={() => onPrefetch?.(target)}
+          aria-label={label}
+          aria-current={current ? "page" : undefined}
+          className={className}
+        >
+          {children}
+        </button>
+      );
+    }
+    return (
+      <Link href={href(target)} aria-label={label} aria-current={current ? "page" : undefined} className={className}>
+        {children}
+      </Link>
+    );
   };
 
   const pages: (number | "…")[] = [];
@@ -37,13 +82,13 @@ export function Pagination({
   return (
     <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-1.5">
       {page > 1 ? (
-        <Link
-          href={href(page - 1)}
-          aria-label="Previous page"
+        <Item
+          target={page - 1}
+          label="Previous page"
           className="flex h-9 w-9 items-center justify-center border border-line text-ink-soft transition-colors hover:border-ink"
         >
           <ChevronLeft size={15} />
-        </Link>
+        </Item>
       ) : null}
 
       {pages.map((entry, i) =>
@@ -52,10 +97,10 @@ export function Pagination({
             …
           </span>
         ) : (
-          <Link
+          <Item
             key={entry}
-            href={href(entry)}
-            aria-current={entry === page ? "page" : undefined}
+            target={entry}
+            current={entry === page}
             className={cn(
               "flex h-9 min-w-9 items-center justify-center border px-2 text-xs transition-colors",
               entry === page
@@ -64,18 +109,18 @@ export function Pagination({
             )}
           >
             {entry}
-          </Link>
+          </Item>
         ),
       )}
 
       {page < totalPages ? (
-        <Link
-          href={href(page + 1)}
-          aria-label="Next page"
+        <Item
+          target={page + 1}
+          label="Next page"
           className="flex h-9 w-9 items-center justify-center border border-line text-ink-soft transition-colors hover:border-ink"
         >
           <ChevronRight size={15} />
-        </Link>
+        </Item>
       ) : null}
     </nav>
   );

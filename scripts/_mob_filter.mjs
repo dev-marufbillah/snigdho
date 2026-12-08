@@ -1,0 +1,18 @@
+import { chromium } from "playwright";
+const CHROME="/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
+const b=await chromium.launch({executablePath:CHROME,args:["--no-sandbox"]});
+const m=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2})).newPage();
+await m.goto("http://localhost:3000/shop",{waitUntil:"load"}); await m.waitForTimeout(1200);
+await m.evaluate(()=>window.scrollTo(0,620)); await m.waitForTimeout(400);
+const y0=await m.evaluate(()=>Math.round(window.scrollY));
+await m.evaluate(()=>{const btns=[...document.querySelectorAll("button")].filter(b=>/Filters/.test(b.textContent||"")); btns[0].click();});
+await m.waitForTimeout(800);
+const yOpen=await m.evaluate(()=>Math.round(window.scrollY));
+const ariaOpen=await m.evaluate(()=>document.querySelector('div[aria-label="Filters"]').closest('[aria-hidden]').getAttribute('aria-hidden'));
+await m.screenshot({path:"/home/user/shots/F3-mobile-sheet.png"});
+await m.evaluate(()=>document.querySelector('div[aria-label="Filters"] button[aria-label="Brown"]').click());
+await m.waitForTimeout(1900);
+const res=await m.evaluate(()=>({y:Math.round(window.scrollY),cards:document.querySelectorAll(".catalogue-collapse .card-anim").length,url:location.search,aria:document.querySelector('div[aria-label="Filters"]').closest('[aria-hidden]').getAttribute('aria-hidden'),overflow:document.body.style.overflow,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+await m.screenshot({path:"/home/user/shots/F4-mobile-after.png"});
+console.log(JSON.stringify({y0,yOpen,ariaOpen,after:res}));
+await b.close();

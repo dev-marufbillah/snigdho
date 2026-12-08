@@ -92,6 +92,25 @@ export function ScrollMotion() {
     const settleTimer = window.setTimeout(stagger, 900);
 
     /* ── Reveal ── */
+    /*
+     * Cards that appear *after* the first paint (a filtered grid swapping in) are never left hidden:
+     * a MutationObserver reveals anything new as soon as it is in the DOM. The scroll arrival is a
+     * first-impression effect; a filter change should feel instant, not re-animated.
+     */
+    const reviveNew = (root: Node) => {
+      if (!(root instanceof HTMLElement)) return;
+      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], .card-anim"))];
+      for (const node of candidates) {
+        if (node.matches("[data-reveal], .card-anim")) node.classList.add("is-revealed");
+      }
+    };
+    const mutations = new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach((node) => reviveNew(node));
+      }
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -169,6 +188,7 @@ export function ScrollMotion() {
 
     return () => {
       observer.disconnect();
+      mutations.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("resize", onResize);

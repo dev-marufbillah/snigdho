@@ -5,7 +5,7 @@ import { connectDB } from "@/lib/db/connect";
 import { Category, Product } from "@/models";
 import { listProducts } from "@/services/products";
 import Link from "next/link";
-import { ProductFilters } from "@/components/products/ProductFilters";
+import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
 import { ProductGrid } from "@/components/products/ProductCard";
 import { Pagination } from "@/components/products/Pagination";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -155,7 +155,16 @@ export default async function CategoryPage({ params, searchParams }: Params) {
       ) : null}
       <div className="container-x pb-24 pt-10">
         <Suspense fallback={<Skeleton className="mb-8 h-10 w-full" />}>
-          <ProductFilters
+          <CatalogueBrowser
+            initialProducts={result.products}
+            initialTotal={result.total}
+            initialPage={result.page}
+            initialTotalPages={result.totalPages}
+            basePath={`/categories/${slug}`}
+            pinned={{ category: slug }}
+            priceFootnote={`Prices from ${formatBDT(facetsAgg.priceRange.min)}`}
+            emptyTitle="Nothing here yet"
+            emptyDescription={`We are adding new ${category.name.toLowerCase()} soon. Explore the full collection in the meantime.`}
             facets={{
               /*
                * Sidebar category links used to list the WHOLE catalogue — with 28 categories that
@@ -168,25 +177,8 @@ export default async function CategoryPage({ params, searchParams }: Params) {
               colors: facetsAgg.colors,
               priceRange: facetsAgg.priceRange,
             }}
-            total={result.total}
           />
         </Suspense>
-        <div className="lg:pl-72">
-          {result.products.length ? (
-            <>
-              <ProductGrid products={result.products} />
-              <Pagination page={result.page} totalPages={result.totalPages} basePath={`/categories/${slug}`} searchParams={query} />
-            </>
-          ) : (
-            <EmptyState
-              title="Nothing here yet"
-              description={`We are adding new ${category.name.toLowerCase()} soon. Explore the full collection in the meantime.`}
-            />
-          )}
-          <p className="mt-10 text-center text-[11px] uppercase tracking-[0.16em] text-muted">
-            Prices from {formatBDT(facetsAgg.priceRange.min)}
-          </p>
-        </div>
       </div>
     </>
   );

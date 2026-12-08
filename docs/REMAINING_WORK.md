@@ -918,3 +918,22 @@ overflow. e2e 77 · 0.
   "nosto / kado nistheke jhump" — keep the arrival plain, the wave comes from the per-row delay only.
   ⚠️ Never put a transform on the product `<img>` from custom CSS — it kills `group-hover:scale-[1.04]`.
 - Reduced motion / JS-off: everything visible, no transitions (verified).
+
+## Request 19 — filters must not reload the page (done)
+
+Symptom: ticking any filter pushed a new URL and Next re-rendered the whole route — skeleton flash,
+page back to the top, so choosing three sizes threw the visitor to the top three times.
+
+- New `src/components/products/CatalogueBrowser.tsx`: the first page still renders on the server;
+  every later filter change is a `fetch("/api/products?…")` that swaps only the grid. The filter state
+  lives in that component, and the address bar is updated with `history.replaceState` (no router push,
+  so no re-render/skeleton) — reload or share the URL and the same results come back.
+- `ProductFilters.tsx` is now controlled (`search` / `onSearchChange`): no `router.push`, no
+  `useTransition`. On phones the sheet locks the page with `position: fixed` + a captured scroll offset
+  and closes the moment a filter is picked, so the visitor lands where they were.
+- `Pagination` gained `onNavigate`/`onPrefetch` (buttons that swap the grid, then bring the grid top
+  into view) while plain links stay the fallback.
+- `ScrollMotion`: a `MutationObserver` reveals cards that appear after the first paint, so a filtered
+  grid is never stuck at `opacity: 0`.
+- `/api/products` now accepts `sizes` and `colors`; the API's `{ ok, data }` envelope is unwrapped
+  client-side (silently reading `.products` off the envelope once emptied the whole page).
