@@ -312,22 +312,29 @@ export function ProductFilters({
           className={cn("absolute inset-0 bg-ink/40 transition-opacity", mobileOpen ? "opacity-100" : "opacity-0")}
           onClick={() => setMobileOpen(false)}
         />
+        {/*
+          The panel is the scroll container, so the header and the button stay put and only the
+          filter list moves. `overflow-hidden` on the panel keeps round corners over the scroller;
+          `overscroll-contain` stops the page behind from scrolling when the list ends.
+        */}
         <div
           className={cn(
-            "absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-xl bg-ivory p-6 transition-transform duration-400",
+            "absolute bottom-0 left-0 right-0 flex max-h-[85vh] flex-col overflow-hidden rounded-t-xl bg-ivory transition-transform duration-400",
             mobileOpen ? "translate-y-0" : "translate-y-full",
           )}
           role="dialog"
           aria-label="Filters"
         >
-          <div className="mb-5 flex items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between px-6 pb-3 pt-5">
             <h2 className="font-serif text-lg">Filters</h2>
             <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close filters">
               <X size={19} />
             </button>
           </div>
-          {body}
-          <div className="sticky bottom-0 -mx-6 mt-7 border-t border-line bg-ivory px-6 pb-1 pt-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
+            {body}
+          </div>
+          <div className="shrink-0 border-t border-line bg-ivory px-6 pb-4 pt-3">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
