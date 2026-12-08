@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+const CHROME="/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
+const b=await chromium.launch({executablePath:CHROME,args:["--no-sandbox"]});
+const m=await (await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2})).newPage();
+await m.goto("http://localhost:3000/shop",{waitUntil:"load"}); await m.waitForTimeout(600);
+const c=m.locator(".product-grid .card-anim").first(); await c.scrollIntoViewIfNeeded(); await m.evaluate(()=>window.scrollBy(0,-260));
+await m.waitForTimeout(280); await m.screenshot({path:"/home/user/shots/V72-mobile-wave.png"});
+await m.waitForTimeout(1400);
+const mov=await m.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth, delays:[...document.querySelectorAll(".product-grid .card-anim")].slice(0,4).map(e=>getComputedStyle(e).transitionDelay)}));
+const r=await (await b.newContext({viewport:{width:1440,height:950},reducedMotion:"reduce"})).newPage();
+await r.goto("http://localhost:3000/shop",{waitUntil:"load"}); await r.waitForTimeout(600);
+const rm=await r.$$eval(".card-anim", els=>els.filter(e=>getComputedStyle(e).opacity!=="1"||getComputedStyle(e).transform!=="none").length);
+console.log(JSON.stringify({mov,reducedBad:rm}));
+await b.close();

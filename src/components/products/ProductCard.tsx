@@ -81,16 +81,13 @@ export function ProductCard({
           ) : null}
         </div>
 
-        {/* One soft highlight that crosses the photo as the card lands — see globals.css. */}
-        <span className="card-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0" aria-hidden />
-
         <span className="card-reveal-cta pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 bg-ink/90 py-2.5 text-center text-[10.5px] font-medium uppercase tracking-[0.18em] text-ivory opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
           View Product
         </span>
       </Link>
       <ProductCardReveal />
 
-      <div className="card-info flex flex-1 flex-col pt-4">
+      <div className="flex flex-1 flex-col pt-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-[13.5px] font-medium leading-snug text-ink">
             <Link href={`/product/${product.slug}`} className="hover:text-brown">

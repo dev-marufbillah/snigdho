@@ -913,7 +913,8 @@ overflow. e2e 77 · 0.
   Cards are observed by their own class (`.card-anim`), not through their section, so a grid far below the
   section top still arrives.
 - `ProductCard.tsx`: `card-anim` on the `<article>`, photo pair wrapped in `.card-photo`, info block `card-info`.
-- `globals.css`: card rise 34 px + `scale(.985)` (1 s); `.card-photo` curtain-clip + blur 7px→0 + settle 1.06→1;
-  `.card-info` follows 10 px later per card; one sheen sweep; hover = card −4 px and photo 1.045.
+- `globals.css`: card rises 26 px + fades (0.9 s); photo wrapper settles 1.05→1 (1.2 s); hover = card −4 px and
+  photo 1.045. **Owner rejected** the extra effects (curtain clip-path, blur, info-block delay, sheen sweep) as
+  "nosto / kado nistheke jhump" — keep the arrival plain, the wave comes from the per-row delay only.
   ⚠️ Never put a transform on the product `<img>` from custom CSS — it kills `group-hover:scale-[1.04]`.
 - Reduced motion / JS-off: everything visible, no transitions (verified).
