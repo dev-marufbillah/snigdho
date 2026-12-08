@@ -858,3 +858,21 @@ same screen.
 `STEADFAST` button each, one click flipped the row to SHIPPED with tracking `90826696` and the
 Re-book affordance appeared; `?download=1` invoice contains the order number and the autoprint
 hook while the plain invoice URL does not. e2e 77 · 0.
+
+## Admin manual in Bangla, inside the panel (2026-11-27)
+
+The owner asked for the whole workflow written out in full Bangla so he can read it once and then
+manage the shop himself — "কুরিয়ার অ্যাড করব কীভাবে, সব কীভাবে ম্যানেজ করব".
+
+**Now**
+- **Admin → Guide (বাংলা)** (Settings group, opens in a new tab): ten sections — the admin menu map,
+  adding a courier field-by-field, one-click hand-over from the orders list and from the order
+  screen, re-booking, the couriers ledger, invoice print/PDF, order statuses, the five-step daily
+  routine, changing payment numbers, common mistakes, and a short Q&A. Every field name is quoted
+  exactly as it appears on screen so the steps can be followed without guessing.
+- Self-contained HTML (`admin-guide-bn.html`, also served at `/guide/index.html`) with a bundled
+  Bangla webfont (`public/fonts/NotoSansBengali.ttf`, 225 KB) so it renders properly on any phone
+  or laptop — no Google Fonts dependency.
+- Also produced as a print-ready PDF: `SNIGDHO-admin-guide-bangla.pdf` (workspace root), with a
+  **Print / PDF** button on the guide screen.
+- Phone layout checked: 0 px horizontal overflow at 390 px, tables scroll inside their own box.

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<title>SNIGDHO FASHION — অ্যাডমিন গাইড (কুরিয়ার সহ)</title>
+<style>
+  @font-face {
+    font-family: "NotoBengali";
+    src: url("/fonts/NotoSansBengali.ttf") format("truetype");
+    font-weight: 100 900;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: transparent;
+    padding: 0;
+    font-family: "NotoBengali", "Nirmala UI", "Kalpurush", sans-serif;
+    margin: 0; padding: 40px 44px 56px; color: #1c1917; background: #fbf8f3;
+    font-size: 13px; line-height: 1.85;
+  }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: .01em; }
+  h2 { font-size: 17px; margin: 30px 0 8px; padding-bottom: 6px; border-bottom: 1px solid #ded2c0; }
+  h3 { font-size: 14px; margin: 18px 0 4px; }
+  p { margin: 6px 0; }
+  .sub { color: #7a6f66; font-size: 12px; margin-bottom: 22px; }
+  .card { background: #fff; border: 1px solid #e6dbc9; padding: 14px 16px; margin: 10px 0; }
+  .warn { background: #fff9ee; border-left: 3px solid #c08a3e; padding: 10px 14px; margin: 10px 0; }
+  .ok { background: #f2fbf5; border-left: 3px solid #3f8f5c; padding: 10px 14px; margin: 10px 0; }
+  ol, ul { margin: 6px 0 6px 22px; padding: 0; }
+  li { margin: 5px 0; }
+  code { background: #f2ece2; padding: 1px 5px; font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+  th, td { border: 1px solid #e6dbc9; padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f6f0e6; font-weight: 600; }
+  .path { color: #5b4030; font-weight: 600; }
+  .small { font-size: 11.5px; color: #7a6f66; }
+  .toc { columns: 2; column-gap: 28px; font-size: 12.5px; }
+  .toc div { margin: 3px 0; }
+  .num { display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%;
+         background:#1c1917; color:#fff; font-size:11px; margin-right:6px; }
+  @media (max-width: 640px) {
+    body { padding: 18px 16px 32px; font-size: 12.5px; }
+    h1 { font-size: 21px; }
+    .toc { columns: 1; }
+    table { display: block; overflow-x: auto; white-space: normal; }
+  }
+  h2 { page-break-after: avoid; }
+  .card, table, .warn, .ok { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>SNIGDHO FASHION — অ্যাডমিন গাইড</h1>
+<p class="sub">কুরিয়ার যোগ করা, অর্ডার ম্যানেজ করা, ইনভয়েস প্রিন্ট করা — স্টেপ বাই স্টেপ। লিংক: snigdho-eight.vercel.app/admin</p>
+
+<div class="card">
+  <strong>শুরুতেই তিনটি লিংক মুখস্থ রাখুন</strong>
+  <table>
+    <tr><th>কী</th><th>লিংক</th></tr>
+    <tr><td>অ্যাডমিন প্যানেল</td><td class="path">/admin/login</td></tr>
+    <tr><td>কুরিয়ার সেকশন</td><td class="path">/admin/couriers</td></tr>
+    <tr><td>অর্ডার লিস্ট</td><td class="path">/admin/orders</td></tr>
+  </table>
+  <p class="small">লগইন: আপনার অ্যাডমিন ইমেইল ও পাসওয়ার্ড। লগইন করার পর বাঁ দিকের মেনু থেকেই সব কাজ।</p>
+</div>
+
+<h2>১. অ্যাডমিন মেনুতে কী কী আছে</h2>
+<div class="toc">
+  <div><strong>OVERVIEW</strong> — Dashboard (সেল, অর্ডার, স্টক এক নজরে)</div>
+  <div><strong>COMMERCE</strong> — Orders, Products, Categories, Category browser, Collections, Coupons, <strong>Couriers</strong>, Messages, Customers</div>
+  <div><strong>CONTENT</strong> — Homepage, Banners, Navigation, Footer, Pages, Reviews, Testimonials, Newsletter</div>
+  <div><strong>SETTINGS</strong> — Shipping, Store Settings, Admin Users, Activity Logs</div>
+</div>
+<p>প্রতিটি সেকশনের কাজ এক লাইনে:</p>
+<table>
+  <tr><th>সেকশন</th><th>কী কাজ</th></tr>
+  <tr><td>Orders</td><td>অর্ডার দেখা, স্ট্যাটাস বদলানো, কুরিয়ারে দেওয়া, ইনভয়েস প্রিন্ট</td></tr>
+  <tr><td>Products</td><td>প্রোডাক্ট যোগ/এডিট, দাম, স্টক, ছবি, সাইজ</td></tr>
+  <tr><td>Categories / Collections</td><td>ক্যাটাগরি ও কালেকশন (মেনুতে কী দেখাবে)</td></tr>
+  <tr><td>Coupons</td><td>ডিসকাউন্ট কোড</td></tr>
+  <tr><td>Couriers</td><td>কুরিয়ার পার্টনার + এক ক্লিকে পার্সেল পাঠানো + হিসাব</td></tr>
+  <tr><td>Messages</td><td>কন্টাক্ট ফর্মের মেসেজ, রিপ্লাই</td></tr>
+  <tr><td>Customers</td><td>কাস্টমারের লিস্ট, অর্ডার হিস্ট্রি</td></tr>
+  <tr><td>Homepage / Banners</td><td>হোমপেজের সেকশন, স্লাইডার, ব্যানার — অন/অফ</td></tr>
+  <tr><td>Store Settings</td><td>নাম, ফোন, ঠিকানা, পেমেন্ট নম্বর, SEO, WhatsApp</td></tr>
+  <tr><td>Shipping</td><td>ডেলিভারি চার্জ (ঢাকার ভিতরে/বাইরে)</td></tr>
+</table>
+
+<h2>২. কুরিয়ার যোগ করবেন কীভাবে (প্রথম কাজ)</h2>
+<p><span class="num">১</span>বাঁ মেনু থেকে <strong>Commerce → Couriers</strong> এ যান।</p>
+<p><span class="num">২</span>প্রথমবার ঢুকলে খালি পাতা দেখবেন — “No courier yet”। নিচে সাজেশন বাটন থাকবে:
+<strong>+ Steadfast</strong>, <strong>+ Pathao</strong>, <strong>+ Sundarban</strong>, <strong>+ RedX</strong>, <strong>+ Own rider</strong>।
+যে কুরিয়ারের সাথে কাজ করেন, সেটাতে ক্লিক করুন — ফর্মটা নাম সহ খুলে যাবে। অথবা উপরে ডান দিকের <strong>+ ADD COURIER</strong> চাপুন।</p>
+<p><span class="num">৩</span>ফর্মে যা যা দিতে হবে:</p>
+<table>
+  <tr><th>ঘর</th><th>কী দিবেন</th><th>কেন দরকার</th></tr>
+  <tr><td>Courier name *</td><td>যেমন Steadfast</td><td>অর্ডারের পাশে এই নামটাই বাটনে দেখাবে</td></tr>
+  <tr><td>Phone / hotline</td><td>কুরিয়ারের হটলাইন</td><td>পার্সেলের ব্যাপারে ফোন দিতে</td></tr>
+  <tr><td>Delivery charge (৳)</td><td>প্রতি পার্সেলে কুরিয়ার আপনাকে যা নেয়, যেমন ৮০</td><td>হিসাবের খাতায় খরচ বসে</td></tr>
+  <tr><td>COD fee (৳)</td><td>ক্যাশ অন ডেলিভারিতে কুরিয়ার যা কাটে</td><td>COD পার্সেলের আসল খরচ বোঝার জন্য</td></tr>
+  <tr><td>Tracking link pattern</td><td>যেমন <code>https://steadfast.com.bd/t/{code}</code></td><td>ট্র্যাকিং কোড বসিয়ে কাস্টমারের জন্য লিংক বানায়</td></tr>
+  <tr><td>Website</td><td>কুরিয়ারের সাইট</td><td>শুধু রেফারেন্স</td></tr>
+  <tr><td>Coverage</td><td>যেমন “All Bangladesh · 24–48h”</td><td>মনে রাখার জন্য</td></tr>
+  <tr><td>Notes</td><td>পিকআপ টাইম, মার্চেন্ট আইডি ইত্যাদি</td><td>নিজের নোট</td></tr>
+  <tr><td>Sort order</td><td>ছোট সংখ্যা আগে দেখাবে</td><td>কোন কুরিয়ার উপরে থাকবে</td></tr>
+</table>
+<p><span class="num">৪</span><strong>Available when handing an order over</strong> সুইচ অন রাখুন (এটা অফ থাকলে অর্ডারে ওই কুরিয়ারের বাটন দেখাবে না)। তারপর <strong>SAVE COURIER</strong>।</p>
+<div class="ok">সেভ হলেই সব অর্ডারের পাশে ওই কুরিয়ারের নামে বাটন চলে আসবে — আলাদা কিছু করতে হবে না। একইভাবে Pathao, Sundarban, নিজের রাইডার — যত কুরিয়ার চান যোগ করুন।</div>
+
+<h2>৩. এক ক্লিকে অর্ডার কুরিয়ারে পাঠানো</h2>
+<h3>ভাগ ১ — অর্ডার লিস্ট থেকেই (দ্রুততম)</h3>
+<p><span class="num">১</span><strong>Orders</strong> এ যান। প্রতিটি সারিতে <strong>COURIER</strong> কলামে আপনার কুরিয়ারগুলোর বাটন থাকবে (যেমন <strong>↦ Steadfast</strong>)।</p>
+<p><span class="num">২</span>যে কুরিয়ারে পাঠাতে চান তার বাটনে একবার ক্লিক করুন। সাথে সাথেই:</p>
+<ul>
+  <li>অর্ডার <strong>SHIPPED</strong> হয়ে যাবে</li>
+  <li>ট্র্যাকিং কোড অটো তৈরি হবে (অর্ডার নম্বরের শেষ ৮ ডিজিট)</li>
+  <li>নিচে সবুজ টোস্ট দেখাবে: <code>SNG-3729303162 → Steadfast · 29303162</code></li>
+  <li>কাস্টমার নোটিফিকেশন পাবে, অর্ডার টাইমলাইনে লেখা থাকবে “Handed to Steadfast”</li>
+</ul>
+<p><span class="num">৩</span>ভুল কুরিয়ারে গেলে ওই সারিতেই <strong>RE-BOOK</strong> চেপে অন্য কুরিয়ার বেছে নিন — অর্ডার আগের তথ্য মুছে নতুন করে বসবে।</p>
+<div class="warn">Delivered বা Cancelled অর্ডারে বাটন থাকে না — ওগুলো আর পাঠানোর দরকার নেই।</div>
+
+<h3>ভাগ ২ — অর্ডারের ভিতরে (ট্র্যাকিং কোড নিজে দিতে চাইলে)</h3>
+<p><span class="num">১</span>Orders থেকে অর্ডার নম্বরে ক্লিক করুন।</p>
+<p><span class="num">২</span>ডান পাশে <strong>Courier</strong> প্যানেলে <strong>Tracking code</strong> ঘরে কুরিয়ারের দেওয়া কোডটা লিখুন (না লিখলে অটো হবে)।</p>
+<p><span class="num">৩</span>যে কুরিয়ারের বাটনে চাপবেন — অর্ডার একই ভাবে SHIPPED হয়ে যাবে, আর “Track parcel” লিংক তৈরি হবে।</p>
+
+<h2>৪. কুরিয়ারের হিসাব (টাকা-পয়সা) দেখা</h2>
+<p><strong>Couriers</strong> পাতার উপরে তিনটি বাক্স: <strong>COURIERS</strong> (কতজন পার্টনার), <strong>PARCELS SENT</strong> (মোট কত পার্সেল গেছে), <strong>COURIER SPEND</strong> (ওই পার্সেলগুলোতে কুরিয়ার খাতে কত টাকা গেছে)।</p>
+<p>নিচে <strong>Waiting to go out</strong> — যে অর্ডারগুলো এখনো কোনো কুরিয়ারে যায়নি, প্রতিটার পাশে কুরিয়ারের বাটন, এক ক্লিকেই পাঠানো যাবে।</p>
+<p>সবচেয়ে নিচে <strong>Hand-over ledger</strong> — প্রতিটি পার্সেলের তারিখ, কাস্টমার, কুরিয়ার, ট্র্যাকিং কোড ও কুরিয়ার খরচ। মাসের শেষে কুরিয়ারকে টাকা মেটাতে এই এক টেবিলই যথেষ্ট।</p>
+
+<h2>৫. ইনভয়েস প্রিন্ট / PDF (ব্যাগে বসানোর জন্য)</h2>
+<p><span class="num">১</span><strong>Orders</strong> লিস্টে প্রতিটি সারির <strong>INVOICE</strong> কলামে দুইটি বাটন:</p>
+<table>
+  <tr><th>বাটন</th><th>কী হবে</th></tr>
+  <tr><td><strong>Print</strong></td><td>ইনভয়েস নতুন ট্যাবে খুলবে — সেখানে Ctrl+P (ম্যাক: Cmd+P) চাপলেই প্রিন্ট</td></tr>
+  <tr><td><strong>PDF</strong></td><td>ইনভয়েস খুলেই প্রিন্ট উইন্ডো আসবে — “Save as PDF” বেছে ফাইল সেভ করুন, পরে প্রিন্ট করুন</td></tr>
+</table>
+<p><span class="num">২</span>অর্ডারের ভিতরের পাতাতেও উপরে ডানে <strong>PRINT INVOICE</strong> আছে।</p>
+<p><span class="num">৩</span>ইনভয়েসে থাকে: অর্ডার নম্বর, তারিখ, পেমেন্ট ধরন, কাস্টমারের নাম-ফোন-ঠিকানা, প্রতিটি প্রোডাক্ট (সাইজ, রঙ, পরিমাণ, দাম), সাবটোটাল, ডিসকাউন্ট, ডেলিভারি চার্জ, মোট — আর কুরিয়ার দিয়ে পাঠানো হলে কুরিয়ার নাম ও ট্র্যাকিং কোডও।</p>
+<div class="ok">প্রিন্ট করার আগে ব্রাউজারের প্রিন্ট প্রিভিউতে “Headers and footers” বন্ধ রাখলে পাতা পরিষ্কার আসবে। A4 পেপারে সবচেয়ে ভালো লাগে।</div>
+
+<h2>৬. অর্ডারের স্ট্যাটাস — কোনটা কখন</h2>
+<table>
+  <tr><th>স্ট্যাটাস</th><th>অর্থ</th></tr>
+  <tr><td>Pending</td><td>নতুন অর্ডার, এখনো কনফার্ম করেননি</td></tr>
+  <tr><td>Confirmed</td><td>ফোনে কাস্টমারের সাথে কথা হয়েছে</td></tr>
+  <tr><td>Processing</td><td>প্যাকিং চলছে</td></tr>
+  <tr><td>Shipped</td><td>কুরিয়ারে দেওয়া হয়েছে (এক ক্লিকে অটো হয়)</td></tr>
+  <tr><td>Delivered</td><td>কাস্টমার পেয়েছেন</td></tr>
+  <tr><td>Cancelled / Returned</td><td>বাতিল বা ফেরত — স্টক আবার যোগ হয়ে যায়</td></tr>
+</table>
+
+<h2>৭. অর্ডার পাওয়ার পর আপনার রুটিন (৫ ধাপ)</h2>
+<ol>
+  <li><strong>Orders</strong> খুলুন — নতুন অর্ডার উপরে থাকবে।</li>
+  <li>কাস্টমারকে ফোন করে কনফার্ম করুন, <strong>Confirmed</strong> করুন (কোনটা পেমেন্ট হলে TrxID মিলিয়ে <strong>Paid</strong> দিন)।</li>
+  <li>প্রোডাক্ট প্যাক করুন, <strong>Processing</strong> দিন।</li>
+  <li><strong>COURIER</strong> কলামে কুরিয়ারের বাটনে এক ক্লিক — পার্সেল বুক, অর্ডার Shipped।</li>
+  <li><strong>PDF</strong> বাটনে ইনভয়েস বের করে প্রিন্ট করুন, ব্যাগে দিন। কুরিয়ার ডেলিভারি দিলে <strong>Delivered</strong> দিন।</li>
+</ol>
+
+<h2>৮. পেমেন্ট নম্বর / অ্যাকাউন্ট বদলানো</h2>
+<p><strong>Store Settings → Payments</strong> ট্যাব। সেখানে bKash, Nagad, Bank transfer আলাদা কার্ড।</p>
+<ul>
+  <li>প্রতিটি কার্ডের অন/অফ সুইচ — অফ করলে চেকআউট থেকে ওই পদ্ধতি পুরো মুছে যায় (ধূসর হয়ে থাকে না)।</li>
+  <li>নম্বর, Account type (Personal/Agent/Merchant), চেকআউটে দেখানোর নোট — সব এখানেই।</li>
+  <li>Bank: Bank name, Account name, Account number, Branch, Routing — ভরে সেভ করুন। টাইলটা চেকআউটে ওই খালি জায়গাতেই বসবে।</li>
+</ul>
+<p class="small">নম্বর বদলালে সাথে সাথে সাইটে দেখা যাবে — কোড ছোঁয়ার দরকার নেই।</p>
+
+<h2>৯. সাবধানতা (এই ভুলগুলো করবেন না)</h2>
+<ul>
+  <li>কুরিয়ারের অর্ডার আগে <strong>RE-BOOK</strong> না করে নতুন করে পাঠাবেন না — একই অর্ডারে দুইবার পাঠালে হিসাব দ্বিগুণ দেখাবে।</li>
+  <li>Payments ট্যাবে নম্বর না দিয়ে সুইচ অন রাখলে চেকআউটে পেমেন্টের নোটিশ আসবে — তাই নম্বর আগে দিন, তারপর অন।</li>
+  <li>কোনো প্রোডাক্ট <strong>Draft</strong> করলে সেটা সাইট থেকে ও তার লিংক থেকেও চলে যায় — বিক্রি বন্ধ করতে চাইলে এটাই সঠিক উপায়।</li>
+  <li>ইনভয়েসে ভুল ঠিকানা দেখলে অর্ডারের ভিতরে গিয়ে কাস্টমারের সাথে মিলিয়ে নিন — ইনভয়েস অর্ডারের ডেটা থেকেই তৈরি হয়।</li>
+  <li>কুরিয়ার ডিলিট করলে পুরোনো পার্সেলের রেকর্ড থাকে, কিন্তু নতুন অর্ডারে ওই বাটন আর আসবে না।</li>
+</ul>
+
+<h2>১০. ছোট প্রশ্ন-উত্তর</h2>
+<p><strong>প্রশ্ন:</strong> কুরিয়ারের বাটন দেখতে পাচ্ছি না কেন?<br>
+<strong>উত্তর:</strong> Couriers পাতায় ওই কুরিয়ার “Paused” থাকলে অথবা কখনো যোগই না করলে বাটন আসবে না। পাশে “Activate” চেপে দিন।</p>
+<p><strong>প্রশ্ন:</strong> ট্র্যাকিং কোড কুরিয়ার পরে দিলে?<br>
+<strong>উত্তর:</strong> অর্ডারের ভিতরে Courier প্যানেলে আবার বুক করলে নতুন কোড বসবে — অথবা কুরিয়ার থেকে পাওয়া কোডটা অ্যাডমিন নোটে লিখে রাখুন।</p>
+<p><strong>প্রশ্ন:</strong> একসাথে ২০টা অর্ডার পাঠাতে চাই?<br>
+<strong>উত্তর:</strong> Orders লিস্টে প্রতিটি সারির বাটনে এক ক্লিক — পাতাটা বদলাতে হয় না, তাই দ্রুত হয়ে যায়। Couriers পাতার “Waiting to go out” থেকেও একই ভাবে করা যায়।</p>
+<p><strong>প্রশ্ন:</strong> কাস্টমার নিজে ট্র্যাক করবে কীভাবে?<br>
+<strong>উত্তর:</strong> সাইটের <strong>Track Order</strong> পাতায় অর্ডার নম্বর + ফোন দিলে স্ট্যাটাস, কুরিয়ারের নাম, কনসাইনমেন্ট নম্বর আর “Track with Steadfast” লিংক দেখবে।</p>
+
+<p class="small" style="margin-top:28px; border-top:1px solid #ded2c0; padding-top:12px;">
+SNIGDHO FASHION · অ্যাডমিন ব্যবহারের নির্দেশিকা · যেকোনো সময় সাইটে ঢুকে এই ধাপগুলো মেনে চলুন।
+</p>
+
+</body>
+</html>

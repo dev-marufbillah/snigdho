@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Package, FolderTree, Sparkles, ShoppingCart, Users, Ticket,
   LayoutTemplate, LayoutGrid, Image as ImageIcon, Navigation, FileText, Star, Mail, Truck,
   Settings, ShieldCheck, ScrollText, Menu, X, LogOut, ChevronRight, Store, PanelBottom, Quote,
-  MessageSquare,
+  MessageSquare, BookOpen,
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { cn } from "@/lib/utils";
@@ -47,6 +47,8 @@ const NAV: NavEntry[] = [
   { href: "/admin/settings", label: "Store Settings", icon: Settings, permission: "settings:write", group: "Settings" },
   { href: "/admin/admins", label: "Admin Users", icon: ShieldCheck, permission: "admins:write", group: "Settings" },
   { href: "/admin/activity-logs", label: "Activity Logs", icon: ScrollText, permission: "logs:read", group: "Settings" },
+  /* The owner's Bangla manual, one click away from wherever he is working. */
+  { href: "/admin/guide", label: "Guide (বাংলা)", icon: BookOpen, permission: "dashboard:view", group: "Settings" },
 ];
 
 export function AdminShell({
@@ -104,6 +106,7 @@ export function AdminShell({
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      {...(item.href === "/admin/guide" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
