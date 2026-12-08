@@ -25,7 +25,12 @@ function SectionShell({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <section className={cn("container-x py-16 md:py-24", className)}>{children}</section>;
+  /* Every section is a reveal target; its `[data-reveal-child]` blocks follow in sequence. */
+  return (
+    <section data-reveal className={cn("container-x py-16 md:py-24", className)}>
+      {children}
+    </section>
+  );
 }
 
 /**
@@ -126,6 +131,7 @@ export function CategoryStrip({
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}
+            data-reveal-child
             className="group relative block aspect-[4/5] overflow-hidden bg-beige"
           >
             <CategoryTileImage category={category} />
@@ -217,7 +223,7 @@ export function ProductSection({
 
 export function BannerBlock({ banner }: { banner: BannerPlacement }) {
   return (
-    <section aria-label={banner.title} className="container-x py-14 md:py-20">
+    <section aria-label={banner.title} className="container-x py-14 md:py-20" data-reveal>
       <div className="grid items-stretch gap-0 overflow-hidden bg-[#3f3a35] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <div className="flex flex-col justify-center px-7 py-14 md:px-14 md:py-20">
           {banner.subtitle ? (
@@ -239,14 +245,17 @@ export function BannerBlock({ banner }: { banner: BannerPlacement }) {
             </Link>
           ) : null}
         </div>
-        <div className="relative min-h-[280px] md:min-h-[460px]">
-          <Image
-            src={banner.image}
-            alt={banner.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover object-[center_25%]"
-          />
+        <div className="relative min-h-[280px] overflow-hidden md:min-h-[460px]">
+          {/* Slight counter-drift: the photo trails the copy panel as the banner crosses the screen. */}
+          <div className="absolute inset-0" data-parallax="0.09" data-scroll-zoom>
+            <Image
+              src={banner.image}
+              alt={banner.title}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover object-[center_25%]"
+            />
+          </div>
           {/* the image bleeds into the copy panel on the left */}
           <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#3f3a35] to-transparent md:block" />
         </div>

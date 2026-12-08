@@ -876,3 +876,32 @@ manage the shop himself — "কুরিয়ার অ্যাড করব 
 - Also produced as a print-ready PDF: `SNIGDHO-admin-guide-bangla.pdf` (workspace root), with a
   **Print / PDF** button on the guide screen.
 - Phone layout checked: 0 px horizontal overflow at 390 px, tables scroll inside their own box.
+
+## Scroll motion: the page moves as you scroll (2026-11-27)
+
+The owner asked for the site to feel premium and alive while scrolling — "site e gele dynamic,
+sundor scroll hoy, valo lagar moto animation". (An earlier attempt — cards revealing on every scroll
+tick — was rejected as twitchy, so this one is deliberately quiet: long easing, small distances,
+one pass each.)
+
+**Now**
+- `components/shared/ScrollMotion.tsx` — ONE IntersectionObserver and ONE passive scroll/rAF loop for
+  the whole page (not a listener per element), rebuilt on client-side navigation.
+- **Reveal**: sections and headings lift 26 px and fade in the first time they enter the viewport;
+  their children (`data-reveal-child` — category tiles, product cards) follow 70 ms apart.
+- **Parallax**: the hero photo drifts at 0.07, the banner photo at 0.09 with a 1.05 → 1 depth zoom,
+  composed in a single transform (an earlier version wrote scale and translate from two loops and the
+  last writer won, so the drift silently did nothing).
+- **Dynamic headline**: each word of the hero headline rises out of its own overflow-hidden line box,
+  60 ms apart, and replays when the carousel advances; the active hero photo breathes (18 s,
+  1.04 → 1.075).
+- Not one pixel of layout shift: transforms/opacity only, `will-change` set, animation paused on a
+  hidden tab.
+- **Accessibility**: under `prefers-reduced-motion: reduce` nothing animates and every reveal target
+  is forced visible (verified: 0 elements left hidden). With JS off, nothing is hidden either — the
+  `motion-ready` class is only added by JS.
+
+**Verified** — production build, 1440 px: word-rise spans present, 0 → 2 sections revealed on the
+first scroll and 12 of 14 by the bottom of the page, banner parallax transform non-identity
+(`-6.26px`) once in view, reduced-motion context leaves 0 hidden elements, 390 px phone has 0 px
+overflow. e2e 77 · 0.

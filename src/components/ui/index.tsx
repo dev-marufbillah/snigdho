@@ -130,7 +130,9 @@ export function SectionHeading({
   action?: ReactNode;
 }) {
   return (
+    /* Reveal on scroll (see ScrollMotion): the heading block lifts in as its section arrives. */
     <div
+      data-reveal
       className={cn(
         "mb-10 flex flex-col gap-3 md:mb-12",
         align === "center" ? "items-center text-center" : "items-start text-left",

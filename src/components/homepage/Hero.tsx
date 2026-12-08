@@ -91,7 +91,8 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
       <div className="relative hidden lg:flex lg:min-h-[100svh]">
         {/* Photo panel — right 50% */}
         <div className="absolute inset-y-0 right-0 flex w-1/2 justify-end pr-[3.25rem] xl:pr-14">
-          <div className="relative h-full w-full">
+          {/* The photo drifts a touch slower than the page — 0.07 is deliberately small; more reads as a gimmick. */}
+          <div className="relative h-full w-full" data-parallax="0.07">
           {data.map((slide, i) => (
             <div
               key={slide._id}
@@ -107,7 +108,7 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
                 fill
                 priority={i === 0}
                 sizes="50vw"
-                className="object-cover object-[center_15%]"
+                className={cn("object-cover object-[center_15%]", i === index && "hero-breath")}
               />
             </div>
           ))}
@@ -141,9 +142,20 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
             </div>
 
             <h1 className="mt-7 font-serif text-[clamp(3rem,6.5vw,6.4rem)] font-normal leading-[0.94] tracking-[-0.02em] text-[#191512]">
+              {/*
+                Each word rises out of its own line box, 60 ms apart, so a new slide reads as if it
+                is being written. Keyed on the slide id, so switching slides replays it.
+              */}
               {lines.map((line, i) => (
                 <span key={`${active._id}-${i}`} className="block">
-                  {line}
+                  {line.split(" ").map((word, w) => (
+                    <span key={`${word}-${w}`} className="word-rise">
+                      <span style={{ animationDelay: `${i * 220 + w * 60}ms` }}>
+                        {word}
+                        {w < line.split(" ").length - 1 ? "\u00A0" : ""}
+                      </span>
+                    </span>
+                  ))}
                 </span>
               ))}
             </h1>

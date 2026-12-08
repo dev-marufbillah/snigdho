@@ -22,7 +22,11 @@ export function ProductCard({
       the same transition the desktop hover gives — the "View product" bar rises from the
       bottom edge and the second photo fades in. Nothing shows before that.
     */
-    <article className={cn("card-reveal group relative flex flex-col", className)}>
+    <article
+      /* Cards join the section's staggered reveal (see ScrollMotion + globals.css). */
+      data-reveal-child
+      className={cn("card-reveal group relative flex flex-col", className)}
+    >
       <Link
         href={`/product/${product.slug}`}
         className="relative block aspect-[3/4] w-full overflow-hidden bg-beige"

@@ -2,6 +2,7 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
 import { getCachedSiteSettings, getFooter } from "@/services/settings";
+import { ScrollMotion } from "@/components/shared/ScrollMotion";
 import { SessionSync } from "@/components/account/SessionSync";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import type { FooterData } from "@/types";
@@ -48,6 +49,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <Providers>
+      <ScrollMotion />
       <main className="min-h-screen">{children}</main>
       <Footer
         data={footerData}
