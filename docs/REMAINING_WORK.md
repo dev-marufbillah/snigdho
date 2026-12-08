@@ -905,3 +905,15 @@ one pass each.)
 first scroll and 12 of 14 by the bottom of the page, banner parallax transform non-identity
 (`-6.26px`) once in view, reduced-motion context leaves 0 hidden elements, 390 px phone has 0 px
 overflow. e2e 77 · 0.
+
+## Request 18 — product card arrival (done)
+
+- `ScrollMotion.tsx`: `stagger()` measures each card's `offsetTop` and gives a **per-row** delay
+  (`--reveal-delay` = column × 90 ms, capped at `columns-1`), re-measured 900 ms after mount and on resize.
+  Cards are observed by their own class (`.card-anim`), not through their section, so a grid far below the
+  section top still arrives.
+- `ProductCard.tsx`: `card-anim` on the `<article>`, photo pair wrapped in `.card-photo`, info block `card-info`.
+- `globals.css`: card rise 34 px + `scale(.985)` (1 s); `.card-photo` curtain-clip + blur 7px→0 + settle 1.06→1;
+  `.card-info` follows 10 px later per card; one sheen sweep; hover = card −4 px and photo 1.045.
+  ⚠️ Never put a transform on the product `<img>` from custom CSS — it kills `group-hover:scale-[1.04]`.
+- Reduced motion / JS-off: everything visible, no transitions (verified).

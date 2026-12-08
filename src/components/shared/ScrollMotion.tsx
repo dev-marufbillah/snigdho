@@ -31,11 +31,65 @@ export function ScrollMotion() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.documentElement.classList.add("motion-ready");
 
-    const revealNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    /*
+     * Cards are revealed on their own (`.card-anim`), not through the section: a long page has grid
+     * rows far below their section's top, and waiting for the section would leave them blank.
+     */
+    const revealNodes = [
+      ...Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]")),
+      ...Array.from(document.querySelectorAll<HTMLElement>(".card-anim")),
+    ];
     if (reduce) {
       revealNodes.forEach((node) => node.classList.add("is-revealed"));
       return;
     }
+
+    /**
+     * Choreography.
+     *
+     * Every reveal child gets its own delay, written as the `--reveal-delay` custom property:
+     *  - inside a product grid the index is **per row** (cards on one line share an `offsetTop`), so
+     *    a 4-up row arrives as a wave and the next row starts again at zero — no long tail;
+     *  - everywhere else the index is simply the child's position, capped so a long list never
+     *    ends with a card waiting a second and a half.
+     *
+     * Measured from layout (`offsetTop`), not from the viewport, and re-run once the images and
+     * fonts have settled — an early measurement saw every card on one line and flattened the wave.
+     */
+    const stagger = () => {
+      const columns = window.matchMedia("(min-width: 1024px)").matches
+        ? 4
+        : window.matchMedia("(min-width: 768px)").matches
+          ? 3
+          : 2;
+
+      for (const grid of document.querySelectorAll<HTMLElement>(".product-grid")) {
+        let lastTop: number | null = null;
+        let position = 0;
+        for (const card of Array.from(grid.children) as HTMLElement[]) {
+          const top = card.offsetTop;
+          if (lastTop === null || Math.abs(top - lastTop) > 4) {
+            lastTop = top;
+            position = 0;
+          }
+          card.style.setProperty("--reveal-delay", `${Math.min(position, columns - 1) * 90}ms`);
+          position += 1;
+        }
+      }
+
+      for (const container of document.querySelectorAll<HTMLElement>("[data-reveal]")) {
+        if (container.querySelector(".product-grid")) continue;
+        (Array.from(container.querySelectorAll<HTMLElement>("[data-reveal-child]")) as HTMLElement[]).forEach(
+          (child, index) => {
+            if (child.closest(".product-grid")) return;
+            child.style.setProperty("--reveal-delay", `${Math.min(index, 5) * 70}ms`);
+          },
+        );
+      }
+    };
+    stagger();
+    /* Re-measure after the first paint settles (images/fonts change row heights). */
+    const settleTimer = window.setTimeout(stagger, 900);
 
     /* ── Reveal ── */
     const observer = new IntersectionObserver(
@@ -99,6 +153,15 @@ export function ScrollMotion() {
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onScroll);
     }
+    /* Re-measure the rows after a resize (the column count changes the stagger pattern). */
+    let resizeTimer = 0;
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      window.clearTimeout(settleTimer);
+      resizeTimer = window.setTimeout(stagger, 180);
+    };
+    window.addEventListener("resize", onResize);
+
     const onVisibility = () => {
       if (document.visibilityState === "visible") onScroll();
     };
@@ -108,6 +171,9 @@ export function ScrollMotion() {
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.clearTimeout(resizeTimer);
+      window.clearTimeout(settleTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       if (frame) window.cancelAnimationFrame(frame);
     };

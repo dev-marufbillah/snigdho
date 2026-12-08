@@ -353,25 +353,27 @@ html.motion-ready [data-reveal].is-revealed {
   opacity: 1;
   transform: none;
 }
-/* Sequenced children: each one starts 70 ms after the one before. */
+/* Sequenced children: each one starts 70 ms after the one before, and product cards get their own
+   row-aware delay from ScrollMotion (`--reveal-delay`), so a row of four arrives as a wave. */
 html.motion-ready [data-reveal] [data-reveal-child] {
   opacity: 0;
   transform: translate3d(0, 18px, 0);
   transition:
     opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 html.motion-ready [data-reveal].is-revealed [data-reveal-child] {
   opacity: 1;
   transform: none;
 }
+/* Fallback stagger for anything JS could not measure (kept short — JS writes --reveal-delay). */
 [data-reveal-child]:nth-child(1) { transition-delay: 0ms; }
-[data-reveal-child]:nth-child(2) { transition-delay: 70ms; }
-[data-reveal-child]:nth-child(3) { transition-delay: 140ms; }
-[data-reveal-child]:nth-child(4) { transition-delay: 210ms; }
-[data-reveal-child]:nth-child(5) { transition-delay: 280ms; }
-[data-reveal-child]:nth-child(6) { transition-delay: 350ms; }
-[data-reveal-child]:nth-child(n + 7) { transition-delay: 400ms; }
+[data-reveal-child]:nth-child(2) { transition-delay: 60ms; }
+[data-reveal-child]:nth-child(3) { transition-delay: 120ms; }
+[data-reveal-child]:nth-child(4) { transition-delay: 180ms; }
+[data-reveal-child]:nth-child(5) { transition-delay: 240ms; }
+[data-reveal-child]:nth-child(n + 6) { transition-delay: 300ms; }
 
 /* Parallax / depth targets are driven transform-style from JS. */
 [data-parallax],
@@ -429,5 +431,110 @@ html.motion-ready [data-reveal].is-revealed [data-reveal-child] {
   [data-parallax],
   [data-scroll-zoom] {
     transform: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Product cards arrive (scroll motion, second pass)
+   The card rises a touch further than plain blocks and its photo
+   settles from 1.06 → 1, so a grid reads as a real arrival rather
+   than a fade. Hover still lifts the card; the two never fight
+   because hover owns the outer transform and the photo owns its own.
+   ───────────────────────────────────────────────────────────── */
+html.motion-ready .card-anim {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0) scale(0.985);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+html.motion-ready .card-anim.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+/* The photo settles while the card rises, and hover swaps the scale afterwards. Both live on a
+   wrapper INSIDE the card (`.card-photo`), never on the <img> itself — the card's own zoom is a
+   Tailwind utility on that img and an inline transform here would have cancelled it. */
+html.motion-ready .card-anim .card-photo {
+  transform: scale(1.06);
+  filter: blur(7px);
+  /* The photo opens like a curtain a beat after its card starts to rise, so the wave reads as
+     cards landing and photographs settling into focus — not one flat block of movement. */
+  clip-path: inset(0 0 100% 0);
+  transition:
+    transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 1s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.7s ease;
+  transition-delay: calc(var(--reveal-delay, 0ms) + 90ms);
+}
+html.motion-ready .card-anim.is-revealed .card-photo {
+  transform: scale(1);
+  filter: blur(0);
+  clip-path: inset(0 0 0% 0);
+}
+/* Then the words: name, category, price follow the photograph up by a few pixels. */
+html.motion-ready .card-anim .card-info {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--reveal-delay, 0ms) + 150ms);
+}
+html.motion-ready .card-anim.is-revealed .card-info {
+  opacity: 1;
+  transform: none;
+}
+html.motion-ready .card-anim.is-revealed:hover .card-photo,
+html.motion-ready .card-anim.is-revealed:focus-within .card-photo {
+  transform: scale(1.045);
+  transition-delay: 0ms;
+}
+html.motion-ready .card-anim.is-revealed:hover {
+  transform: translate3d(0, -4px, 0);
+  transition-delay: 0ms;
+}
+
+/* The sheen: one soft diagonal highlight that crosses the photo as the card lands. */
+@keyframes cardSheen {
+  from { transform: translateX(-115%) skewX(-14deg); opacity: 0; }
+  35% { opacity: 0.55; }
+  to { transform: translateX(115%) skewX(-14deg); opacity: 0; }
+}
+html.motion-ready [data-reveal].is-revealed .card-reveal .card-sheen {
+  animation: cardSheen 1.25s cubic-bezier(0.33, 0, 0.2, 1) both;
+  animation-delay: calc(var(--reveal-delay, 0ms) + 220ms);
+}
+
+/* Section headings get a hairline that draws itself. */
+html.motion-ready [data-reveal] .rule-draw {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion-ready .card-anim,
+  html.motion-ready .card-anim.is-revealed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html.motion-ready .card-anim .card-photo,
+  html.motion-ready .card-anim.is-revealed .card-photo {
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  html.motion-ready .card-anim .card-info,
+  html.motion-ready .card-anim.is-revealed .card-info {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html.motion-ready .card-anim .card-sheen {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }
