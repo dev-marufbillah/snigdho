@@ -1,5 +1,5 @@
 import { connectDB } from "@/lib/db/connect";
-import { Order, type IOrder } from "@/models";
+import { Courier, Order, type IOrder } from "@/models";
 import { getCurrentAdmin } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/permissions";
 import { fail, ok, guard } from "@/lib/api";
@@ -25,10 +25,26 @@ export const GET = guard(async (request: Request) => {
   }
   if (status && status !== "all") filter.status = status;
 
-  const [items, total] = await Promise.all([
+  const [items, total, partners] = await Promise.all([
     Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Order.countDocuments(filter),
+    /*
+     * The list screen books parcels too, so it needs the partners as one compact list. Sending it
+     * with the page saves the table a second round trip before its courier buttons can work.
+     */
+    Courier.find({ isActive: true }).select("name deliveryCharge").sort({ order: 1, name: 1 }).lean(),
   ]);
 
-  return ok({ items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) });
+  return ok({
+    items,
+    total,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+    couriers: partners.map((partner) => ({
+      _id: String(partner._id),
+      name: partner.name,
+      deliveryCharge: partner.deliveryCharge ?? 0,
+    })),
+  });
 });

@@ -12,7 +12,7 @@ type Params = { params: Promise<{ id: string }> };
  * GET /api/admin/orders/[id]/invoice
  * Printable HTML invoice — open in a new tab and print / save as PDF.
  */
-export const GET = guard(async (_request: Request, context: Params) => {
+export const GET = guard(async (request: Request, context: Params) => {
   const admin = await getCurrentAdmin();
   if (!admin) return new Response("Unauthorized", { status: 401 });
   if (!hasPermission(admin.role, "orders:read")) return new Response("Forbidden", { status: 403 });
@@ -24,6 +24,13 @@ export const GET = guard(async (_request: Request, context: Params) => {
     getSiteSettings(),
   ]);
   if (!order) return new Response("Order not found", { status: 404 });
+
+  /*
+   * `?download=1` prints the same sheet straight to a PDF via the browser's own print engine
+   * (window.print() on load, "Save as PDF" preselected) — the owner asked to be able to print a
+   * packing slip from the orders list without a detour through a new tab and a dialog.
+   */
+  const download = new URL(request.url).searchParams.get("download") === "1";
 
   const rows = order.items
     .map(
@@ -57,7 +64,7 @@ export const GET = guard(async (_request: Request, context: Params) => {
   .totals div { display: flex; justify-content: space-between; padding: 6px 0; }
   .totals .grand { border-top: 1px solid #1c1917; margin-top: 8px; padding-top: 10px; font-weight: 600; font-size: 15px; }
   .foot { margin-top: 34px; font-size: 11px; color:#7a6f66; text-align: center; }
-  @media print { body { background: #fff; padding: 0; } .sheet { border: 0; padding: 0; } }
+  @media print { body { background: #fff; padding: 0; } .sheet { border: 0; padding: 0; } .noprint { display: none; } }
 </style></head>
 <body><div class="sheet">
   <div class="brand"><h1>${escapeHtml(settings.siteName)}</h1><small>INVOICE</small></div>
@@ -85,6 +92,7 @@ export const GET = guard(async (_request: Request, context: Params) => {
     <div><span>Delivery</span><span>${formatBDT(order.shippingCharge)}</span></div>
     <div class="grand"><span>Total</span><span>${formatBDT(order.total)}</span></div>
   </div>
+  ${download ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},250);});</script>' : ""}
   <div class="foot">${escapeHtml(settings.siteName)} · ${escapeHtml(settings.phone)} · ${escapeHtml(settings.contactEmail)}<br/>Thank you for shopping with us.</div>
 </div></body></html>`;
 

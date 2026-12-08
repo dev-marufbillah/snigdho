@@ -834,3 +834,27 @@ of the tile disappearing. Footer reads the same switch.
 
 **Verified** at 1200 px, three states measured: bank off → 2·2; bank on with an empty account →
 2·2 + full-width card; bank on and filled → 2·2 + full-width card. e2e 77 · 0.
+
+## Orders list: hand over + print the invoice without opening the order (2026-11-27)
+
+The owner wanted two things straight off **Admin → Orders**: pick any incoming order and send it to
+whichever courier he chooses **in one click**, and get that order's invoice to print / PDF from the
+same screen.
+
+**Now**
+- Every row carries a **Courier** cell: one button per active partner (`↦ Steadfast`). One click
+  books the parcel — the row reloads showing the courier and its tracking code — with a toast
+  confirming `SNG-… → Steadfast · 03525858`. If the order already went out, the cell shows the
+  courier + tracking and offers **Re-book** with the other partners (wrong-partner fix).
+  Delivered / cancelled rows show — instead of a button.
+- The partner list rides along with the orders page payload (`/api/admin/orders` → `couriers`), so the
+  buttons work on the first paint with no extra request; `DataTable` gained an `onData` hook for it.
+- Every row carries an **Invoice** cell: **Print** (opens the sheet in a new tab) and **PDF**
+  (same sheet, auto-opens the browser's print dialog with *Save as PDF* preselected, so it can be
+  printed and put in a bag).
+- No courier saved yet → the cell links straight to **Admin → Couriers** instead of showing nothing.
+
+**Verified** — Playwright against a production build with two live orders: 5 rows rendered with a
+`STEADFAST` button each, one click flipped the row to SHIPPED with tracking `90826696` and the
+Re-book affordance appeared; `?download=1` invoice contains the order number and the autoprint
+hook while the plain invoice URL does not. e2e 77 · 0.

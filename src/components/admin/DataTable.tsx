@@ -26,6 +26,7 @@ export function DataTable<T extends { _id: string }>({
   refreshKey = 0,
   limit = 20,
   extraParams = {},
+  onData,
 }: {
   endpoint: string;
   columns: Column<T>[];
@@ -36,6 +37,11 @@ export function DataTable<T extends { _id: string }>({
   limit?: number;
   /** Additional query params sent with every request (e.g. { stock: "low" }). */
   extraParams?: Record<string, string>;
+  /**
+   * Everything the endpoint returned besides the page itself — used by the orders table to learn
+   * the courier list without a second request.
+   */
+  onData?: (payload: Record<string, unknown>) => void;
 }) {
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
@@ -65,13 +71,14 @@ export function DataTable<T extends { _id: string }>({
       const res = await fetch(`${endpoint}?${params.toString()}`, { cache: "no-store" });
       const json = (await res.json()) as {
         ok: boolean;
-        data?: { items: T[]; total: number; totalPages: number };
+        data?: { items: T[]; total: number; totalPages: number } & Record<string, unknown>;
         error?: string;
       };
       if (!json.ok || !json.data) throw new Error(json.error ?? "Could not load data.");
       setItems(json.data.items);
       setTotal(json.data.total);
       setTotalPages(json.data.totalPages);
+      onData?.(json.data as Record<string, unknown>);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load data.");
       setItems([]);
