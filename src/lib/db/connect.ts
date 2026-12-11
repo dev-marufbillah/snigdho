@@ -43,9 +43,25 @@ export async function connectDB(): Promise<typeof mongoose> {
 
   try {
     cached.conn = await cached.promise;
-  } catch (error) {
+  } catch {
     cached.promise = null;
-    throw error;
+    /*
+     * A cold Atlas tenant occasionally refuses the very first selection (server selection
+     * timeout, a dropped SRV lookup). One immediate retry turns that from a shopper-facing
+     * "Something went wrong" page into ~200 ms of extra latency. Real credential failures fail
+     * the retry too and still surface normally.
+     */
+    cached.promise = mongoose.connect(env.mongodbUri, {
+      bufferCommands: false,
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10_000,
+    });
+    try {
+      cached.conn = await cached.promise;
+    } catch (retryError) {
+      cached.promise = null;
+      throw retryError;
+    }
   }
   if (mongoose.connection.readyState !== 1) {
     // Connected object without a live socket — start over on the next call.

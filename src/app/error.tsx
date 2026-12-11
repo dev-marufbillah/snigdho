@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 /**
@@ -18,6 +18,34 @@ export default function StoreError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  /*
+   * Most of these "hiccups" are not bugs at all: they are a tab left open while a new production
+   * deploy went live. The old page then asks for a JavaScript chunk that belonged to the previous
+   * build, Vercel answers 404, and the client router throws — the shopper sees an error page for
+   * something a plain reload fixes. So the boundary heals itself when the failure is a chunk/import
+   * error, once per session (the flag stops a reload loop if the asset really is gone).
+   */
+  const [healing, setHealing] = useState(false);
+
+  useEffect(() => {
+    const message = `${error.name} ${error.message}`;
+    const isChunkFailure =
+      /ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed|Failed to fetch/i.test(
+        message,
+      );
+    if (!isChunkFailure) return;
+
+    const key = "snigdho:chunk-heal";
+    try {
+      if (sessionStorage.getItem(key) === "1") return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* Private mode — heal anyway; the reload lands on fresh assets. */
+    }
+    setHealing(true);
+    window.location.reload();
+  }, [error]);
+
   useEffect(() => {
     // Surfaced in the browser console + Vercel function logs, without leaking it to the shopper.
     console.error("[storefront]", error);
@@ -39,7 +67,7 @@ export default function StoreError({
           onClick={reset}
           className="inline-flex h-11 items-center justify-center bg-ink px-7 text-[11px] uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-brown"
         >
-          Try again
+          {healing ? "Reloading…" : "Try again"}
         </button>
         <Link
           href="/"
