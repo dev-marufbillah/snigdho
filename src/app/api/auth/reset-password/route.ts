@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { connectDB } from "@/lib/db/connect";
 import { User } from "@/models";
-import { hashPassword } from "@/lib/auth/session";
+import { hashPassword, revokeUserSessions } from "@/lib/auth/session";
 import { resetPasswordSchema } from "@/lib/validations";
 import { fail, ok, parseBody, guard } from "@/lib/api";
 
@@ -21,6 +21,9 @@ export const POST = guard(async (request: Request) => {
   user.resetTokenHash = undefined;
   user.resetTokenExpiresAt = undefined;
   await user.save();
+
+  /* Every existing session (including one an attacker may hold) dies with the old password. */
+  await revokeUserSessions(String(user._id));
 
   return ok({ reset: true });
 });

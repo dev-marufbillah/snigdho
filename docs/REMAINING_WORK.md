@@ -956,3 +956,31 @@ the same feel on the homepage, light enough to stay fast.
   `.card-glare` highlight. Transform stays on the card, never on the `<img>` (hover zoom intact).
 - Measured: home load 424 ms, LCP 348 ms, 388 KB total (190 KB fonts, 196 KB images), 0 JS bytes for
   the 3D layer; phone: no tilt, no overflow; reduced-motion: no transforms.
+
+## Request 21 — security & production hardening audit (done)
+
+Checkpoint: branch `security/hardening-audit` on top of `55b35e8`.
+
+**Fixed**
+1. **Session revocation** — `User.tokenVersion`; a JWT alone is no longer enough. `readSession()` now
+   verifies the token *against the DB* (token version, `isActive`, live admin role), so sign-out,
+   password change/reset, admin deactivation and role changes kill open sessions instantly.
+2. **Logout** clears the cookie *and* revokes; admin sign-out also ends the storefront session.
+3. **Password change / reset** revoke every other device and re-issue the current one.
+4. **Super-admin protection** — the last active Super Admin can no longer be demoted (delete already
+   had this guard).
+5. **Error hygiene** — `guard()` never returns `error.message`; only deliberate `ApiError`s are shown,
+   everything else becomes a generic 500 with the real error kept in the server log. Registration no
+   longer echoes arbitrary messages.
+6. **Query hardening** — `/api/products` validates `page/limit/minPrice/maxPrice` (NaN used to reach
+   Mongo) and whitelists `sort`; `/api/search` bounds `limit`.
+7. **Rate limits** — search 120/min, catalogue 600/min per IP; the limiter map is now bounded
+   (10k keys) and sweeps expired windows.
+8. **Upload hardening** — magic-byte sniffing (JPEG/PNG/GIF/WEBP/AVIF); the stored extension comes
+   from the sniffed type, never the client filename (stored-XSS fix for the local fallback).
+9. **Headers** — CSP (self + the CDNs actually used, `frame-ancestors 'self'`, `object-src 'none'`),
+   HSTS 1y preload, Permissions-Policy, COOP; `/admin/*` and `/api/*` are `no-store`.
+10. **SSLCommerz** — payment initiation now checks order ownership (guests may only pay guest
+    orders); IPN/callback parse malformed bodies safely instead of throwing.
+11. Body-size guard (256 KB) on JSON APIs; removed 3 unused imports (ESLint now clean).
+12. Dependency bumps: nodemailer 10.6, sharp 0.35.6, postcss 8.5.35.

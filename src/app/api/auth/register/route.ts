@@ -10,7 +10,6 @@ import {
   ok,
   parseBody,
   rateLimit,
-  toErrorMessage,
 } from "@/lib/api";
 
 export const POST = guard(async (request: Request) => {
@@ -37,6 +36,7 @@ export const POST = guard(async (request: Request) => {
       email: user.email,
       name: user.name,
       role: "customer",
+      tokenVersion: (user as unknown as { tokenVersion?: number }).tokenVersion ?? 0,
     });
 
     return ok({ id: String(user._id), name: user.name, email: user.email }, { status: 201 });
@@ -44,6 +44,9 @@ export const POST = guard(async (request: Request) => {
     if (error instanceof ApiValidationError) throw error; // handled by guard() as a 422
     console.error("[register]", error);
     const duplicate = error instanceof Error && error.message.includes("E11000");
-    return fail(toErrorMessage(error), duplicate ? 409 : 400);
+    return fail(
+      duplicate ? "An account with this email already exists." : "We could not create your account. Please try again.",
+      duplicate ? 409 : 400,
+    );
   }
 });

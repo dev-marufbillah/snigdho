@@ -18,7 +18,7 @@ export async function loginHandler(request: Request, scope: "customer" | "admin"
   await connectDB();
 
   const user = await User.findOne({ email: payload.email })
-    .select("+passwordHash")
+    .select("+passwordHash +tokenVersion")
     .lean<IUser & { passwordHash: string }>();
 
   // Constant-ish response regardless of which factor failed.
@@ -40,6 +40,7 @@ export async function loginHandler(request: Request, scope: "customer" | "admin"
     email: user.email,
     name: user.name,
     role: user.role,
+    tokenVersion: (user as unknown as { tokenVersion?: number }).tokenVersion ?? 0,
   });
 
   return ok({
@@ -47,5 +48,6 @@ export async function loginHandler(request: Request, scope: "customer" | "admin"
     name: user.name,
     email: user.email,
     role: user.role,
+    tokenVersion: (user as unknown as { tokenVersion?: number }).tokenVersion ?? 0,
   });
 }

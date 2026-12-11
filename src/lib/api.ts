@@ -64,7 +64,16 @@ export function zodFieldErrors(error: ZodError): Record<string, string> {
  */
 export const withApi = guard;
 
+/** Anything larger than this is not a form we accept — refuse before parsing it. */
+const MAX_JSON_BYTES = 256 * 1024;
+
 export async function parseBody<T>(request: Request, schema: ZodSchema<T>): Promise<T> {
+  /* Cheap size guard: `content-length` is a hint, an absent one is not fatal. */
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) {
+    throw new ApiError("That request was too large.", 413);
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();
@@ -86,9 +95,24 @@ export async function parseBody<T>(request: Request, schema: ZodSchema<T>): Prom
  * `hits` map for Redis/Upstash — the interface stays the same.
  */
 const hits = new Map<string, { count: number; resetAt: number }>();
+/* Bounded memory: an attacker rotating IPs must not grow this map without limit. */
+const RATE_LIMIT_MAX_KEYS = 10_000;
 
 export function rateLimit(key: string, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
   const now = Date.now();
+
+  /* Opportunistic sweep of expired windows (cheap: at most a few thousand entries). */
+  if (hits.size > RATE_LIMIT_MAX_KEYS / 2) {
+    for (const [entryKey, value] of hits) {
+      if (value.resetAt < now) hits.delete(entryKey);
+    }
+    /* Still full of live keys: drop the oldest so the map can never grow unbounded. */
+    if (hits.size >= RATE_LIMIT_MAX_KEYS) {
+      const oldest = [...hits.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt).slice(0, hits.size - RATE_LIMIT_MAX_KEYS + 1);
+      for (const [entryKey] of oldest) hits.delete(entryKey);
+    }
+  }
+
   const entry = hits.get(key);
   if (!entry || entry.resetAt < now) {
     hits.set(key, { count: 1, resetAt: now + windowMs });
@@ -105,6 +129,22 @@ export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]!.trim();
   return request.headers.get("x-real-ip") ?? "unknown";
+}
+
+/**
+ * Deliberate, client-safe failure. Route code that wants a specific message thrown from deep inside
+ * a service uses this; `guard` shows its message to the caller. Anything else is treated as an
+ * internal error and reported generically.
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
 }
 
 /** Validation failure raised by `parseBody`, translated to a 422 by `guard`. */
@@ -184,9 +224,21 @@ export function guard(handler: AnyRouteHandler): AnyRouteHandler {
       }
       const isDuplicate = error instanceof Error && error.message.includes("E11000");
       if (!isDuplicate) console.error("[api] unhandled handler error:", error);
-      return fail(toErrorMessage(error), isDuplicate ? 409 : 500, {
-        code: isDuplicate ? ERROR_CODES.conflict : ERROR_CODES.server,
-      });
+
+      /*
+       * Never hand internal text back to the client. `error.message` used to be returned verbatim,
+       * which leaked Mongo cast errors, collection names and file paths to whoever triggered them.
+       * Only messages we authored deliberately (ApiError) are shown; everything else becomes a
+       * generic 500. The real error stays in the server log above.
+       */
+      if (error instanceof ApiError) {
+        return fail(error.message, error.status, { code: error.code ?? ERROR_CODES.server });
+      }
+      return fail(
+        isDuplicate ? "That value already exists. Please use a different one." : "Something went wrong on our side. Please try again.",
+        isDuplicate ? 409 : 500,
+        { code: isDuplicate ? ERROR_CODES.conflict : ERROR_CODES.server },
+      );
     }
   };
 }

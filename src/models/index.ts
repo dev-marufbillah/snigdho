@@ -20,6 +20,12 @@ export interface IUser {
   emailVerified: boolean;
   wishlist: Ref[];
   lastLoginAt?: Date;
+  /**
+   * Bumped on sign-out, password change/reset and admin deactivation. Every server-side session
+   * check compares this against the `ver` claim in the cookie, so a signed-out or deactivated
+   * session stops working immediately instead of living on for up to 30 days.
+   */
+  tokenVersion: number;
   resetTokenHash?: string;
   resetTokenExpiresAt?: Date;
   createdAt: Date;
@@ -42,6 +48,7 @@ const userSchema = new Schema<IUser>(
     emailVerified: { type: Boolean, default: false },
     wishlist: [{ type: Schema.Types.ObjectId, ref: "Product" }],
     lastLoginAt: Date,
+    tokenVersion: { type: Number, default: 0, select: false },
     resetTokenHash: { type: String, select: false },
     resetTokenExpiresAt: { type: Date, select: false },
   },

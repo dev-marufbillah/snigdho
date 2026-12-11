@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { connectDB } from "@/lib/db/connect";
 import { Address, Order, User } from "@/models";
-import { getCurrentAdmin } from "@/lib/auth/session";
+import { getCurrentAdmin, revokeUserSessions } from "@/lib/auth/session";
 import { hasPermission } from "@/lib/permissions";
 import { fail, ok, parseBody, guard } from "@/lib/api";
 import { logActivity } from "@/lib/auth/activity";
@@ -46,6 +46,9 @@ export const PATCH = guard(async (request: Request, context: Params) => {
     { new: true },
   ).lean();
   if (!updated) return fail("Customer not found.", 404);
+
+  /* Deactivating must end the customer's live sessions now, not when the cookie expires. */
+  if (!payload.isActive) await revokeUserSessions(id);
 
   await logActivity({
     actor: admin, action: "customer.status", entity: "User", entityId: id,

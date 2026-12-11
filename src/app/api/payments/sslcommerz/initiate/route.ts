@@ -2,6 +2,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db/connect";
 import { Order } from "@/models";
 import { fail, getClientIp, guard, ok, parseBody, rateLimit } from "@/lib/api";
+import { getCustomerSession } from "@/lib/auth/session";
 import { initiatePayment, isPaymentConfigured } from "@/lib/payments/sslcommerz";
 
 const schema = z.object({ orderId: z.string().min(6) });
@@ -24,6 +25,20 @@ export const POST = guard(async (request: Request) => {
   await connectDB();
   const order = await Order.findById(orderId);
   if (!order) return fail("Order not found.", 404);
+
+  /*
+   * Ownership check. Without it, anyone holding an order id (a shared screenshot, a support email,
+   * a guessed ObjectId) could open a payment session on someone else's order. Signed-in customers
+   * may pay their own order; guests may pay an order that was placed without an account.
+   */
+  const session = await getCustomerSession();
+  if (session) {
+    if (order.user && String(order.user) !== String(session.sub)) {
+      return fail("Order not found.", 404);
+    }
+  } else if (order.user) {
+    return fail("Please sign in to pay for this order.", 401);
+  }
   if (order.paymentMethod === "cod") return fail("This order is set to cash on delivery.", 400);
   if (order.paymentStatus === "paid") return fail("This order has already been paid.", 409);
   if (order.status === "cancelled" || order.status === "returned") {

@@ -11,6 +11,34 @@ const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
 
 /**
+ * Sniff the real file type from its magic bytes.
+ *
+ * `file.type` is whatever the browser claims, and the local-storage fallback used to keep the
+ * client's own extension: an "image/png" that was really HTML (or an SVG carrying a script) would be
+ * written to /public/uploads and served from our own origin — stored XSS with a trusted URL. The
+ * extension is now derived from the sniffed type only, and anything that is not a raster image is
+ * refused.
+ */
+function sniffImage(buffer: Buffer): { mime: string; ext: string } | null {
+  if (buffer.length < 12) return null;
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return { mime: "image/jpeg", ext: ".jpg" };
+  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return { mime: "image/png", ext: ".png" };
+  }
+  const head = buffer.subarray(0, 6).toString("ascii");
+  if (head === "GIF87a" || head === "GIF89a") return { mime: "image/gif", ext: ".gif" };
+  if (buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP") {
+    return { mime: "image/webp", ext: ".webp" };
+  }
+  /* AVIF/HEIF: ISO-BMFF box with an ftyp brand. */
+  if (buffer.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buffer.subarray(8, 12).toString("ascii");
+    if (brand === "avif" || brand === "avis") return { mime: "image/avif", ext: ".avif" };
+  }
+  return null;
+}
+
+/**
  * POST /api/uploads
  * Multipart image upload used by the admin dashboard. Stores to Cloudinary when
  * configured, otherwise falls back to /public/uploads for local development.
@@ -32,6 +60,12 @@ export const POST = guard(async (request: Request) => {
 
   const buffer = Buffer.from(await file.arrayBuffer());
 
+  /* The declared type must match the actual bytes. */
+  const sniffed = sniffImage(buffer);
+  if (!sniffed || !ALLOWED.has(sniffed.mime)) {
+    return fail("That file is not a valid image. Please upload a JPG, PNG, WEBP, AVIF or GIF.", 415);
+  }
+
   if (isCloudinaryConfigured()) {
     try {
       const result = await uploadBuffer(buffer, `${env.cloudinary.folder}/${folder}`);
@@ -50,8 +84,8 @@ export const POST = guard(async (request: Request) => {
     );
   }
 
-  const ext = path.extname(file.name) || ".jpg";
-  const name = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}${ext}`;
+  /* Extension comes from the sniffed bytes, never from the uploaded file name. */
+  const name = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${sniffed.ext}`;
   const dir = path.join(process.cwd(), "public", "uploads", folder || "general");
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, name), buffer);
