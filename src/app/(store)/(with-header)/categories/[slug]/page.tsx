@@ -6,10 +6,8 @@ import { Category, Product } from "@/models";
 import { listProducts } from "@/services/products";
 import Link from "next/link";
 import { CatalogueBrowser } from "@/components/products/CatalogueBrowser";
-import { ProductGrid } from "@/components/products/ProductCard";
-import { Pagination } from "@/components/products/Pagination";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 import { formatBDT } from "@/lib/utils";
 import type { ICategory } from "@/models";
 

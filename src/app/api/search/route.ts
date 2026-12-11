@@ -1,11 +1,16 @@
 import { listProducts } from "@/services/products";
-import { ok, guard } from "@/lib/api";
+import { fail, getClientIp, ok, guard, rateLimit } from "@/lib/api";
 
 /** GET /api/search?q= — lightweight typeahead / search results feed. */
 export const GET = guard(async (request: Request) => {
+  /* Typeahead is fired on almost every keystroke — a generous ceiling, but a ceiling. */
+  const limitPerMinute = rateLimit(`search:${getClientIp(request)}`, 120, 60 * 1000);
+  if (!limitPerMinute.allowed) return fail("Please slow down a moment.", 429);
+
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
-  const limit = Math.min(12, Math.max(1, Number(url.searchParams.get("limit") ?? 6)));
+  const rawLimit = Number(url.searchParams.get("limit") ?? 6);
+  const limit = Number.isFinite(rawLimit) ? Math.min(12, Math.max(1, Math.trunc(rawLimit))) : 6;
 
   if (q.length < 2) return ok({ products: [], total: 0 });
 

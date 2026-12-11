@@ -25,8 +25,13 @@ function toRecord(form: FormData): Record<string, string> {
  * shopper back to the order page with a message.
  */
 export async function POST(request: Request) {
-  const form = await request.formData();
-  const payload = toRecord(form);
+  let payload: Record<string, string>;
+  try {
+    payload = toRecord(await request.formData());
+  } catch {
+    /* A malformed callback must go back to the shop, never surface a 500. */
+    return NextResponse.redirect(`${appUrl()}/account/orders?payment=invalid`, { status: 303 });
+  }
 
   const orderId = payload.tran_id;
   if (!orderId) return NextResponse.redirect(`${appUrl()}/checkout?payment=invalid`, 303);

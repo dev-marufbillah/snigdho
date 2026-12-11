@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/db/connect";
 import { User, Address } from "@/models";
-import { getCustomerSession, hashPassword, verifyPassword } from "@/lib/auth/session";
+import { createSession, getCustomerSession, hashPassword, revokeUserSessions, verifyPassword } from "@/lib/auth/session";
 import { changePasswordSchema, profileSchema } from "@/lib/validations";
 import { fail, ok, parseBody, guard } from "@/lib/api";
 
@@ -33,6 +33,20 @@ export const PUT = guard(async (request: Request) => {
 
   user.passwordHash = await hashPassword(payload.newPassword);
   await user.save();
+
+  /*
+   * A password change must end every other session: otherwise a device that still holds an old
+   * cookie keeps its access, which defeats the point of changing the password.
+   * The current device is re-issued a session straight away so the customer is not logged out.
+   */
+  await revokeUserSessions(session.sub);
+  await createSession({
+    _id: String(user._id),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    tokenVersion: ((user as unknown as { tokenVersion?: number }).tokenVersion ?? 0) + 1,
+  });
   return ok({ updated: true });
 });
 
