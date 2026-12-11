@@ -29,6 +29,8 @@ export function ProductCard({
         lives on the `.card-photo` wrapper, so the <img>'s own Tailwind zoom keeps working.
       */
       data-reveal-child
+      /* `data-tilt` = the card leans toward the cursor (see Tilt3D); the CSS lives in globals.css. */
+      data-tilt
       className={cn("card-anim card-reveal group relative flex flex-col", className)}
     >
       <Link
@@ -80,6 +82,9 @@ export function ProductCard({
             </span>
           ) : null}
         </div>
+
+        {/* Light that follows the cursor across the card. Purely decorative, pointer-events none. */}
+        <span className="card-glare pointer-events-none absolute inset-0 z-[5]" aria-hidden />
 
         <span className="card-reveal-cta pointer-events-none absolute inset-x-3 bottom-3 translate-y-2 bg-ink/90 py-2.5 text-center text-[10.5px] font-medium uppercase tracking-[0.18em] text-ivory opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
           View Product

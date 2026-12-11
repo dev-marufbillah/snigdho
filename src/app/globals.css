@@ -495,3 +495,89 @@ html.motion-ready [data-reveal] .rule-draw {
     transition: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   3D layer (request 20) — CSS only, no engine
+   A grid is given one perspective and one vanishing point, so
+   the cards read as objects standing on a table. Each card leans
+   toward the cursor and carries a highlight that follows it.
+   The transforms are written by Tilt3D as --tx/--ty; nothing here
+   touches the <img> (hover zoom stays a Tailwind utility).
+   ───────────────────────────────────────────────────────────── */
+.tilt-scene {
+  perspective: 1400px;
+  perspective-origin: 50% 40%;
+}
+
+html.motion-ready [data-tilt] {
+  transform-style: flat;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+html.motion-ready [data-tilt].is-revealed {
+  transition:
+    transform 0.18s cubic-bezier(0.33, 0, 0.2, 1),
+    box-shadow 0.4s ease;
+}
+/* Only after the arrival has finished may the pointer lean the card. */
+html.motion-ready [data-tilt].is-revealed.is-tilting {
+  transform: translate3d(0, -6px, 0) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+  box-shadow:
+    0 26px 50px -34px rgba(28, 25, 23, 0.55),
+    0 2px 0 -1px rgba(28, 25, 23, 0.06);
+}
+
+/* The highlight that follows the cursor. Hidden until the card is hovered. */
+.card-glare {
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--px, 50%) var(--py, 50%),
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0.06) 42%,
+    transparent 64%
+  );
+  transition: opacity 0.4s ease;
+  mix-blend-mode: soft-light;
+}
+html.motion-ready [data-tilt].is-tilting .card-glare {
+  opacity: 1;
+}
+
+/* Hero camera: the photo drifts a few pixels against the cursor (damped in Tilt3D). */
+html.motion-ready [data-hero-3d] .hero-3d-layer {
+  transform: translate3d(calc(var(--mx, 0) * -10px), calc(var(--my, 0) * -8px), 0) scale(1.03);
+  transition: transform 0.2s linear;
+  will-change: transform;
+}
+html.motion-ready [data-hero-3d] .hero-3d-plane {
+  transform: translate3d(calc(var(--mx, 0) * 22px), calc(var(--my, 0) * 16px), 0);
+  transition: transform 0.25s linear;
+}
+html.motion-ready [data-hero-3d] .hero-3d-badge {
+  transform: translate3d(calc(var(--mx, 0) * 16px), calc(var(--my, 0) * 12px), 0);
+  transition: transform 0.2s linear;
+}
+
+/* Category / collection tiles share the same lean, a little softer. */
+html.motion-ready [data-tilt="tile"].is-revealed.is-tilting {
+  transform: translate3d(0, -5px, 0) rotateX(calc(var(--tx, 0deg) * 0.6)) rotateY(calc(var(--ty, 0deg) * 0.6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion-ready [data-tilt],
+  html.motion-ready [data-tilt].is-revealed.is-tilting,
+  html.motion-ready [data-hero-3d] .hero-3d-layer,
+  html.motion-ready [data-hero-3d] .hero-3d-plane {
+  transform: translate3d(calc(var(--mx, 0) * 22px), calc(var(--my, 0) * 16px), 0);
+  transition: transform 0.25s linear;
+}
+html.motion-ready [data-hero-3d] .hero-3d-badge {
+    transform: none !important;
+    transition: none !important;
+  }
+  .card-glare {
+    display: none;
+  }
+}

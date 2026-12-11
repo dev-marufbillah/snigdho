@@ -90,9 +90,18 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
       {/* ───────────────────────── Desktop (lg+) ───────────────────────── */}
       <div className="relative hidden lg:flex lg:min-h-[100svh]">
         {/* Photo panel — right 50% */}
-        <div className="absolute inset-y-0 right-0 flex w-1/2 justify-end pr-[3.25rem] xl:pr-14">
-          {/* The photo drifts a touch slower than the page — 0.07 is deliberately small; more reads as a gimmick. */}
+        <div className="absolute inset-y-0 right-0 flex w-1/2 justify-end pr-[3.25rem] xl:pr-14" data-hero-3d>
+          {/*
+            The photo drifts a touch slower than the page (0.07 — more reads as a gimmick) AND, inside
+            it, a hair against the cursor (`hero-3d-layer`, driven by Tilt3D). Two elements on purpose:
+            the parallax owns this one, the pointer camera owns the inner one, so neither cancels the
+            other's transform.
+          */}
           <div className="relative h-full w-full" data-parallax="0.07">
+          {/* An ivory plane sitting behind the photo, drifting the opposite way — the thing that
+              makes the panel read as depth rather than a flat picture. */}
+          <div className="hero-3d-plane pointer-events-none absolute inset-y-8 left-8 right-4 border border-ink/10 bg-[#f4eee4]" aria-hidden />
+          <div className="hero-3d-layer absolute inset-0">
           {data.map((slide, i) => (
             <div
               key={slide._id}
@@ -114,6 +123,16 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
           ))}
           {/* Soft seam so the photo melts into the ivory panel */}
           <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-[#efe7da] via-[#efe7da]/45 to-transparent" />
+          </div>
+
+          {/* A printed caption rail that floats on its own plane — the one element that visibly
+              separates from the photo as the cursor moves. */}
+          <div className="hero-3d-badge pointer-events-none absolute bottom-14 left-10 z-10 hidden xl:block">
+            <div className="border border-ink/15 bg-ivory/70 px-4 py-3 backdrop-blur-[2px]">
+              <p className="text-[9px] uppercase tracking-[0.34em] text-ink-soft/80">The Winter Edit</p>
+              <p className="mt-1 font-serif text-[15px] text-[#191512]">Layers, considered.</p>
+            </div>
+          </div>
           </div>
         </div>
 
@@ -193,7 +212,10 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
       {/* ───────────────────────── Mobile / tablet (< lg) ───────────────────────── */}
       {/* Image first and full-width, then the copy on clean ivory beneath it. */}
       <div className="lg:hidden">
-        <div className="relative h-[62svh] min-h-[380px] w-full">
+        {/* No cursor on a phone, so the depth here comes from the scroll: the photo drifts against the
+            page while the copy slides over it. */}
+        <div className="relative h-[62svh] min-h-[380px] w-full overflow-hidden">
+          <div className="absolute inset-0" data-parallax="0.06" data-scroll-zoom>
           {data.map((slide, i) => (
             <div
               key={`${slide._id}-m`}
@@ -213,6 +235,7 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
               />
             </div>
           ))}
+          </div>
           {/* Soft seam into the ivory copy block below */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#efe7da] to-transparent" />
 

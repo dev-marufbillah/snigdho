@@ -3,6 +3,7 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
 import { getCachedSiteSettings, getFooter } from "@/services/settings";
 import { ScrollMotion } from "@/components/shared/ScrollMotion";
+import { Tilt3D } from "@/components/shared/Tilt3D";
 import { SessionSync } from "@/components/account/SessionSync";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import type { FooterData } from "@/types";
@@ -50,6 +51,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <Providers>
       <ScrollMotion />
+      {/* Pointer tilt / hero camera. Zero dependencies, off on touch and reduced-motion. */}
+      <Tilt3D />
       <main className="min-h-screen">{children}</main>
       <Footer
         data={footerData}

@@ -937,3 +937,22 @@ page back to the top, so choosing three sizes threw the visitor to the top three
   grid is never stuck at `opacity: 0`.
 - `/api/products` now accepts `sizes` and `colors`; the API's `{ ok, data }` envelope is unwrapped
   client-side (silently reading `.products` off the envelope once emptied the whole page).
+
+## Request 20 — 3D / cinematic layer, homepage first (done)
+
+Owner showed two reference shorts (luxury 3D handbag site, cinematic clothing site) and asked for
+the same feel on the homepage, light enough to stay fast.
+
+- New `src/components/shared/Tilt3D.tsx` — no engine, no dependency (~5 KB gzip):
+  - `[data-tilt]` cards lean toward the cursor (`--tx/--ty`) with a `--px/--py` highlight; delegated
+    pointer events (one listener per page), cleared on leave.
+  - each section holding cards becomes a `.tilt-scene` (perspective 1400px, one vanishing point).
+  - `[data-hero-3d]` receives a damped `--mx/--my` that drifts the hero photo, its backing ivory
+    plane (opposite direction) and the "The Winter Edit" caption badge at different depths.
+  - off entirely on touch-only devices and under `prefers-reduced-motion`.
+- Hero: photo panel = parallax wrapper (outer) + `hero-3d-layer` (inner), backing `hero-3d-plane`,
+  floating caption card. Mobile hero gained scroll parallax + depth zoom instead of pointer tilt.
+- Cards / category tiles / collection cards / banner carry `data-tilt`; product card has a
+  `.card-glare` highlight. Transform stays on the card, never on the `<img>` (hover zoom intact).
+- Measured: home load 424 ms, LCP 348 ms, 388 KB total (190 KB fonts, 196 KB images), 0 JS bytes for
+  the 3D layer; phone: no tilt, no overflow; reduced-motion: no transforms.

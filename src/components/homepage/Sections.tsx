@@ -132,6 +132,7 @@ export function CategoryStrip({
             key={category._id}
             href={`/categories/${category.slug}`}
             data-reveal-child
+            data-tilt="tile"
             className="group relative block aspect-[4/5] overflow-hidden bg-beige"
           >
             <CategoryTileImage category={category} />
@@ -223,8 +224,17 @@ export function ProductSection({
 
 export function BannerBlock({ banner }: { banner: BannerPlacement }) {
   return (
-    <section aria-label={banner.title} className="container-x py-14 md:py-20" data-reveal>
-      <div className="grid items-stretch gap-0 overflow-hidden bg-[#3f3a35] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <section
+      aria-label={banner.title}
+      className="container-x py-14 md:py-20"
+      data-reveal
+      data-tilt="banner"
+      data-3d-card
+    >
+      <div
+        className="grid items-stretch gap-0 overflow-hidden bg-[#3f3a35] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
+        style={{ boxShadow: "0 40px 70px -60px rgba(28,25,23,0.75)" }}
+      >
         <div className="flex flex-col justify-center px-7 py-14 md:px-14 md:py-20">
           {banner.subtitle ? (
             <p className="text-[10px] font-medium uppercase tracking-[0.34em] text-ivory/65">{banner.subtitle}</p>
@@ -280,6 +290,8 @@ export function CollectionsBlock({ collections }: { collections: CollectionCardD
         {lead ? (
           <Link
             href={`/collections/${lead.slug}`}
+            data-tilt="tile"
+            data-reveal-child
             className="group relative block aspect-[4/5] overflow-hidden bg-beige lg:aspect-auto lg:min-h-[620px]"
           >
             {lead.banner ? (
@@ -314,6 +326,8 @@ export function CollectionsBlock({ collections }: { collections: CollectionCardD
             <Link
               key={collection._id}
               href={`/collections/${collection.slug}`}
+              data-tilt="tile"
+              data-reveal-child
               className="group relative block aspect-[16/11] overflow-hidden bg-beige lg:aspect-[16/9]"
             >
               {collection.banner ? (
