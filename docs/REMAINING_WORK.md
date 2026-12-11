@@ -984,3 +984,20 @@ Checkpoint: branch `security/hardening-audit` on top of `55b35e8`.
     orders); IPN/callback parse malformed bodies safely instead of throwing.
 11. Body-size guard (256 KB) on JSON APIs; removed 3 unused imports (ESLint now clean).
 12. Dependency bumps: nodemailer 10.6, sharp 0.35.6, postcss 8.5.35.
+
+## Request 22 — Longines-style motion & layout polish (done)
+
+Reference: longines.com homepage. Four moves re-cut in the SNIGDHO palette (no redesign):
+
+1. **`mask-reveal`** — each hero slide is uncovered bottom→top (`clip-path` keyframe) instead of a
+   plain cross-fade, so a slide change reads as a curtain lifting.
+2. **`ken-burns`** — 18 s drift/zoom loop on the active hero photo (desktop + mobile), replacing the
+   old one-shot `hero-breath`.
+3. **`rule-draw-grow`** — the hairline beside the eyebrow draws itself as each slide's copy appears.
+4. **`[data-unmask]`** — category tiles, collection banners and the mid-page banner unmask on scroll
+   (clip-path, GPU only, staggered by `--reveal-delay`). Wrapped images are observed through their
+   parent because a clipped absolutely-positioned box can be invisible to IntersectionObserver — plus
+   a scroll-tick fallback so a picture can never stay clipped.
+
+All four are transform/clip-path/opacity only, and all are disabled under `prefers-reduced-motion`
+(verified: 0 clipped elements, no animation).

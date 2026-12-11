@@ -581,3 +581,72 @@ html.motion-ready [data-hero-3d] .hero-3d-badge {
     display: none;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Longines-grade detail (request 22)
+   Four moves taken from the Longines homepage and re-cut in
+   SNIGDHO's ivory/ink palette:
+
+     1. `mask-reveal` — a photo is uncovered from the bottom up
+        instead of cross-fading, so a slide change reads as a
+        curtain lifting rather than a picture swapping.
+     2. `ken-burns` — a very slow (18 s) drift + zoom on the
+        active hero photo. Slow enough to feel like breathing.
+     3. `rule-draw-grow` — a hairline that draws itself beside
+        the eyebrow as the copy appears.
+     4. `[data-unmask]` — images further down the page unmask as
+        they enter the viewport (clip-path, GPU only).
+   All of it is transform/clip-path/opacity and all of it is off
+   under prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────── */
+@keyframes maskUp {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.mask-reveal {
+  animation: maskUp 1.1s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes kenBurns {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  50% { transform: scale(1.09) translate3d(0, -1.2%, 0); }
+  to { transform: scale(1.04) translate3d(0, 0, 0); }
+}
+.ken-burns {
+  animation: kenBurns 18s ease-in-out infinite;
+  transform-origin: 50% 45%;
+  will-change: transform;
+}
+
+@keyframes ruleGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.rule-draw-grow {
+  transform-origin: left center;
+  animation: ruleGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+/* Images that unmask as they scroll in. The element starts fully clipped and is released once
+   ScrollMotion marks it `.is-revealed`; the delay lets a row of tiles follow each other. */
+html.motion-ready [data-unmask] {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1.15s cubic-bezier(0.76, 0, 0.24, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+html.motion-ready [data-unmask].is-revealed {
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask-reveal,
+  .ken-burns,
+  .rule-draw-grow {
+    animation: none !important;
+  }
+  html.motion-ready [data-unmask],
+  html.motion-ready [data-unmask].is-revealed {
+    clip-path: none !important;
+    transition: none !important;
+  }
+}

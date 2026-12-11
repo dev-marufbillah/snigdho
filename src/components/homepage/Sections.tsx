@@ -135,7 +135,9 @@ export function CategoryStrip({
             data-tilt="tile"
             className="group relative block aspect-[4/5] overflow-hidden bg-beige"
           >
-            <CategoryTileImage category={category} />
+            <div className="absolute inset-0" data-unmask>
+              <CategoryTileImage category={category} />
+            </div>
             <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4">
               <h3 className="text-sm font-medium tracking-wide text-ivory">{category.name}</h3>
@@ -257,7 +259,7 @@ export function BannerBlock({ banner }: { banner: BannerPlacement }) {
         </div>
         <div className="relative min-h-[280px] overflow-hidden md:min-h-[460px]">
           {/* Slight counter-drift: the photo trails the copy panel as the banner crosses the screen. */}
-          <div className="absolute inset-0" data-parallax="0.09" data-scroll-zoom>
+          <div className="absolute inset-0" data-parallax="0.09" data-scroll-zoom data-unmask>
             <Image
               src={banner.image}
               alt={banner.title}
@@ -295,13 +297,15 @@ export function CollectionsBlock({ collections }: { collections: CollectionCardD
             className="group relative block aspect-[4/5] overflow-hidden bg-beige lg:aspect-auto lg:min-h-[620px]"
           >
             {lead.banner ? (
-              <Image
-                src={lead.banner}
-                alt={lead.name}
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover transition-transform duration-[1100ms] group-hover:scale-[1.04]"
-              />
+              <div className="absolute inset-0" data-unmask>
+                <Image
+                  src={lead.banner}
+                  alt={lead.name}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover transition-transform duration-[1100ms] group-hover:scale-[1.04]"
+                />
+              </div>
             ) : null}
             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 md:p-8">
@@ -331,13 +335,15 @@ export function CollectionsBlock({ collections }: { collections: CollectionCardD
               className="group relative block aspect-[16/11] overflow-hidden bg-beige lg:aspect-[16/9]"
             >
               {collection.banner ? (
-                <Image
-                  src={collection.banner}
-                  alt={collection.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 40vw"
-                  className="object-cover transition-transform duration-[1000ms] group-hover:scale-[1.04]"
-                />
+                <div className="absolute inset-0" data-unmask>
+                  <Image
+                    src={collection.banner}
+                    alt={collection.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 40vw"
+                    className="object-cover transition-transform duration-[1000ms] group-hover:scale-[1.04]"
+                  />
+                </div>
               ) : null}
               <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 md:p-6">

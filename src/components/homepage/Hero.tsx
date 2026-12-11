@@ -105,20 +105,25 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
           {data.map((slide, i) => (
             <div
               key={slide._id}
+              /* `mask-reveal` is the Longines move: the photo is uncovered from the bottom up
+                 rather than cross-fading in, so each slide change feels like a curtain lifting. */
               className={cn(
-                "absolute inset-0 transition-opacity duration-[1200ms] ease-out",
-                i === index ? "opacity-100" : "opacity-0",
+                "absolute inset-0 transition-opacity duration-300",
+                i === index ? "opacity-100 mask-reveal" : "opacity-0",
               )}
               aria-hidden={i !== index}
             >
-              <Image
-                src={slide.desktopImage}
-                alt={slide.heading.replace(/\n/g, " ")}
-                fill
-                priority={i === 0}
-                sizes="50vw"
-                className={cn("object-cover object-[center_15%]", i === index && "hero-breath")}
-              />
+              {/* Inner wrapper owns the slow ken-burns breathe; outer owns the mask + hero camera. */}
+              <div className={cn("relative h-full w-full", i === index && "ken-burns")}>
+                <Image
+                  src={slide.desktopImage}
+                  alt={slide.heading.replace(/\n/g, " ")}
+                  fill
+                  priority={i === 0}
+                  sizes="50vw"
+                  className="object-cover object-[center_15%]"
+                />
+              </div>
             </div>
           ))}
           {/* Soft seam so the photo melts into the ivory panel */}
@@ -154,7 +159,8 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
             className="animate-fade-up flex max-w-[34rem] flex-1 flex-col justify-center pb-[max(4rem,10vh)] pt-7"
           >
             <div className="flex items-center gap-3">
-              <span className="h-px w-10 bg-ink/40" aria-hidden />
+              {/* The rule draws itself left-to-right as the copy appears — Longines' signature detail. */}
+              <span className="rule-draw-grow h-px w-10 bg-ink/40" aria-hidden />
               <span className="text-[10.5px] font-medium uppercase tracking-[0.32em] text-ink-soft">
                 {active.eyebrow}
               </span>
@@ -220,19 +226,21 @@ export function Hero({ slides }: { slides: HeroSlideData[] }) {
             <div
               key={`${slide._id}-m`}
               className={cn(
-                "absolute inset-0 transition-opacity duration-[1200ms] ease-out",
-                i === index ? "opacity-100" : "opacity-0",
+                "absolute inset-0 transition-opacity duration-300",
+                i === index ? "opacity-100 mask-reveal" : "opacity-0",
               )}
               aria-hidden={i !== index}
             >
-              <Image
-                src={slide.desktopImage}
-                alt={slide.heading.replace(/\n/g, " ")}
-                fill
-                priority={i === 0}
-                sizes="100vw"
-                className="object-cover object-[center_14%]"
-              />
+              <div className={cn("relative h-full w-full", i === index && "ken-burns")}>
+                <Image
+                  src={slide.desktopImage}
+                  alt={slide.heading.replace(/\n/g, " ")}
+                  fill
+                  priority={i === 0}
+                  sizes="100vw"
+                  className="object-cover object-[center_14%]"
+                />
+              </div>
             </div>
           ))}
           </div>

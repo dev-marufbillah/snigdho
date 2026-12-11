@@ -38,6 +38,8 @@ export function ScrollMotion() {
     const revealNodes = [
       ...Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]")),
       ...Array.from(document.querySelectorAll<HTMLElement>(".card-anim")),
+      /* Images that unmask on entry (Longines-style curtain). */
+      ...Array.from(document.querySelectorAll<HTMLElement>("[data-unmask]")),
     ];
     if (reduce) {
       revealNodes.forEach((node) => node.classList.add("is-revealed"));
@@ -99,9 +101,9 @@ export function ScrollMotion() {
      */
     const reviveNew = (root: Node) => {
       if (!(root instanceof HTMLElement)) return;
-      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], .card-anim"))];
+      const candidates = [root, ...Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], .card-anim, [data-unmask]"))];
       for (const node of candidates) {
-        if (node.matches("[data-reveal], .card-anim")) node.classList.add("is-revealed");
+        if (node.matches("[data-reveal], .card-anim, [data-unmask]")) node.classList.add("is-revealed");
       }
     };
     const mutations = new MutationObserver((records) => {
@@ -123,7 +125,35 @@ export function ScrollMotion() {
       /* Start a little before the element is fully on screen, so the motion finishes as it lands. */
       { rootMargin: "0px 0px -8% 0px", threshold: 0.06 },
     );
-    revealNodes.forEach((node) => observer.observe(node));
+    /*
+     * Zero-size or fully clipped wrappers (the `[data-unmask]` boxes are absolutely positioned
+     * around an image, and a clip-path can keep a box out of IntersectionObserver's reach) are
+     * watched through their PARENT, which always has real geometry — otherwise they would stay
+     * clipped for ever and the picture would look simply missing.
+     */
+    revealNodes.forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      const box = { width: rect.width, height: rect.height };
+      if (box.width < 2 || box.height < 2) {
+        const parent = node.parentElement;
+        if (parent) observer.observe(parent);
+      }
+      observer.observe(node);
+    });
+
+    /* Belt and braces for the clipped wrappers: reveal on a scroll tick when near the viewport. */
+    const unmaskNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-unmask]")).filter(
+      (node) => !node.classList.contains("is-revealed"),
+    );
+    const revealUnmasked = () => {
+      for (const node of unmaskNodes) {
+        let box = node.getBoundingClientRect();
+        if (box.width < 2 || box.height < 2) {
+          box = (node.parentElement ?? node).getBoundingClientRect();
+        }
+        if (box.top < window.innerHeight * 0.94 && box.bottom > -80) node.classList.add("is-revealed");
+      }
+    };
 
     /* ── Parallax / depth ── */
     const parallaxNodes = Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]")).map(
@@ -167,11 +197,14 @@ export function ScrollMotion() {
     };
 
     const hasMotion = combined.size > 0;
+    revealUnmasked();
     if (hasMotion) {
       update();
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onScroll);
     }
+    /* Always listen for scroll while unmask wrappers are waiting — cheap (one rAF-free loop). */
+    if (unmaskNodes.length) window.addEventListener("scroll", revealUnmasked, { passive: true });
     /* Re-measure the rows after a resize (the column count changes the stagger pattern). */
     let resizeTimer = 0;
     const onResize = () => {
@@ -191,6 +224,7 @@ export function ScrollMotion() {
       mutations.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", revealUnmasked);
       window.removeEventListener("resize", onResize);
       window.clearTimeout(resizeTimer);
       window.clearTimeout(settleTimer);
