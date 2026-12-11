@@ -139,6 +139,8 @@ export function CategoryStrip({
               <CategoryTileImage category={category} />
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
+            {/* Hairline frame inset from the photo edge — Longines frames every picture this way. */}
+            <span className="pointer-events-none absolute inset-2 border border-ivory/0 transition-colors duration-500 group-hover:border-ivory/45" aria-hidden />
             <div className="absolute inset-x-0 bottom-0 p-4">
               <h3 className="text-sm font-medium tracking-wide text-ivory">{category.name}</h3>
               <span className="mt-1 flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-ivory/75">
@@ -242,7 +244,15 @@ export function BannerBlock({ banner }: { banner: BannerPlacement }) {
             <p className="text-[10px] font-medium uppercase tracking-[0.34em] text-ivory/65">{banner.subtitle}</p>
           ) : null}
           <h2 className="mt-5 font-serif text-[clamp(2rem,4.4vw,3.2rem)] font-normal leading-[1.02] text-ivory">
-            {banner.title}
+            {/* Word-by-word rise, the same gesture as the hero headline. */}
+            {banner.title.split(" ").map((word, i) => (
+              <span key={`${word}-${i}`} className="word-rise">
+                <span style={{ animationDelay: `${i * 70}ms` }}>
+                  {word}
+                  {i < banner.title.split(" ").length - 1 ? "\u00A0" : ""}
+                </span>
+              </span>
+            ))}
           </h2>
           {banner.description ? (
             <p className="mt-5 max-w-sm text-[13.5px] leading-[1.85] text-ivory/75">{banner.description}</p>
@@ -267,6 +277,14 @@ export function BannerBlock({ banner }: { banner: BannerPlacement }) {
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover object-[center_25%]"
             />
+          </div>
+          {/* Caption rail, pinned bottom-left of the photo like Longines' "Read more" bracket.
+              It rides its own plane (`hero-3d-badge`) so it separates from the photo on pointer move. */}
+          <div className="hero-3d-badge pointer-events-none absolute bottom-6 left-6 z-10">
+            <div className="curve-frame border border-ivory/35 px-4 py-2.5">
+              <p className="text-[8.5px] uppercase tracking-[0.32em] text-ivory/70">The Edit</p>
+              <p className="mt-0.5 font-serif text-[13px] text-ivory/95">{banner.title}</p>
+            </div>
           </div>
           {/* the image bleeds into the copy panel on the left */}
           <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#3f3a35] to-transparent md:block" />
@@ -308,11 +326,22 @@ export function CollectionsBlock({ collections }: { collections: CollectionCardD
               </div>
             ) : null}
             <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent" />
+            {/* Numbered rail, top-right — Longines' editorial index marker. */}
+            <span className="pointer-events-none absolute right-6 top-6 font-serif text-[12px] tracking-[0.24em] text-ivory/80 md:right-8 md:top-7">
+              01
+            </span>
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 md:p-8">
               <div>
                 <p className="text-[9.5px] uppercase tracking-[0.24em] text-ivory/70">Featured edit</p>
                 <h3 className="mt-2 font-serif text-[clamp(1.5rem,2.6vw,2.2rem)] leading-tight text-ivory">
-                  {lead.name}
+                  {lead.name.split(" ").map((word, i) => (
+                    <span key={`${word}-${i}`} className="word-rise">
+                      <span style={{ animationDelay: `${i * 70}ms` }}>
+                        {word}
+                        {i < lead.name.split(" ").length - 1 ? "\u00A0" : ""}
+                      </span>
+                    </span>
+                  ))}
                 </h3>
                 {lead.description ? (
                   <p className="mt-2 max-w-sm text-[12.5px] leading-relaxed text-ivory/80">{lead.description}</p>

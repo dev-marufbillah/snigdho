@@ -1001,3 +1001,20 @@ Reference: longines.com homepage. Four moves re-cut in the SNIGDHO palette (no r
 
 All four are transform/clip-path/opacity only, and all are disabled under `prefers-reduced-motion`
 (verified: 0 clipped elements, no animation).
+
+## Request 23 — the Longines details that were still missing (done)
+
+Owner reported the first pass "did not look added". Four things were genuinely absent and are now in:
+
+1. **TV-static page dissolve** — `PageDissolve` (client, ~1 KB, mounted once in the store layout).
+   Every internal link click plays a cream sheet that breaks up into static (`staticDissolve`,
+   0.62 s, stepped) exactly like Longines' page transition. Never on first paint, never on
+   external/new-tab/hash/download/API links, never under `prefers-reduced-motion`, and never twice
+   in a row. (First attempt re-ran its effect per route, so the sheet was never cleaned up — fixed
+   by mounting once and clearing leftovers.)
+2. **Open-corner caption card** — `.curve-frame` (bracket corners drawn with two pseudo-elements) on
+   the banner photo, riding the 3D badge plane. This is the Longines "Read more" card.
+3. **Word-by-word headline reveal outside the hero** — banner and collection-lead titles now use the
+   same `.word-rise` gesture as the hero, so the editorial headings animate on arrival.
+4. **Editorial index + framed photos** — `01` index marker on the lead collection card and a hairline
+   inner frame on every category tile (fades in on hover).

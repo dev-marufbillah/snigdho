@@ -650,3 +650,73 @@ html.motion-ready [data-unmask].is-revealed {
     transition: none !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Request 23 — the Longines details that were still missing
+   ───────────────────────────────────────────────────────────── */
+
+/* Bracket frame: the corners are open, exactly like Longines' small caption cards. */
+.curve-frame {
+  position: relative;
+  background: rgba(28, 25, 23, 0.28);
+  backdrop-filter: blur(6px);
+}
+.curve-frame::before,
+.curve-frame::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 1px solid rgba(255, 253, 250, 0.75);
+  pointer-events: none;
+}
+.curve-frame::before {
+  top: -1px;
+  left: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.curve-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+/* TV-static dissolve, the Longines page-transition gesture: the sheet breaks up into
+   pixel blocks on the way in. Two stacked layers of stepped gradients read as static. */
+@keyframes staticDissolve {
+  0% {
+    opacity: 1;
+    filter: blur(0px);
+    -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 60%);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(6px);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 0%);
+  }
+}
+.page-dissolve {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background-color: #efe7da;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(25, 21, 18, 0.12) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(90deg, rgba(25, 21, 18, 0.1) 0 2px, transparent 2px 5px),
+    radial-gradient(circle at 50% 50%, #efe7da 0%, #e6dccc 100%);
+  animation: staticDissolve 0.62s steps(14, end) forwards;
+}
+
+/* Hero copy may rise out of its line box; the mask must never clip the descenders. */
+.word-rise {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-dissolve { display: none; }
+}
