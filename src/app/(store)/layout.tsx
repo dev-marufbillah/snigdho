@@ -2,9 +2,11 @@ import { Footer } from "@/components/layout/Footer";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Providers } from "@/components/shared/Providers";
 import { getCachedSiteSettings, getFooter } from "@/services/settings";
+import { getCachedShippingPromise } from "@/services/shipping";
 import { ScrollMotion } from "@/components/shared/ScrollMotion";
 import { Tilt3D } from "@/components/shared/Tilt3D";
 import { PageDissolve } from "@/components/shared/PageDissolve";
+import { ShippingRail } from "@/components/shared/ShippingRail";
 import { SessionSync } from "@/components/account/SessionSync";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import type { FooterData } from "@/types";
@@ -32,6 +34,8 @@ import type { FooterData } from "@/types";
 export const revalidate = 60;
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  /* Rendered into the DOM as data so the delivery rail needs no extra request of its own. */
+  const shippingPromise = await getCachedShippingPromise();
   const [footer, site] = await Promise.all([getFooter(), getCachedSiteSettings()]);
 
   const footerData: FooterData | null = footer
@@ -56,6 +60,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Tilt3D />
       {/* Longines-style static dissolve on every internal navigation (desktop + mobile). */}
       <PageDissolve />
+      {/* The server hands the promise straight to the client rail — no fetch, no layout shift. */}
+      <ShippingRail promise={shippingPromise} />
       <main className="min-h-screen">{children}</main>
       <Footer
         data={footerData}

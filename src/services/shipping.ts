@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { connectDB } from "@/lib/db/connect";
 import { ShippingSettings, type IShippingSettings } from "@/models";
 
@@ -20,6 +21,39 @@ export async function getShippingSettings(): Promise<IShippingSettings> {
   const created = await ShippingSettings.create({ key: "shipping" });
   return created.toObject() as IShippingSettings;
 }
+
+/**
+ * The promise a shopper is allowed to see on every page: what it costs, where it is free, how long
+ * it takes, how long they have to send something back. Reads from the same settings doc the admin
+ * edits in Shipping → nothing new to maintain.
+ */
+export type ShippingPromise = {
+  insideDhaka: number;
+  outsideDhaka: number;
+  freeShippingThreshold: number;
+  estimatedDelivery: string;
+  returnWindowDays: number;
+};
+
+/** Cached for the public shell — the admin save already revalidates `shipping` writes. */
+export const getCachedShippingPromise = unstable_cache(
+  async (): Promise<ShippingPromise> => {
+    try {
+      const settings = await getShippingSettings();
+      return {
+        insideDhaka: settings.insideDhaka ?? DEFAULT_SHIPPING.insideDhaka,
+        outsideDhaka: settings.outsideDhaka ?? DEFAULT_SHIPPING.outsideDhaka,
+        freeShippingThreshold: settings.freeShippingThreshold ?? DEFAULT_SHIPPING.freeShippingThreshold,
+        estimatedDelivery: settings.estimatedDelivery || DEFAULT_SHIPPING.estimatedDelivery,
+        returnWindowDays: settings.returnWindowDays ?? DEFAULT_SHIPPING.returnWindowDays,
+      };
+    } catch {
+      return { ...DEFAULT_SHIPPING };
+    }
+  },
+  ["shipping-promise"],
+  { tags: ["shipping"], revalidate: 300 },
+);
 
 /** Charge for a district, honouring per-district overrides, zones, and free shipping threshold. */
 export function resolveShippingCharge(

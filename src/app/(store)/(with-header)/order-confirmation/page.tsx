@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Package, Phone, Truck } from "lucide-react";
 import { getOrderByNumber } from "@/services/orders";
+import { getCachedSiteSettings } from "@/services/settings";
+import { PaymentInstructions } from "@/components/checkout/PaymentInstructions";
 import { formatBDT, formatDate } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui";
 
@@ -17,6 +19,8 @@ type SearchParams = Promise<{ order?: string }>;
 export default async function OrderConfirmationPage({ searchParams }: { searchParams: SearchParams }) {
   const { order: orderNumber } = await searchParams;
   const order = orderNumber ? await getOrderByNumber(orderNumber) : null;
+  /* Manual-payment numbers are admin-editable; only the method the shopper picked is shown. */
+  const site = await getCachedSiteSettings();
 
   return (
     <div className="container-x pb-24 pt-32">
@@ -99,6 +103,19 @@ export default async function OrderConfirmationPage({ searchParams }: { searchPa
               </p>
             </div>
           </div>
+        ) : null}
+
+        {order && order.paymentStatus !== "paid" ? (
+          <PaymentInstructions
+            info={{
+              method: order.paymentMethod,
+              amount: order.total,
+              orderNumber: order.orderNumber,
+              bkash: site.payments?.bkash,
+              nagad: site.payments?.nagad,
+              bank: site.payments?.bank,
+            }}
+          />
         ) : null}
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

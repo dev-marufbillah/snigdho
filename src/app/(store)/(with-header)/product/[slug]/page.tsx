@@ -11,6 +11,8 @@ import { ProductGrid } from "@/components/products/ProductCard";
 import { ReviewSection, type ReviewItem } from "@/components/products/ReviewSection";
 import { RecordRecentlyViewed } from "@/components/products/RecentlyViewed";
 import { RecentlyViewedRail } from "@/components/products/RecentlyViewedRail";
+import { ShareProduct } from "@/components/products/ShareProduct";
+import { getCachedSiteSettings } from "@/services/settings";
 import { ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 
@@ -49,6 +51,8 @@ export default async function ProductPage({ params }: Params) {
   const categoryId = product.categorySlug ? await getCategoryIdBySlug(product.categorySlug) : undefined;
 
   const session: SessionPayload | null = await getCustomerSession();
+  /* Only for the share sheet's WhatsApp hint — cached, so it costs nothing per request. */
+  const siteSettings = await getCachedSiteSettings();
 
   const [related, reviews, wishlistIds] = await Promise.all([
     getRelatedProducts(product._id, categoryId, 4),
@@ -137,7 +141,18 @@ export default async function ProductPage({ params }: Params) {
 
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           <ProductGallery images={product.images} name={product.name} />
-          <BuyBox product={product} isSaved={wishlistIds.includes(product._id)} signedIn={Boolean(session)} />
+          {/* The buy column follows the shopper down a tall gallery instead of scrolling away —
+              the single biggest "this shop is professional" cue on a product page. */}
+          <div className="lg:sticky lg:top-28 lg:h-fit lg:self-start">
+            <BuyBox product={product} isSaved={wishlistIds.includes(product._id)} signedIn={Boolean(session)} />
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-5">
+              <ShareProduct
+                name={product.name}
+                whatsapp={siteSettings.whatsapp?.number || siteSettings.phone || undefined}
+              />
+              <span className="text-[11px] uppercase tracking-[0.14em] text-muted">SKU {product.sku}</span>
+            </div>
+          </div>
         </div>
 
         {/* Description */}
